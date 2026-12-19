@@ -9,7 +9,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 - [x] Verify toolchain: Node LTS, pnpm, Rust stable (MSVC), Microsoft C++ Build Tools, WebView2 runtime. Record versions. If something is missing, write exactly what the human must install into BLOCKERS.md and stop.
 - [x] git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
 - [x] pnpm workspace with packages/core, packages/engine, apps/desktop (Tauri 2 + React + TS + Vite + Tailwind from the official template, verified in docs).
-- [ ] ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file, all scripts from Section 4 run green.
+- [x] ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file, all scripts from Section 4 run green.
 - [ ] docs/adr/001-resolved-decisions.md mirroring Section 2.
 - [ ] PROGRESS.md created with this checklist. Acceptance: a clean clone runs pnpm install && pnpm test && pnpm tauri dev and shows a window.
 
@@ -187,5 +187,51 @@ Decisions:
 - Removed temporary icon generation scripts and sharp devDependency after icons generated
 
 Next: Phase 0 Task 4 — ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file, all scripts from Section 4 run green
+
+Open issues: none
+
+---
+
+### 2026-12-19 — Phase 0 Task 4: ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file
+
+Changed: package.json, .prettierignore, eslint.config.js, apps/desktop/vite.config.ts, packages/core/package.json, docs/dependencies.md, apps/desktop/playwright.config.ts, apps/desktop/tests/e2e/smoke.spec.ts, vitest.config.ts, .github/workflows/ci.yml, pnpm-lock.yaml
+
+Commands run:
+- pnpm add -D -w prettier-plugin-tailwindcss
+- pnpm format (formatted 35 files)
+- pnpm lint
+- pnpm typecheck
+- pnpm test
+- pnpm build
+- pnpm exec playwright install chromium
+- pnpm test:e2e
+- cd apps/desktop/src-tauri; cargo fmt --check
+- cd apps/desktop/src-tauri; cargo clippy -- -D warnings
+- cd apps/desktop/src-tauri; cargo test
+
+Results: All scripts from Section 4 run green.
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: All three packages pass (core, engine, desktop)
+- pnpm test: 6 unit tests pass (2 core, 2 engine, 2 desktop)
+- pnpm build: Build successful (489ms, 270 kB JS, 87 kB CSS gzipped)
+- pnpm test:e2e: 1 Playwright smoke test passes (renders "Valo Sens Lab" heading with zero console/page errors)
+- cargo fmt --check: Clean
+- cargo clippy -- -D warnings: Clean (0 warnings, 0 errors)
+- cargo test: 0 tests run (no tests written yet), all pass
+
+Decisions:
+- Added `format` script to root package.json: `prettier --write .`
+- Updated `lint` script to run both ESLint (--max-warnings 0) AND Prettier check (`prettier --check .`)
+- Created `.prettierignore` with specified patterns (pnpm-lock.yaml, dist/, coverage/, playwright-report/, test-results/, apps/desktop/src-tauri/target/, apps/desktop/src-tauri/gen/, .vs/, NEMOTRON_PROMPT.md, SUPERVISOR_LOG.md, BLOCKERS.md, PROGRESS.md)
+- Updated eslint.config.js ignores to include playwright-report/, test-results/
+- Fixed Vite 8 warning in apps/desktop/vite.config.ts: replaced __dirname with import.meta.dirname via fileURLToPath
+- Removed zod (6.1 MB unpacked) from packages/core, kept valibot (1.9 MB unpacked) as the smaller schema validation library
+- Updated docs/dependencies.md to reflect valibot as the only schema validator with accurate size comparison
+- Added playwright.config.ts with webServer starting Vite dev server on port 1420, targeting apps/desktop/tests/e2e
+- Added minimal smoke test apps/desktop/tests/e2e/smoke.spec.ts verifying "Valo Sens Lab" heading renders with zero console/page errors
+- Updated vitest.config.ts coverage exclude to include apps/desktop/tests/e2e/**
+- Created .github/workflows/ci.yml running on windows-latest with: checkout, setup pnpm, setup Node, setup Rust stable MSVC, pnpm install --frozen-lockfile, pnpm lint, pnpm typecheck, pnpm test, pnpm build, Playwright e2e, and in apps/desktop/src-tauri: cargo fmt --check, cargo clippy -- -D warnings, cargo test
+
+Next: Phase 0 Task 5 — docs/adr/001-resolved-decisions.md mirroring Section 2
 
 Open issues: none
