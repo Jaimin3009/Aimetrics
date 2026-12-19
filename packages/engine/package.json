@@ -14,7 +14,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --noEmit && vitest run --typecheck",
+    "build": "tsc && vitest run --typecheck",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

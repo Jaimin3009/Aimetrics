@@ -559,6 +559,20 @@ Next: Phase 2 Task 2b — TypeScript repository layer (src/data/repositories/) a
 
 Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
 
+### 2026-12-20 — Phase 3 Task 3: pure session state machine and Gridshot mode in packages/engine
+
+Changed: packages/engine/src/types.ts (new), packages/engine/src/modes/gridshot.ts (new), packages/engine/src/sessionEngine.ts (new), packages/engine/src/index.ts (rewritten exports), packages/engine/package.json (build now emits dist), packages/engine/tests/sessionEngine.test.ts (new), packages/engine/tests/gridshot.test.ts (new), PROGRESS.md
+
+Commands run: pnpm format; pnpm lint; pnpm typecheck; pnpm test; pnpm exec vitest run --coverage --project engine; pnpm --filter @valo-sens-lab/engine exec tsc
+
+Results: pnpm lint clean (0 warnings); pnpm typecheck clean (core, engine, desktop); pnpm test: 503 tests pass (23 files); engine coverage on packages/engine/src: statements 100%, branches 89.04%, functions 100%, lines 100% (all >= 85%); engine dist/ emits cleanly (index.js, types.d.ts, sessionEngine.js, modes/gridshot.js). Gridshot exact scores verified: 4 hits + 1 miss = 350 (accuracy 80%), 0 hits + 3 misses = 0 (clamped floor). Identical seed -> identical target sequences across two independent runs; different seeds differ. Orientation updates on move immediately before down within the same frame (hit test uses shot-event orientation). Paused state ignores move/down, excludes paused duration from activeMs, excludes paused movement from trajectory blobs. countScale and invertY affect orientation deltas accurately. Countdown 3-2-1 progression, restart(), abort(), finished -> results, and lowFps flag (p95 > 12 ms) all verified.
+
+Decisions: AimModeDefinition interface is extensible so Phase 5 modes plug into the same SessionEngine. GRIDSHOT_MODE holds per-session occupancy/rng state reset on spawnInitial; engine owns createRng(seed) and passes it to mode methods for deterministic spawn sequences. Session version kept at 0.0.0 in packages/engine/src/version.ts; ENGINE_VERSION = '0.1.0' exported from types.ts per spec. Did NOT tick Phase 3 Item 3 or Item 4 in the checklist (those finish in Task 3.4 when UI Results screen, DB session save, Gridshot menu launch, F3 debug overlay, and E2E tests are wired). Did NOT stage or commit SUPERVISOR_LOG.md.
+
+Next: Phase 3 Task 3.4 (wire UI Results screen, DB session save, Gridshot menu launch, F3 debug overlay, E2E tests), then tick Phase 3 Items 3 & 4.
+
+Open issues: none.
+
 ### 2026-12-20 — Phase 3 Item 2: Pointer-lock input shell with unadjusted-movement and fallback banner; pause on lock loss/blur.
 
 Changed: apps/desktop/src/input/pointerLockShell.ts (new), apps/desktop/src/components/arena/InputStatusOverlays.tsx (new), apps/desktop/tests/pointerLockShell.test.ts (new), PROGRESS.md
