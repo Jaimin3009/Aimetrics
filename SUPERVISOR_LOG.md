@@ -137,3 +137,69 @@
   - Red-flag scan across all added files + `PROGRESS.md`: 0 hits.
   - Read `README.md` and `SECURITY.md`: honest, accurate, no fabricated claims or contact emails.
 - **Decision:** **PASS.** Splitting Phase 0 Task 3 into 0.3a (pnpm workspace + core/engine + React/Vite/Tailwind) and 0.3b (Tauri 2 Rust shell).
+
+## 2026-12-19 14:27 IST — Phase 0 Task 3a (pnpm Workspace + Frontend Scaffold)
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3-ultra-550b-a55b" --title "Phase 0.3a Workspace and frontend" <prompt>` -> commits `eae2960`, `1779093`.
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (0 warnings; Prettier check will be wired in Task 0.4).
+  - `pnpm typecheck` -> EXIT 0 (`@valo-sens-lab/core`, `@valo-sens-lab/engine`, `@valo-sens-lab/desktop`).
+  - `pnpm test` -> EXIT 0 (`3` test files, `6` tests passed: 2 core, 2 engine, 2 desktop).
+  - `pnpm --filter @valo-sens-lab/desktop build` -> EXIT 0 (`dist/assets/index-*.js 270.46 kB`, `gzip: 87.19 kB`, built in `463ms`).
+  - Red-flag scan across `packages/`, `apps/desktop/src/`, `apps/desktop/index.html` (excluding `*.tsbuildinfo`): 0 hits.
+  - Note: `vite.config.ts` prints a Vite 8 warning about `__dirname` vs `import.meta.dirname`; `docs/dependencies.md` lists both `zod` and `valibot` ("evaluating") and claims zod is smaller than valibot (clean up in Task 0.4). `.gitignore` has uncommitted `*.tsbuildinfo` line.
+  - Note: OpenCode used `git add -A` in `eae2960`, accidentally committing `BLOCKERS.md`, `SUPERVISOR_LOG.md`, and the updated `NEMOTRON_PROMPT.md` (no secrets present).
+- **Decision:** **PASS.** Proceeding to Phase 0 Task 3b (Tauri 2 `src-tauri`).
+
+## 2026-12-19 14:49 IST — Phase 0 Task 3b (Tauri 2 Rust Shell)
+
+- **OpenCode commands executed (no secrets):**
+  1. Initial run pulled `tauri 3.0.0-alpha.7` / `tauri-build 3.0.0-alpha.5` (because `cargo search --limit 1` returns pre-releases) — **caught and canceled by supervisor.**
+  2. Repair follow-up (`-c`) pinned stable Tauri 2 (`tauri = "=2.13.1"`, `tauri-build = "=2.8.1"`), generated proper multi-size `icon.ico`, set `webviewInstallMode: skip`, cleaned up invented metadata URLs and temp icon scripts -> commits `40a799d`, `7b868b9`.
+- **Independent verification:**
+  - `cargo fmt --check` -> EXIT 0.
+  - `cargo clippy -- -D warnings` -> EXIT 0 (`1.44s`).
+  - `cargo test` -> EXIT 0 (`0 passed; 0 failed`, `0.98s`).
+  - `icon.ico` magic bytes: `00 00 01 00` (`22712` bytes, valid Windows ICO). Note: `icon.icns` is currently a PNG placeholder (macOS only; Stage 1 targets Windows).
+  - `capabilities/default.json`: deny-by-default (`core:default`, `core:window:default`).
+  - `tauri.conf.json`: strict CSP with `connect-src 'none'`.
+  - Red-flag scan: only `$schema` URLs and `devUrl: http://localhost:5173`.
+  - Clean staging: `SUPERVISOR_LOG.md`, `BLOCKERS.md`, `.vs/` untouched.
+- **Decision:** **PASS.** Proceeding to Phase 0 Task 4 (ESLint + Prettier check, strict TS, Vitest, Playwright, CI workflow, Section 4 script cleanups).
+
+## 2026-12-19 15:08 IST — Phase 0 Task 4 (ESLint, Prettier, Vitest, Playwright, CI)
+
+- **OpenCode commands executed (no secrets):**
+  1. `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3-ultra-550b-a55b" --title "Phase 0.4 Quality tooling and CI"` (prompt via stdin) -> commit `6762cfb`.
+  2. Repair follow-up (`-c`) to commit 26 unstaged Prettier-formatted files and fix `.github/workflows/ci.yml` (`e2e-tests` running from root, removed duplicate `version: 12.30.1` in `pnpm/action-setup@v4`) -> commit `518b0e8`.
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + `All matched files use Prettier code style!`).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`3` files, `6` tests passed).
+  - `pnpm test:e2e` -> EXIT 0 (`1 passed (9.1s)` via `playwright test -c apps/desktop/playwright.config.ts`).
+  - `pnpm build` -> EXIT 0 (`590ms`, zero Vite 8 warnings).
+  - `zod` (`6148944` bytes unpacked) removed from `packages/core`; `valibot` (`1893212` bytes unpacked) kept and documented accurately.
+  - Only `SUPERVISOR_LOG.md` remains modified (intentionally excluded).
+- **Decision:** **PASS.** Proceeding to Phase 0 Task 5 (`docs/adr/001-resolved-decisions.md`).
+
+## 2026-12-19 15:13 IST — Phase 0 Task 5 (`docs/adr/001-resolved-decisions.md`)
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3-ultra-550b-a55b" --title "Phase 0.5 ADR 001 resolved decisions"` (prompt via stdin) -> commit `cd53219`.
+- **Independent verification:**
+  - Read `docs/adr/001-resolved-decisions.md`: all 13 decisions (`D1`–`D13`) match `NEMOTRON_PROMPT.md` Section 2 accurately; exact cm/360 formula (`914.4 / (0.07 × eDPI)`); zero red flags.
+  - Prettier/ESLint passed cleanly (per OpenCode run; commit touches only `docs/adr/001-resolved-decisions.md` and `PROGRESS.md`).
+- **Decision:** **PASS.** Proceeding to Phase 0 Task 6 (create `docs/HUMAN_TESTS.md`, verify `pnpm install --frozen-lockfile`, `pnpm test`, and debug build check).
+
+## 2026-12-19 15:20 IST — Phase 0 Task 6 & Phase 0 Complete
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3-ultra-550b-a55b" --title "Phase 0.6 Acceptance and HUMAN_TESTS"` (prompt via stdin) -> commit `762a87f`.
+- **Independent verification:**
+  - `valo-sens-lab.exe` verified at `apps/desktop/src-tauri/target/debug/valo-sens-lab.exe` (`8,780,288` bytes = `8.78 MB` decimal / `8.37 MiB`).
+  - `docs/HUMAN_TESTS.md` read: Phase 0 GUI launch & offline-network checks are unchecked (honest).
+  - Phase 0 checklist in `PROGRESS.md`: 6/6 verified items checked.
+  - Wrote `REVIEW.md` for Phase 0.
+- **Note:** Harmless unstaged diff in `apps/desktop/src-tauri/Cargo.toml` (`tauri-build = { version = "2.8.1", features = [] }`) and 2-space indent in `BLOCKERS.md`.
+- **Decision:** **PASS (Phase 0 complete).** Proceeding automatically to Phase 1 (same Stage 1).
