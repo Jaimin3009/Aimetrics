@@ -8,8 +8,10 @@ import {
 } from '../components/ui/EmptyState';
 import { Badge } from '../components/ui/Badge';
 import { useSettingsStore } from '../state/useSettingsStore';
+import { useNavigate } from 'react-router-dom';
 
 export function DashboardPage() {
+  const navigate = useNavigate();
   const { crosshair, target, hfov, invertY, soundEnabled, debugOverlay } = useSettingsStore();
 
   return (
@@ -136,7 +138,7 @@ export function DashboardPage() {
           >
             Recent Sessions
           </h2>
-          <Button variant="ghost" size="sm">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/analytics')}>
             View All
           </Button>
         </div>
@@ -155,7 +157,7 @@ export function DashboardPage() {
           >
             Sensitivity Lab
           </h2>
-          <Button variant="ghost" size="sm">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/sensitivity-lab')}>
             Open Lab
           </Button>
         </div>
@@ -171,7 +173,7 @@ export function DashboardPage() {
           <h2 id="calibration-heading" className="text-xl font-semibold text-[var(--color-text)]">
             Calibration Status
           </h2>
-          <Button variant="ghost" size="sm">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/diagnostics')}>
             Run Calibration
           </Button>
         </div>

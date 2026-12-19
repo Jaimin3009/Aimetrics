@@ -115,6 +115,36 @@ test.describe('Sidebar Navigation', () => {
   });
 });
 
+test.describe('Dashboard Navigation Buttons', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible();
+  });
+
+  test('"View All" button navigates to /analytics', async ({ page }) => {
+    await page.click('button:has-text("View All")');
+    await expect(page.locator('[data-testid="analytics-page"]')).toBeVisible();
+    await expect(page.locator('[data-testid="analytics-page"] h1')).toContainText('Analytics');
+  });
+
+  test('"Open Lab" button navigates to /sensitivity-lab', async ({ page }) => {
+    await page.click('button:has-text("Open Lab")');
+    await expect(page.locator('[data-testid="sensitivity-lab-page"]')).toBeVisible();
+    await expect(page.locator('[data-testid="sensitivity-lab-page"] h1')).toContainText(
+      'Sensitivity Lab'
+    );
+  });
+
+  test('"Run Calibration" button navigates to /diagnostics', async ({ page }) => {
+    await page.click('button:has-text("Run Calibration")');
+    await expect(page.locator('[data-testid="diagnostics-page"]')).toBeVisible();
+    await expect(page.locator('[data-testid="diagnostics-page"] h1')).toContainText(
+      'Mouse Diagnostics'
+    );
+  });
+});
+
 test.describe('Settings Page Controls', () => {
   test.beforeEach(async ({ page }) => {
     // Navigate to dashboard first, then use client-side navigation to settings

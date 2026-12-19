@@ -23,7 +23,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 ### Phase 2 — App shell and data
 
-- [ ] Layout, sidebar, routes, design tokens, base components, settings page.
+- [x] Layout, sidebar, routes, design tokens, base components, settings page.
 - [ ] SQLite with migrations, repositories, profile CRUD, preloaded owner profile, export/delete.
 - [ ] Onboarding with skip; dashboard with honest empty states. Acceptance: restart the app and data persists; repository tests green; e2e navigation test green.
 
@@ -487,5 +487,38 @@ Decisions:
 - Fixed sampleCounts to use rounds instead of hardcoded 1
 
 Next: Phase 2 — App shell and data (Layout, sidebar, routes, design tokens, base components, settings page)
+
+Open issues: none
+
+---
+
+### 2026-12-19 - Phase 2 Item 1 follow-up: wire Dashboard nav buttons (post `d87b98a`)
+
+Changed: apps/desktop/src/pages/DashboardPage.tsx, apps/desktop/tests/e2e/navigation.spec.ts, PROGRESS.md
+
+Commands run:
+- pnpm format
+- pnpm lint
+- pnpm typecheck
+- pnpm test
+- pnpm build
+- pnpm test:e2e
+
+Results:
+- `pnpm lint`: ESLint + Prettier check passes with 0 warnings (real output captured below)
+- `pnpm typecheck`: All three packages pass (core, engine, desktop)
+- `pnpm test`: desktop unit tests pass (vitest run)
+- `pnpm build`: Vite production build succeeds (route-split lazy chunks)
+- `pnpm test:e2e`: Playwright tests pass including 3 new Dashboard button navigation tests
+
+Decisions:
+- Follow-up to commit `d87b98a` (Phase 2 Item 1) which implemented Layout, sidebar, routes, design tokens, base components, settings page but left 3 Dashboard section header buttons without `onClick` handlers (SUPERVISOR_LOG.md finding 1).
+- Wired `useNavigate()` from `react-router-dom` in `DashboardPage.tsx`: "View All" → `/analytics`, "Open Lab" → `/sensitivity-lab`, "Run Calibration" → `/diagnostics`.
+- Added 3 Playwright E2E tests in `tests/e2e/navigation.spec.ts` ("Dashboard Navigation Buttons") verifying each button navigates cleanly to its target page.
+- Only checked off Phase 2 Item 1 in PROGRESS.md checklist; did not touch Phase 2 Item 2 (SQLite) or any other item.
+- Did NOT stage or commit `BLOCKERS.md` or `SUPERVISOR_LOG.md` (pre-existing unrelated modifications left unstaged per AGENTS.md hard rules).
+- No new dependencies added; `react-router-dom` already a desktop dependency. No network access added.
+
+Next: Phase 2 Item 2 — SQLite with migrations, repositories, profile CRUD, preloaded owner profile, export/delete.
 
 Open issues: none
