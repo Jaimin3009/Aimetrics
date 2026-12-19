@@ -85,6 +85,20 @@ describe('computeReactionMetrics', () => {
     expect(m.worstMs).toBe(180);
   });
 
+  it('non-default threshold 150ms', () => {
+    const input: ReactionTrialInput = {
+      reactionTimesMs: [50, 120, 180],
+      falseClicks: 0,
+      anticipationThresholdMs: 150,
+    };
+    const m = computeReactionMetrics(input);
+    expect(m.anticipationCount).toBe(2);
+    expect(m.validCount).toBe(1);
+    expect(m.meanMs).toBe(180);
+    expect(m.bestMs).toBe(180);
+    expect(m.worstMs).toBe(180);
+  });
+
   it('single valid time: sd is null (sample sd needs >=2)', () => {
     const input: ReactionTrialInput = {
       reactionTimesMs: [50, 200],

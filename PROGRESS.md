@@ -19,7 +19,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 - [x] Vector/angle math, projection, hit test, PRNG, stats (mean, sd, SE, median, MAD, Spearman, CV), robust normalization.
 - [x] Signal processing: speed, onset, submovements, high/low-pass, resample, cross-correlation lag.
 - [x] Metrics from Section 9 with scripted-trajectory tests (include cases: perfect landing, overshoot, undershoot, multi-correction, steady hold, jittery hold, drifting hold).
-- [ ] Williams design with balance tests; scoring and confidence engine with synthetic High/Medium/Low datasets. Acceptance: pnpm test green; coverage ≥ 85% on packages/core.
+- [x] Williams design with balance tests; scoring and confidence engine with synthetic High/Medium/Low datasets. Acceptance: pnpm test green; coverage ≥ 85% on packages/core.
 
 ### Phase 2 — App shell and data
 
@@ -454,5 +454,38 @@ Decisions:
 - Created docs/metrics.md documenting all formulas from Sections 9.1–9.5 with exact constants (no 41563.2).
 
 Next: Phase 1 Item 5 - Williams design with balance tests; scoring and confidence engine.
+
+Open issues: none
+
+---
+
+### 2026-12-19 — Phase 1 Item 5: Williams design protocol, scoring, and confidence engine
+
+Changed: packages/core/src/protocol.ts, packages/core/src/scoring.ts, packages/core/src/index.ts, packages/core/tests/protocol.test.ts, packages/core/tests/scoring.test.ts, packages/core/tests/metrics/reaction.test.ts, PROGRESS.md
+
+Commands run:
+- pnpm test (380 tests pass)
+- pnpm exec vitest run --coverage --project core (Statements: 97.38%, Branches: 88.97%, Functions: 100%, Lines: 98.37%)
+- pnpm format
+- pnpm lint (ESLint + Prettier check passes with 0 warnings)
+- pnpm typecheck (All three packages pass)
+
+Results: All checks pass.
+- pnpm test: 380 tests pass (376 core + 4 engine/desktop)
+- Coverage on packages/core: Statements 97.38% (894/918), Branches 88.97% (339/381), Functions 100% (127/127), Lines 98.37% (789/802) — all ≥ 85%
+
+Decisions:
+- Implemented williamsDesign(n) for even n (n rows) and odd n (2n rows = design + reverse), with full balance verification for N=2..8 (each candidate appears in each position equally often AND every ordered pair (a,b) follows equally often)
+- Implemented blockOrderForRound and generateBlockSchedule with deterministic blind-label mapping via seeded PRNG
+- Implemented fatigueCheck computing Spearman ρ, flagging when |ρ| > 0.7
+- Implemented scoring.ts with ALGORITHM_VERSION='v1', DEFAULT_WEIGHTS summing to 100, PAD_WIDTH_CM per spec
+- Implemented feasibilityCheck (turn180 > 0.6×padWidth warning), edgeBiasWarning (lowest/highest winner), scoreModule (robustNormalize per metric with lowerIsBetter option)
+- Implemented analyzeSensitivityRun per Section 10.5–10.6: per-candidate mean/sd/SE, winner/runner-up, plateau (within 1 SE), paired win counts, pooledSe = sqrt(winner.se² + runnerUp.se²), confidence rules (High: rounds≥3, gap≥1.5×pooledSe, wins all but one; Medium: gap≥1×pooledSe, wins≥60%; Low: otherwise with exact message "No clear winner. These settings performed similarly within the noise of this test")
+- Added synthetic High/Medium/Low confidence test datasets verifying exact confidence tier, header text, plateau range, win counts, algorithmVersion='v1', and Low message
+- Fixed reaction.test.ts with non-default anticipationThresholdMs: 150 test case
+- Used cmPer360 from formulas.ts (no duplicated constants)
+- Fixed sampleCounts to use rounds instead of hardcoded 1
+
+Next: Phase 2 — App shell and data (Layout, sidebar, routes, design tokens, base components, settings page)
 
 Open issues: none
