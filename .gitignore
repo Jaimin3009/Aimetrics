@@ -1,0 +1,17 @@
+.vs/
+node_modules/
+dist/
+build/
+apps/desktop/src-tauri/target/
+target/
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+playwright-report/
+test-results/
+coverage/
+.DS_Store
+Thumbs.db

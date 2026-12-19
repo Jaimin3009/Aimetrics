@@ -7,7 +7,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 ### Phase 0 — Preflight and scaffold
 
 - [x] Verify toolchain: Node LTS, pnpm, Rust stable (MSVC), Microsoft C++ Build Tools, WebView2 runtime. Record versions. If something is missing, write exactly what the human must install into BLOCKERS.md and stop.
-- [ ] git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
+- [x] git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
 - [ ] pnpm workspace with packages/core, packages/engine, apps/desktop (Tauri 2 + React + TS + Vite + Tailwind from the official template, verified in docs).
 - [ ] ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file, all scripts from Section 4 run green.
 - [ ] docs/adr/001-resolved-decisions.md mirroring Section 2.
@@ -104,3 +104,23 @@ Decisions: Fixed inaccurate VS version in initial commit (was "Visual Studio Com
 Next: Phase 0 — git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
 
 Open issues: none
+
+### 2026-12-19 — Phase 0: git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT
+
+Changed: .gitignore, LICENSE, README.md, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, .env.example, PROGRESS.md
+
+Commands run:
+- git status (verified existing repo, no re-init)
+- Created .gitignore covering .vs/, node_modules/, dist/, build/, apps/desktop/src-tauri/target/, target/, .env, .env.* (with !.env.example), *.db, *.db-wal, *.db-shm, playwright-report/, test-results/, coverage/, .DS_Store, Thumbs.db
+- Created LICENSE (MIT, copyright 2026 Valo Sens Lab contributors)
+- Created README.md skeleton (project summary, Stage 1 offline-first disclaimer, non-goals, planned layout, links to docs/toolchain.md and PROGRESS.md)
+- Created CONTRIBUTING.md (workflow, conventions, non-goals)
+- Created SECURITY.md (local-first stance, zero network in Stage 1, capabilities, responsible disclosure)
+- Created CODE_OF_CONDUCT.md (Contributor Covenant v2.1 adapted)
+- Created .env.example (placeholder comment only)
+
+Results: All repository scaffolding files created and verified present.
+
+Decisions: No git re-init (repo already existed from earlier commits). Used Windows PowerShell compatible syntax (semicolons, no &&). Did not modify .vs/, NEMOTRON_PROMPT.md, BLOCKERS.md, or SUPERVISOR_LOG.md.
+
+Next: Phase 0 — pnpm workspace with packages/core, packages/engine, apps/desktop (Tauri 2 + React + TS + Vite + Tailwind from official template, verified in docs).
