@@ -522,3 +522,39 @@ Decisions:
 Next: Phase 2 Item 2 — SQLite with migrations, repositories, profile CRUD, preloaded owner profile, export/delete.
 
 Open issues: none
+
+---
+
+### 2026-12-19 — Phase 2 Task 2a: Rust Tauri SQLite plugin, capabilities, migration 001_initial.sql, and Rust tests (first half of Phase 2 Item 2)
+
+Changed: apps/desktop/src-tauri/Cargo.toml, apps/desktop/src-tauri/Cargo.lock, apps/desktop/package.json, pnpm-lock.yaml, docs/dependencies.md, apps/desktop/src-tauri/capabilities/default.json, apps/desktop/src-tauri/gen/schemas/capabilities.json, apps/desktop/src-tauri/migrations/001_initial.sql (new), apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/migration_test.rs (new)
+
+Commands run:
+- npm view @tauri-apps/plugin-sql version → 2.7.0
+- cargo info tauri-plugin-sql / docs.rs → stable 2.7.0 exists (crates.io latest is 3.0.0-alpha.3; deliberately avoided)
+- pnpm install → added @tauri-apps/plugin-sql 2.7.0
+- cargo fmt (then cargo fmt --check clean)
+- cd apps/desktop/src-tauri; cargo clippy -- -D warnings
+- cd apps/desktop/src-tauri; cargo test
+- pnpm format; pnpm lint; pnpm typecheck; pnpm test
+
+Results:
+- pnpm install: added @tauri-apps/plugin-sql 2.7.0; lockfile passes supply-chain policies
+- cargo fmt --check: clean
+- cargo clippy -- -D warnings: clean (0 warnings); tauri-plugin-sql v2.7.0 with sqlite feature compiled
+- cargo test: 2 passed (migration_registration_is_valid, capability_config_sanity), 0 failed
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: all three packages pass (core, engine, desktop)
+- pnpm test: 396 tests pass (16 files)
+
+Decisions:
+- Pinned stable Tauri 2 SQL plugin 2.x: tauri-plugin-sql 2.7.0 (Rust, features=["sqlite"]) matching @tauri-apps/plugin-sql 2.7.0 (npm); explicitly did NOT use 3.0.0-alpha.* per spec
+- Capabilities (Section 17 deny-by-default): added sql:default + sql:allow-execute to default.json alongside core:default/core:window:default; no shell:*/http:* wildcards; connect-src 'none' CSP kept intact
+- migrations/001_initial.sql: all 12 Stage 1 tables (app_settings, profiles, calibrations, sessions, trials, session_results, sens_runs, sens_blocks, sens_analysis, personal_bests, training_plans, diagnostics); PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; INTEGER PRIMARY KEY AUTOINCREMENT; ISO-8601 UTC text timestamps; CHECK on sessions.kind (training|sens_block|diagnostic) and trials.outcome (hit|miss|timeout|invalid); ON DELETE CASCADE/SET NULL on child FKs; indexes on every FK plus (profile_id,started_at) and (mode,started_at) on sessions; no typed eDPI column (computed, never stored)
+- lib.rs: registers tauri_plugin_sql::Builder::default().add_migrations("sqlite:valo_sens_lab.db", migrations()); migrations() helper kept public and unit-tested
+- Did NOT tick Phase 2 Item 2 in the checklist (left [ ]); Task 2b (TypeScript repositories + repository tests) remains
+- Did NOT stage or commit BLOCKERS.md or SUPERVISOR_LOG.md (pre-existing unrelated modifications); also left unrelated gen/schemas build regen noise (desktop-schema.json, windows-schema.json, acl-manifests.json) unstaged
+
+Next: Phase 2 Task 2b — TypeScript repository layer (src/data/repositories/) and repository tests (temp SQLite DB CRUD, rollback, export/delete).
+
+Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
