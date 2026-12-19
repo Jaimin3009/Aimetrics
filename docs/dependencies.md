@@ -32,24 +32,25 @@ This file records every dependency added to the project with its version and jus
 
 ## apps/desktop Dependencies
 
-| Package                | Version | Reason                                                              |
-| ---------------------- | ------- | ------------------------------------------------------------------- |
-| `react`                | 19.3.1  | UI framework                                                        |
-| `react-dom`            | 19.3.1  | React DOM renderer                                                  |
-| `react-router-dom`     | 7.18.8  | Client-side routing (HashRouter)                                    |
-| `zustand`              | 5.1.0   | Lightweight state management                                        |
-| `vite`                 | 8.4.4   | Build tool and dev server                                           |
-| `@vitejs/plugin-react` | 6.3.1   | Vite plugin for React                                               |
-| `typescript`           | 5.9.3   | TypeScript compiler (TS 7.x not yet supported by typescript-eslint) |
-| `@types/react`         | 19.3.4  | React type definitions                                              |
-| `@types/react-dom`     | 19.3.0  | React DOM type definitions                                          |
-| `@types/node`          | 26.6.12 | Node.js type definitions                                            |
-| `tailwindcss`          | 4.3.5   | Utility-first CSS framework                                         |
-| `@tailwindcss/vite`    | 4.3.5   | Vite plugin for Tailwind CSS v4                                     |
-| `postcss`              | 8.5.35  | CSS post-processor (required by Tailwind)                           |
-| `autoprefixer`         | 10.7.1  | Vendor prefix automation (required by Tailwind)                     |
-| `@tauri-apps/api`      | 2.13.0  | Tauri JavaScript API (for future Tauri integration)                 |
-| `@tauri-apps/cli`      | 2.13.1  | Tauri CLI (for future Tauri integration)                            |
+| Package                  | Version | Reason                                                              |
+| ------------------------ | ------- | ------------------------------------------------------------------- |
+| `react`                  | 19.3.1  | UI framework                                                        |
+| `react-dom`              | 19.3.1  | React DOM renderer                                                  |
+| `react-router-dom`       | 7.18.8  | Client-side routing (HashRouter)                                    |
+| `zustand`                | 5.1.0   | Lightweight state management                                        |
+| `vite`                   | 8.4.4   | Build tool and dev server                                           |
+| `@vitejs/plugin-react`   | 6.3.1   | Vite plugin for React                                               |
+| `typescript`             | 5.9.3   | TypeScript compiler (TS 7.x not yet supported by typescript-eslint) |
+| `@types/react`           | 19.3.4  | React type definitions                                              |
+| `@types/react-dom`       | 19.3.0  | React DOM type definitions                                          |
+| `@types/node`            | 26.6.12 | Node.js type definitions                                            |
+| `tailwindcss`            | 4.3.5   | Utility-first CSS framework                                         |
+| `@tailwindcss/vite`      | 4.3.5   | Vite plugin for Tailwind CSS v4                                     |
+| `postcss`                | 8.5.35  | CSS post-processor (required by Tailwind)                           |
+| `autoprefixer`           | 10.7.1  | Vendor prefix automation (required by Tailwind)                     |
+| `@tauri-apps/api`        | 2.13.0  | Tauri JavaScript API (for future Tauri integration)                 |
+| `@tauri-apps/cli`        | 2.13.1  | Tauri CLI (for future Tauri integration)                            |
+| `@tauri-apps/plugin-sql` | 2.7.0   | Tauri SQL plugin JavaScript guest bindings (SQLite via Rust plugin) |
 
 ## Development Dependencies (Root)
 
@@ -72,9 +73,10 @@ This file records every dependency added to the project with its version and jus
 
 ## apps/desktop/src-tauri Rust Dependencies
 
-| Crate         | Version | Reason                                                                   |
-| ------------- | ------- | ------------------------------------------------------------------------ |
-| `tauri`       | 2.13.1  | Tauri 2 framework for desktop app shell (matches @tauri-apps/cli 2.13.1) |
-| `tauri-build` | 2.8.1   | Build-time code generation for Tauri 2                                   |
-| `serde`       | 1.0.230 | Serialization framework (with derive feature)                            |
-| `serde_json`  | 1.0.157 | JSON serialization support                                               |
+| Crate              | Version | Reason                                                                             |
+| ------------------ | ------- | ---------------------------------------------------------------------------------- |
+| `tauri`            | 2.13.1  | Tauri 2 framework for desktop app shell (matches @tauri-apps/cli 2.13.1)           |
+| `tauri-plugin-sql` | 2.7.0   | Tauri SQL Rust plugin with `sqlite` feature (matches @tauri-apps/plugin-sql 2.7.0) |
+| `tauri-build`      | 2.8.1   | Build-time code generation for Tauri 2                                             |
+| `serde`            | 1.0.230 | Serialization framework (with derive feature)                                      |
+| `serde_json`       | 1.0.157 | JSON serialization support                                                         |
