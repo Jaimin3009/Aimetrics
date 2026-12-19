@@ -73,3 +73,32 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 ## Stage 3 (only after the human confirms Riot approval)
 
 ### Phase 12 — Real adapter and RSO per Section 19.3.
+
+---
+
+### 2026-12-19 — Phase 0: Verify toolchain
+
+Changed: PROGRESS.md, docs/toolchain.md
+
+Commands run:
+- node --version
+- pnpm --version
+- rustc --version
+- cargo --version
+- rustup show
+- reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" /v pv
+- Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\Hostx64\x64\cl.exe"
+
+Results: All toolchain components verified and present.
+- Node.js LTS: v26.15.1
+- pnpm: 12.30.1
+- Rust stable (MSVC): 1.100.1 (stable-x86_64-pc-windows-msvc)
+- cargo: 1.100.1
+- Microsoft C++ Build Tools: Visual Studio Community 2022, MSVC 14.52.37025
+- WebView2 Runtime: 159.0.4402.55
+
+Decisions: None
+
+Next: Phase 0 — git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
+
+Open issues: none
