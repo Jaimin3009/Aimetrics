@@ -70,3 +70,12 @@ This file records every dependency added to the project with its version and jus
 | `@testing-library/jest-dom` | 8.0.0 | Jest DOM matchers for testing (includes types) |
 | `jsdom` | 31.3.0 | DOM implementation for Node.js testing |
 | `@types/jsdom` | 21.1.7 | Type definitions for jsdom |
+
+## apps/desktop/src-tauri Rust Dependencies
+
+| Crate | Version | Reason |
+|-------|---------|--------|
+| `tauri` | 2.13.1 | Tauri 2 framework for desktop app shell (matches @tauri-apps/cli 2.13.1) |
+| `tauri-build` | 2.8.1 | Build-time code generation for Tauri 2 |
+| `serde` | 1.0.230 | Serialization framework (with derive feature) |
+| `serde_json` | 1.0.157 | JSON serialization support |

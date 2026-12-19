@@ -1,0 +1,26 @@
+[package]
+name = "valo-sens-lab"
+version = "0.0.0"
+edition = "2021"
+description = "VALO SENS LAB - Offline aim trainer and sensitivity lab"
+authors = ["Valo Sens Lab contributors"]
+license = "MIT"
+categories = ["gui", "desktop"]
+keywords = ["tauri", "aim-trainer", "sensitivity", "valorant"]
+
+[build-dependencies]
+tauri-build = "2.8.1"
+
+[dependencies]
+tauri = { version = "2.13.1", features = [] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.dev]
+opt-level = 1
