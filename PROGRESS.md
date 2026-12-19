@@ -18,7 +18,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 - [x] Formulas with all vectors from 8.4 (green tests).
 - [x] Vector/angle math, projection, hit test, PRNG, stats (mean, sd, SE, median, MAD, Spearman, CV), robust normalization.
 - [x] Signal processing: speed, onset, submovements, high/low-pass, resample, cross-correlation lag.
-- [ ] Metrics from Section 9 with scripted-trajectory tests (include cases: perfect landing, overshoot, undershoot, multi-correction, steady hold, jittery hold, drifting hold).
+- [x] Metrics from Section 9 with scripted-trajectory tests (include cases: perfect landing, overshoot, undershoot, multi-correction, steady hold, jittery hold, drifting hold).
 - [ ] Williams design with balance tests; scoring and confidence engine with synthetic High/Medium/Low datasets. Acceptance: pnpm test green; coverage ≥ 85% on packages/core.
 
 ### Phase 2 — App shell and data
@@ -426,5 +426,33 @@ Results: All checks pass.
 Decisions: Implemented computeFlickMetrics per Section 9.1: onset (sustained ≥10 deg/s for 15ms), primary submovement (peak to first local minimum below max(10, 0.1×peak)), eAlongDeg via tangent-plane projection (dyaw·cos(pitch), dpitch) signed distance from target center to end-of-primary crosshair position, overshoot/undershoot/on_target classification with magnitude, correction peaks ≥12 deg/s after primary end, TTA (first sample inside target), TTK (shotAtMs - visibleAtMs), normalized final error, path efficiency (straightLine/traveledPath clamped [0,1]). Implemented computeStabilityMetrics per Section 9.2: 250 Hz resampling, offsets (ex=wrapYaw·cos(pitch), ey=dpitch), mean/RMS radial, σx/σy, bias, pathLengthDegPerSec, jitterRmsDeg (6 Hz HPF), driftRmsDeg (2 Hz LPF), unintentional corrections (reversals with amp ≥ max(0.03°, 2 counts) and peak speed <15°/s), timeInTargetPct, angularStepDeg = 0.07×sens, stabilityScore = 0.7×(100/(1+(RMS/(0.5×rDeg))²)) + 0.3×timeInTargetPct. All pure TS, no DOM/Tauri/Date.now/Math.random, reusing signal/math/stats helpers. Scripted-trajectory tests cover perfect landing, overshoot, undershoot, multi-correction, no_movement, TTA/TTK/error/pathEfficiency; steady hold, jittery hold (high jitterRmsDeg, low driftRmsDeg), drifting hold (high driftRmsDeg, low jitterRmsDeg), unintentional correction threshold, angularStepDeg, stabilityScore ranking (steady > jittery/drifting).
 
 Next: Phase 1 Item 4b - Tracking, reaction, and consistency metrics.
+
+Open issues: none
+
+---
+
+### 2026-12-19 — Phase 1 Item 4b: Tracking, reaction, and consistency metrics + docs/metrics.md
+
+Changed: packages/core/src/metrics/tracking.ts, packages/core/src/metrics/reaction.ts, packages/core/src/metrics/consistency.ts, packages/core/src/metrics/index.ts, packages/core/src/signal.ts, packages/core/src/stats.ts, packages/core/tests/metrics/tracking.test.ts, packages/core/tests/metrics/reaction.test.ts, packages/core/tests/metrics/consistency.test.ts, docs/metrics.md, PROGRESS.md
+
+Commands run:
+- pnpm format (formatted new/edited files)
+- pnpm lint
+- pnpm typecheck
+- pnpm test
+
+Results: All checks pass.
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: All three packages pass (core, engine, desktop)
+- pnpm test: 327 tests pass (42 new metrics tests + 285 existing)
+
+Decisions:
+- Implemented computeTrackingMetrics per Section 9.3: resamples crosshair and target trajectories to uniform Hz (default 250), computes time-on-target %, MAE, RMSE, cross-correlation lag (±300ms on unwrapped yaw with proper Pearson correlation over overlapping window, positive = crosshair lags target), lost-target events (contiguous off-target intervals strictly >150ms), mean reacquisition time (only intervals that return to on-target), per-second on-target % buckets, consistency CV (CV of per-second on-target %, NaN if <2 buckets or mean=0).
+- Fixed crossCorrelationLagMs in signal.ts: now computes exact Pearson correlation per lag using only overlapping samples (means, variances, covariance from overlapping window), with tie-breaking preferring smaller absolute lag. This fixes the bug where shrinking sample count at extreme lags artificially inflated correlation.
+- Implemented computeReactionMetrics per Section 9.4: separates valid reaction times (≥threshold, default 100ms) from anticipations (<threshold), preserves falseClicks, computes mean/best/worst/sd of valid times (null if insufficient samples).
+- Implemented computeBlockConsistency and computeCrossRoundConsistency per Section 9.5: block consistency returns TTK CV and error CV; cross-round returns round SD. Both use sample statistics (denominator n-1), return NaN if <2 samples. Fixed cv() in stats.ts to return 0 when sd=0 (all equal values).
+- Created docs/metrics.md documenting all formulas from Sections 9.1–9.5 with exact constants (no 41563.2).
+
+Next: Phase 1 Item 5 - Williams design with balance tests; scoring and confidence engine.
 
 Open issues: none

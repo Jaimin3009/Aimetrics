@@ -301,41 +301,48 @@ export function crossCorrelationLagMs(
   const maxLagSamples = Math.round((maxLagMs / 1000) * hz);
   const maxLag = Math.min(maxLagSamples, n - 1);
 
-  const crosshairMean = crosshair.reduce((a, b) => a + b, 0) / n;
-  const targetMean = target.reduce((a, b) => a + b, 0) / n;
-
-  let crosshairStd = 0;
-  let targetStd = 0;
-  for (let i = 0; i < n; i++) {
-    crosshairStd += (crosshair[i]! - crosshairMean) ** 2;
-    targetStd += (target[i]! - targetMean) ** 2;
-  }
-  crosshairStd = Math.sqrt(crosshairStd / n);
-  targetStd = Math.sqrt(targetStd / n);
-
-  if (crosshairStd === 0 || targetStd === 0) return 0;
-
   let bestLag = 0;
   let bestCorr = -Infinity;
 
   for (let lag = -maxLag; lag <= maxLag; lag++) {
-    let sum = 0;
-    let count = 0;
+    const iStart = Math.max(0, -lag);
+    const iEnd = Math.min(n, n - lag);
+    const count = iEnd - iStart;
+    if (count <= 10) continue;
 
-    for (let i = 0; i < n; i++) {
+    let sumX = 0;
+    let sumY = 0;
+    let sumXY = 0;
+    let sumX2 = 0;
+    let sumY2 = 0;
+
+    for (let i = iStart; i < iEnd; i++) {
       const j = i + lag;
-      if (j >= 0 && j < n) {
-        sum += (crosshair[j]! - crosshairMean) * (target[i]! - targetMean);
-        count++;
-      }
+      const x = crosshair[j]!;
+      const y = target[i]!;
+      sumX += x;
+      sumY += y;
+      sumXY += x * y;
+      sumX2 += x * x;
+      sumY2 += y * y;
     }
 
-    if (count > 10) {
-      const corr = sum / (count * crosshairStd * targetStd);
-      if (corr > bestCorr) {
-        bestCorr = corr;
-        bestLag = lag;
-      }
+    const meanX = sumX / count;
+    const meanY = sumY / count;
+    const cov = sumXY / count - meanX * meanY;
+    const varX = sumX2 / count - meanX * meanX;
+    const varY = sumY2 / count - meanY * meanY;
+
+    if (varX <= 0 || varY <= 0) continue;
+
+    const corr = cov / Math.sqrt(varX * varY);
+
+    if (
+      corr > bestCorr + 1e-12 ||
+      (Math.abs(corr - bestCorr) <= 1e-12 && Math.abs(lag) < Math.abs(bestLag))
+    ) {
+      bestCorr = corr;
+      bestLag = lag;
     }
   }
 

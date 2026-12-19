@@ -58,6 +58,7 @@ export function cv(values: readonly number[]): number {
   if (m === 0 || !Number.isFinite(m)) return NaN;
   const s = sd(values, true);
   if (!Number.isFinite(s)) return NaN;
+  if (s === 0) return 0;
   return s / Math.abs(m);
 }
 
