@@ -1,32 +1,33 @@
-# REVIEW.md — Phase 0 (Preflight and Scaffold)
+# REVIEW.md — Phase 1 (Pure Core Library)
 
 **Date:** 2026-12-19  
 **Stage:** Stage 1 (Offline Core)  
-**Status:** Phase 0 complete (automated checks verified; human GUI checks unchecked in [docs/HUMAN_TESTS.md](docs/HUMAN_TESTS.md))
+**Status:** Phase 1 complete (5/5 checklist items verified; `packages/core` coverage 98.37% lines / 97.38% statements ≥ 85%)
 
 ## What was built
 
-- Toolchain verified and documented in [docs/toolchain.md](docs/toolchain.md):
-  - Node.js `v26.15.1`, pnpm `12.30.1`, Rust `1.100.1` (`stable-x86_64-pc-windows-msvc`), cargo `1.100.1`
-  - Visual Studio Community 2026 (`18.13.12514.329`), MSVC `14.52.37025`, `cl.exe` `19.52.37032`
-  - WebView2 Runtime `159.0.4402.55`
-- Repository scaffolding: `.gitignore`, `LICENSE` (MIT), `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.env.example` (no secrets).
-- Monorepo pnpm workspace (`pnpm-workspace.yaml`, `pnpm-lock.yaml`):
-  - `packages/core` — pure TypeScript library (schema validator: `valibot 1.6.0`, `1,893,212` bytes unpacked; removed larger `zod 4.6.7`).
-  - `packages/engine` — pure TypeScript engine package depending on `@valo-sens-lab/core`.
-  - `apps/desktop` — React `19.3.1` + TypeScript `5.9.3` + Vite `8.4.4` + Tailwind CSS `4.3.5` minimal offline placeholder shell.
-  - `apps/desktop/src-tauri` — stable **Tauri 2** Rust shell (`tauri = 2.13.1`, `tauri-build = 2.8.1`), strict Stage 1 CSP (`connect-src 'none'`), `webviewInstallMode: skip`, deny-by-default capabilities (`core:default`, `core:window:default`), valid multi-size Windows `icon.ico` (`22,712` bytes, magic `00 00 01 00`).
-- Quality tooling & CI:
-  - `pnpm lint` (ESLint `--max-warnings 0` + Prettier check) & `pnpm format`
-  - `pnpm typecheck` (`tsc --noEmit` across all 3 packages)
-  - `pnpm test` (Vitest)
-  - `pnpm test:e2e` (Playwright smoke test from root)
-  - `.github/workflows/ci.yml` (Windows CI: lint, typecheck, unit tests, build, Playwright E2E, `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`)
-- Documentation & ADRs:
-  - [docs/adr/001-resolved-decisions.md](docs/adr/001-resolved-decisions.md) — mirrors all 13 decisions (`D1`–`D13`) from `NEMOTRON_PROMPT.md` Section 2.
-  - [docs/dependencies.md](docs/dependencies.md) — records all JS/TS and Rust dependencies with exact versions and rationale.
-  - [docs/HUMAN_TESTS.md](docs/HUMAN_TESTS.md) — Phase 0–8 human-only test checklist (all unchecked).
-  - [PROGRESS.md](PROGRESS.md) — full Section 20 checklist with all 6 Phase 0 items checked.
+Pure TypeScript core library in `packages/core` (zero DOM, zero Tauri, zero `Date.now()`, zero `Math.random()`, every file under 400 lines):
+
+- **Game profile & sensitivity formulas** ([packages/core/src/games/valorant.ts](packages/core/src/games/valorant.ts), [packages/core/src/formulas.ts](packages/core/src/formulas.ts)):
+  - `GameProfile` interface and `VALORANT_PROFILE` (`yawDegPerCount = 0.07`, `defaultHfovDeg = 103`, `minSens = 0.01`, `maxSens = 10`).
+  - `eDPI = DPI × sens`, `cm/360 = 914.4 / (0.07 × eDPI)`, `in/360 = cm/360 / 2.54`, round-trip conversions, `degreesPerCount`, and input validation (rejecting non-finite / `<= 0` inputs).
+  - Verified against all 8 Section 8.4 vectors (`0.14`–`0.21` at `800` DPI within `±0.001`).
+- **3D angle math, camera projection, hit test & seeded PRNG** ([packages/core/src/math.ts](packages/core/src/math.ts), [packages/core/src/prng.ts](packages/core/src/prng.ts)):
+  - `anglesToUnitVec`, `angularDistanceDeg`, `hitTest`, `focalLengthPx`, `projectVector`, `projectAngles`, `targetBoundaryVectors` (24-point tangent-basis circle).
+  - Deterministic `mulberry32` / `createRng` (`next`, `range`, `int`, non-mutating Fisher-Yates `shuffle`).
+- **Statistics & robust normalization** ([packages/core/src/stats.ts](packages/core/src/stats.ts)):
+  - `mean`, `variance`, `sd`, `se`, `median`, `mad`, `cv`, `spearman` (average ranks on ties), `quantile`, `robustZScore` (MAD with SD fallback), `robustNormalize` (`50 ± 15z` clipped to `[0, 100]`).
+- **Signal processing** ([packages/core/src/signal.ts](packages/core/src/signal.ts)):
+  - 5-sample central-difference angular `computeSpeed`, `findOnset` (`≥ 10°/s` for `≥ 15 ms`), `findPrimarySubmovement`, `countCorrectionPeaks` (`≥ 12°/s`), `resampleUniform` (with yaw unwrap), first-order RC `lowPassFirstOrder` / `highPassFirstOrder`, and exact overlapping-window Pearson `crossCorrelationLagMs` (`±300 ms`).
+- **Section 9 metrics & documentation** ([packages/core/src/metrics/](packages/core/src/metrics/), [docs/metrics.md](docs/metrics.md)):
+  - Flick (`flick.ts`): `eAlongDeg`, overshoot/undershoot/on-target classification, correction count, TTA, TTK, normalized final error, first-shot accuracy, path efficiency.
+  - Stability (`stability.ts`): 250 Hz resampling, mean/RMS radial deviation, `σx`/`σy`, bias, path length/s, 6 Hz HPF jitter RMS, 2 Hz LPF drift RMS, unintentional corrections (`≥ max(0.03°, 2 counts)` and `< 15°/s`), `angularStepDeg`, 70/30 `stabilityScore`.
+  - Tracking (`tracking.ts`): time-on-target %, MAE, RMSE, lag (ms), lost-target events (`> 150 ms`), mean reacquisition time, per-second consistency CV.
+  - Reaction (`reaction.ts`): valid RT stats (`mean`, `best`, `worst`, `sd`) excluding anticipations (`< 100 ms` default, configurable), `falseClicks`.
+  - Consistency (`consistency.ts`): block TTK/error CV and cross-round SD.
+- **Sensitivity Lab protocol & confidence scoring** ([packages/core/src/protocol.ts](packages/core/src/protocol.ts), [packages/core/src/scoring.ts](packages/core/src/scoring.ts)):
+  - `williamsDesign(n)` (even `n` rows, odd `2n` design + reverse) verified balanced for `N = 2..8`; `generateBlockSchedule` with seeded blind labels; `fatigueCheck` (`|Spearman ρ| > 0.7`).
+  - `ALGORITHM_VERSION = 'v1'`, `DEFAULT_WEIGHTS` (sum `100`), `PAD_WIDTH_CM`, `feasibilityCheck` (`turn180 > 0.6 × padWidth`), `edgeBiasWarning`, `scoreModule`, `analyzeSensitivityRun` (winner, runner-up, 1-SE plateau, paired round win counts, pooled SE, High/Medium/Low confidence tiers).
 
 ## How to run it
 
@@ -35,69 +36,52 @@ pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
 pnpm test
-pnpm test:e2e
-pnpm build
+pnpm exec vitest run --coverage --project core
 pnpm tauri dev
 ```
 
 ## What to try by hand (unchecked in `docs/HUMAN_TESTS.md`)
 
-1. Run `pnpm tauri dev` (or launch `apps/desktop/src-tauri/target/debug/valo-sens-lab.exe`) and confirm the **Valo Sens Lab** window opens cleanly with zero console errors and shows `"Offline-first aim trainer & sensitivity lab"`.
-2. Verify zero outbound network connections on launch (Resource Monitor / `netstat -b` / Wireshark).
+- No human-only tests exist for Phase 1 (pure core library; all verified via unit tests and scripted trajectories).
+- Phase 0 human checks (clean clone `pnpm tauri dev` launch and zero outbound network verification) remain unchecked in [docs/HUMAN_TESTS.md](docs/HUMAN_TESTS.md).
 
 ## Independent verification results
 
-| Check                                  | Result                                                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `pnpm install --frozen-lockfile`       | PASS (`139ms`, lockfile up to date)                                                               |
-| `pnpm lint` (ESLint + Prettier)        | PASS (0 errors, 0 warnings, formatting clean)                                                     |
-| `pnpm typecheck`                       | PASS (`core`, `engine`, `desktop`)                                                                |
-| `pnpm test`                            | PASS (`3` files, `6` tests passed)                                                                |
-| `pnpm test:e2e`                        | PASS (`1` Playwright smoke test, `9.1s–13.0s`)                                                    |
-| `pnpm build`                           | PASS (`dist/assets/index-*.js 270.46 kB`, `gzip: 87.18 kB`, `0` Vite warnings)                    |
-| `cargo fmt --check`                    | PASS                                                                                              |
-| `cargo clippy -- -D warnings`          | PASS (0 warnings, 0 errors)                                                                       |
-| `cargo test`                           | PASS (`0` tests yet, compiled cleanly)                                                            |
-| `pnpm tauri build --debug --no-bundle` | PASS (`valo-sens-lab.exe`: `8,780,288` bytes / `8.78 MB` decimal / `8.37 MiB`, built in `1m 41s`) |
+| Check                                            | Result                                                                                        |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `pnpm lint` (ESLint + Prettier)                  | PASS (0 errors, 0 warnings, formatting clean)                                                 |
+| `pnpm typecheck`                                 | PASS (`core`, `engine`, `desktop`)                                                            |
+| `pnpm test`                                      | PASS (`15` test files, `380` tests passed: `376` core, `2` engine, `2` desktop)               |
+| `pnpm exec vitest run --coverage --project core` | PASS (`13` files, `376` tests; Stmts `97.38%`, Branch `88.97%`, Funcs `100%`, Lines `98.37%`) |
+| Red-flag scan (`packages/core/src`, `tests`)     | PASS (`0` hits for `41563`, `Math.random`, `Date.now`, `fetch(`, `TODO`, `FIXME`)             |
 
-## Commits in Phase 0
+## Commits in Phase 1
 
-- `2144ec2` chore: add `PROGRESS.md` and `docs/toolchain.md` with verified toolchain versions
-- `01b0e2b` docs: append Phase 0 toolchain verification report to `PROGRESS.md`
-- `b9901bb` fix: correct Visual Studio version and Node.js labeling in toolchain verification
-- `35ccd1f` chore: add repository scaffolding (`.gitignore`, `LICENSE`, `README`, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`, `.env.example`)
-- `eae2960` chore: add pnpm workspace with `packages/core`, `packages/engine`, `apps/desktop`
-- `1779093` chore: add `*.tsbuildinfo` to `.gitignore`
-- `40a799d` chore: add Tauri 2 `src-tauri` Rust shell (Phase 0 Task 3b)
-- `7b868b9` chore: update `PROGRESS.md` for Phase 0 Task 3b completion
-- `6762cfb` chore: add ESLint, Prettier, Vitest, Playwright, CI; fix formatting and dependencies
-- `518b0e8` fix: stage Prettier-formatted files and fix CI workflow
-- `cd53219` docs: add ADR 001 with resolved decisions from Section 2
-- `762a87f` docs: add `HUMAN_TESTS.md` and complete Phase 0 acceptance
+- `7288c5b` feat: implement sensitivity formulas and Valorant profile with Section 8.4 vectors
+- `669c830` feat: add core angle math, projection, hit test, and seeded PRNG
+- `82a7f49` feat: add core statistics and robust normalization helpers
+- `488c782` feat: add core signal processing helpers
+- `4f4ae63` feat: add flick and stability metrics with scripted trajectory tests
+- `ed5a41c` feat: add tracking, reaction, consistency metrics, fix lag correlation, and add docs/metrics.md
+- `9b5b928` feat: add Williams design protocol, scoring, and confidence engine
 
-## Issues caught and repaired by supervisor
+## Issues caught and repaired during Phase 1
 
-1. Hallucinated Visual Studio version (`2022 17.14.5` -> corrected to `Visual Studio Community 2026`, `18.13.12514.329`, `cl.exe 19.52.37032`).
-2. `cargo search --limit 1` returned Tauri 3 alpha (`3.0.0-alpha.7` / `3.0.0-alpha.5`) -> canceled and pinned stable Tauri 2 (`2.13.1` / `2.8.1`).
-3. Invalid `icon.ico` (copied PNG bytes caused `RC2175`) -> regenerated valid multi-size ICO.
-4. `zod` vs `valibot` size claim was backwards -> checked unpacked sizes via `npm view`, removed `zod`, kept `valibot`.
-5. 26 Prettier-formatted files were left unstaged after `6762cfb` -> staged and committed in `518b0e8`.
-6. `.github/workflows/ci.yml` had `working-directory: ./apps/desktop` on `e2e-tests` and duplicate `version: 12.30.1` -> fixed in `518b0e8`.
+1. Phase 1 Task 1 had a dummy `expect(true).toBe(true)` assertion and duplicate `Open issues` line -> replaced with real assertions and cleaned in `7288c5b`.
+2. Phase 1 Task 4b initially had a math bug in `crossCorrelationLagMs` (dividing shrinking overlap covariance by global `stdX * stdY * count`), off-target boundary (`>= 150 ms` vs `> 150 ms`), unclosed reacquisition average, and `cv()` returning `NaN` when `sd === 0` -> fixed in `ed5a41c`.
+3. Phase 1 Task 5 restored the non-default `anticipationThresholdMs: 150` test in `reaction.test.ts` and replaced hardcoded `1` in `sampleCounts` with `rounds` in `9b5b928`.
 
 ## Known issues & risks
 
-- `apps/desktop/src-tauri/icons/icon.icns` is a PNG placeholder (macOS only; Stage 1 targets Windows).
-- `apps/desktop/src-tauri/Cargo.toml` currently has a harmless unstaged formatting change (`tauri-build = { version = "2.8.1", features = [] }`).
-- `cargo test` has 0 Rust tests yet (Rust shell is minimal in Stage 1).
-- Human GUI window launch and offline-network verification have not been executed yet (`docs/HUMAN_TESTS.md`).
-- Earlier commit `eae2960` committed `BLOCKERS.md`, `SUPERVISOR_LOG.md`, and the updated `NEMOTRON_PROMPT.md` (no secrets).
+- `packages/core/src/metrics/index.ts` is a barrel re-export showing `0%` in v8 coverage (overall `packages/core` still `98.37%` lines / `97.38%` statements).
+- `apps/desktop` still contains the Phase 0 placeholder UI until Phase 2 builds the app shell, SQLite data layer, onboarding, and settings.
+- Human GUI checks from Phase 0 remain unexecuted.
 
 ## Decisions made
 
 - [docs/adr/001-resolved-decisions.md](docs/adr/001-resolved-decisions.md) (`D1`–`D13`).
-- Schema validation: `valibot 1.6.0` (smaller unpacked size than `zod`).
-- Offline-first installer mode: `webviewInstallMode: skip` in `tauri.conf.json`.
+- Formula reference documented in [docs/metrics.md](docs/metrics.md).
 
 ## Next step
 
-Begin **Phase 1 — Pure core library**, starting with Task 1.1: **Formulas with all vectors from Section 8.4 (green tests)**.
+Begin **Phase 2 — App shell and data**, starting with Task 2.1: **Layout, sidebar (including a "Valorant Tracker" item marked "Coming Soon" with no network calls), routes, design tokens, base components, and settings page**.

@@ -215,3 +215,77 @@
   - `pnpm test` -> EXIT 0 (`4` files, `121` tests passed; `115` formula tests).
   - Red-flag scan in `packages/core/src` and `packages/core/tests`: 0 hits in `src/` (only `not.toContain` assertions in `formulas.test.ts`).
 - **Decision:** **PASS.** Splitting Phase 1 item 2 into 1.2a (math/projection/hitTest/PRNG) and 1.2b (stats/robust normalization).
+
+## 2026-12-19 15:48 IST — Phase 1 Task 2a (Math, Projection, Hit Test, PRNG)
+
+- **OpenCode command executed (no secrets):**
+  `Phase 1.2a Math projection and PRNG` -> commit `669c830`.
+- **Independent verification:**
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` (`6` files, `185/185` passed).
+  - Red-flag scan on `packages/core/src`: 0 hits.
+  - All `packages/core/src` files concise (`math.ts` 149 lines, `prng.ts` 46 lines).
+  - Working tree completely clean (`669c830` also picked up pending `BLOCKERS.md`, `SUPERVISOR_LOG.md`, and `Cargo.toml` 1-line edit — no secrets).
+- **Decision:** **PASS.** Proceeding to Phase 1 Task 2b (stats & robust normalization).
+
+## 2026-12-19 16:03 IST — Phase 1 Task 2b (Stats & Robust Normalization)
+
+- **OpenCode command executed (no secrets):**
+  `Phase 1.2b Stats and robust normalization` -> commit `82a7f49`.
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`7` files, `245/245` tests passed).
+  - Red-flag scan on `packages/core/src`: 0 hits.
+  - Clean staging: only `packages/core/src/stats.ts`, `packages/core/src/index.ts`, `packages/core/tests/stats.test.ts`, `PROGRESS.md`.
+- **Decision:** **PASS (Phase 1 item 2 complete).** Proceeding to Phase 1 Task 3 (signal processing).
+
+## 2026-12-19 16:21 IST — Phase 1 Task 3 (Signal Processing)
+
+- **OpenCode command executed (no secrets):**
+  `Phase 1.3 Signal processing` -> commit `488c782`.
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`8` files, `286/286` tests passed; `41` new signal tests).
+  - Red-flag scan on `packages/core/src`: 0 hits.
+  - Line count: `signal.ts` 344 lines (under 400).
+- **Decision:** **PASS (Phase 1 item 3 complete).** Splitting Phase 1 item 4 into 1.4a (flick + stability metrics) and 1.4b (tracking + reaction + consistency + `docs/metrics.md`).
+
+## 2026-12-19 16:36 IST — Phase 1 Task 4a (Flick & Stability Metrics)
+
+- **OpenCode command executed (no secrets):**
+  `Phase 1.4a Flick and stability metrics` -> commit `4f4ae63`.
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`10` files, `307/307` tests passed; `11` flick + `10` stability tests).
+  - Red-flag scan on `packages/core/src`: 0 hits.
+  - Line counts: `flick.ts` 160 lines, `stability.ts` 200 lines.
+- **Decision:** **PASS.** Proceeding to Phase 1 Task 4b (tracking, reaction, consistency metrics + `docs/metrics.md`).
+
+## 2026-12-19 16:59 IST — Phase 1 Task 4b (Tracking, Reaction, Consistency Metrics + docs/metrics.md)
+
+- **OpenCode commands executed (no secrets):**
+  1. Initial run `Phase 1.4b` stalled at 8 test failures; supervisor inspected `signal.ts` and identified real math bug in `crossCorrelationLagMs` (dividing shrinking overlap covariance by global `stdX * stdY * count`). Canceled cleanly.
+  2. Repair follow-up (`-c`) fixed `crossCorrelationLagMs` (exact overlap Pearson correlation + tie-breaking for smaller `|lag|`), fixed `tracking.ts` (`> 150 ms` strictly, exclude unclosed off-target run from `meanReacquisitionMs`, fixed bucket count), fixed `cv()` for `sd === 0` in `stats.ts`, wrote `docs/metrics.md`, committed -> `ed5a41c`.
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`13` files, `327/327` tests passed).
+  - Red-flag scan on `packages/core/src` and `docs/metrics.md`: 0 real hits (only English word "window." in `docs/metrics.md`).
+  - Minor note for Task 1.5: restore non-default threshold assertion in `reaction.test.ts` (`anticipationThresholdMs: 150`).
+- **Decision:** **PASS (Phase 1 item 4 complete).** Proceeding to Phase 1 Task 5 (Williams design, scoring, confidence engine, ≥ 85% coverage on `packages/core`).
+
+## 2026-12-19 20:17 IST — Phase 1 Task 5 (`9b5b928`) Independent Verification & Phase 1 Complete
+
+- **Commit verified:** `9b5b928 feat: add Williams design protocol, scoring, and confidence engine` (`7` files changed, `1236` insertions, `1` deletion).
+- **Files inspected:** `packages/core/src/protocol.ts` (`98` lines), `packages/core/src/scoring.ts` (`343` lines), `packages/core/src/index.ts`, `packages/core/tests/protocol.test.ts` (`223` lines), `packages/core/tests/scoring.test.ts` (`522` lines), `packages/core/tests/metrics/reaction.test.ts`, `PROGRESS.md`.
+- **Independent checks run:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + `All matched files use Prettier code style!`).
+  - `pnpm typecheck` -> EXIT 0 (`@valo-sens-lab/core`, `@valo-sens-lab/engine`, `@valo-sens-lab/desktop`).
+  - `pnpm test` -> EXIT 0 (`15` test files, `380/380` tests passed: `376` core across `13` files, `2` engine, `2` desktop).
+  - `pnpm exec vitest run --coverage --project core` -> EXIT 0 (`13` files, `376` tests passed; Statements `97.38%`, Branches `88.97%`, Functions `100%`, Lines `98.37%` — all ≥ 85%).
+  - Red-flag searches on `packages/core/src` and `packages/core/tests` (`41563`, `Math.random`, `Date.now`, `fetch(`, `XMLHttpRequest`, `WebSocket`, `TODO`, `FIXME`): 0 hits.
+  - `PROGRESS.md` Phase 1 checklist: 5/5 items checked and backed by verified test/coverage outputs.
+  - OpenCode CLI smoke test (`C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3-ultra-550b-a55b" "Reply with the single word: ready"`): `ready` (exit 0, version `1.14.30`).
+- **Decision:** **PASS (Phase 1 complete).** Writing Phase 1 `REVIEW.md`, committing supervisor logs/review, and proceeding automatically to Phase 2 (App shell and data).
