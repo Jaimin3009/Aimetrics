@@ -4,5 +4,6 @@ export * from './games/valorant.js';
 export * from './math.js';
 export * from './prng.js';
 export * from './stats.js';
+export * from './signal.js';
 
 export const CORE_NAME = '@valo-sens-lab/core';

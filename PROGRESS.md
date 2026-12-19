@@ -17,7 +17,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 - [x] Formulas with all vectors from 8.4 (green tests).
 - [x] Vector/angle math, projection, hit test, PRNG, stats (mean, sd, SE, median, MAD, Spearman, CV), robust normalization.
-- [ ] Signal processing: speed, onset, submovements, high/low-pass, resample, cross-correlation lag.
+- [x] Signal processing: speed, onset, submovements, high/low-pass, resample, cross-correlation lag.
 - [ ] Metrics from Section 9 with scripted-trajectory tests (include cases: perfect landing, overshoot, undershoot, multi-correction, steady hold, jittery hold, drifting hold).
 - [ ] Williams design with balance tests; scoring and confidence engine with synthetic High/Medium/Low datasets. Acceptance: pnpm test green; coverage ≥ 85% on packages/core.
 
@@ -380,5 +380,28 @@ Results: All checks pass.
 Decisions: Implemented pure TS stats.ts with mean, variance (sample/population), sd, se, median (non-mutating), mad, cv, spearman (with average ranks for ties), robustZScore (MAD-based with sd fallback), robustNormalize (median/MAD z-score -> 50±15z clipped to [0,100] with lowerIsBetter flip), quantile (linear interpolation). All functions pure, no DOM/Tauri/Date.now/Math.random. Tests cover: known hand-calculated datasets for mean/variance/sd/SE/median/MAD/CV; Spearman perfect monotonic/inverse/ties/length mismatch/constant series; robustZScore/robustNormalize normal spread, MAD=0 fallback, all-equal -> 50, lowerIsBetter flip, clipping extremes, empty/single element; quantile p0/p50/p95/p100/unsorted.
 
 Next: Phase 1 Item 3 - Signal processing: speed, onset, submovements, high/low-pass, resample, cross-correlation lag.
+
+Open issues: none
+
+---
+
+### 2026-12-19 - Phase 1 Item 3: Signal processing: speed, onset, submovements, high/low-pass, resample, cross-correlation lag
+
+Changed: packages/core/src/signal.ts, packages/core/src/index.ts, packages/core/tests/signal.test.ts, PROGRESS.md
+
+Commands run:
+- pnpm format (formatted 3 new/edited files)
+- pnpm lint
+- pnpm typecheck
+- pnpm test
+
+Results: All checks pass.
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: All three packages pass (core, engine, desktop)
+- pnpm test: 286 tests pass (41 new signal tests + 245 existing)
+
+Decisions: Implemented pure TS signal.ts with TrajectorySample, SpeedSample, PrimarySubmovement types; computeSpeed using central differences over 5-sample window with angularDistanceDeg for exact spherical geometry; findOnset detecting first sustained ≥10 deg/s for ≥15ms after visibleAtMs; findPrimarySubmovement finding peak then first local minimum below max(10, 0.1×peak); countCorrectionPeaks counting local speed peaks ≥12 deg/s strictly between afterMs and beforeMs; resampleUniform with linear interpolation and yaw unwrap for ±180° crossing; lowPassFirstOrder/highPassFirstOrder first-order RC filters (alpha = dt/(rc+dt) / rc/(rc+dt)); crossCorrelationLagMs normalized cross-correlation over ±300ms with positive lag meaning crosshair trails target. All functions pure, no DOM/Tauri/Date.now/Math.random. Tests cover: constant velocity, stationary, short arrays, onset detection with visibleAtMs, primary submovement with overshoot/correction, correction peak counting, uniform resampling with yaw wrap, low/high-pass filter frequency response, cross-correlation lag with shifted sine/pulse signals, and integration tests with scripted trajectories.
+
+Next: Phase 1 Item 4 - Metrics from Section 9 with scripted-trajectory tests.
 
 Open issues: none
