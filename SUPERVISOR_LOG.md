@@ -289,3 +289,84 @@
   - `PROGRESS.md` Phase 1 checklist: 5/5 items checked and backed by verified test/coverage outputs.
   - OpenCode CLI smoke test (`C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3-ultra-550b-a55b" "Reply with the single word: ready"`): `ready` (exit 0, version `1.14.30`).
 - **Decision:** **PASS (Phase 1 complete).** Writing Phase 1 `REVIEW.md`, committing supervisor logs/review, and proceeding automatically to Phase 2 (App shell and data).
+
+## 2026-12-19 21:40 IST — Phase 2 Task 1 (`d87b98a`) Verification & Upstream Model Blocker
+
+- **OpenCode command executed (no secrets):**
+  1. `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3-ultra-550b-a55b" --title "Phase 2.1 App shell and settings"` (prompt via stdin) -> committed `d87b98a` (`32` files changed, `4279` insertions, `44` deletions), then stalled for >2m while reading `PROGRESS.md` without updating `PROGRESS.md`. Task canceled cleanly by supervisor.
+- **Independent verification of `d87b98a`:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`16` test files, `396/396` tests passed: `376` core, `2` engine, `18` desktop).
+  - `pnpm --filter @valo-sens-lab/desktop build` -> EXIT 0 (`dist/assets/index-CVy9OB59.js 281.85 kB`, gzip `90.20 kB`, route-split lazy chunks built in `1.04s`).
+  - `pnpm test:e2e` -> EXIT 0 (`27/27` Playwright E2E tests passed in `35.0s`, including sidebar navigation, `"Valorant Tracker"` with `"Coming Soon"` badge, Settings controls, and 0 console errors).
+  - Red-flag scan on `apps/desktop/src/` (`41563`, `fetch(`, `XMLHttpRequest`, `WebSocket`, `http://`, `https://`, `TODO`, `FIXME`, `@ts-ignore`, `as any`, `: any`): `0` hits.
+  - Findings needing follow-up before checking off Phase 2 Item 1 in `PROGRESS.md`:
+    1. `apps/desktop/src/pages/DashboardPage.tsx` has 3 header buttons (`View All`, `Open Lab`, `Run Calibration`) without `onClick` handlers (Section 13.3: no placeholder controls).
+    2. `PROGRESS.md` Phase 2 Item 1 is still unchecked and lacks a Section 22 report entry.
+- **Follow-up attempt & Blocker:**
+  - Launched OpenCode follow-up (`Phase 2.1 Follow-up`) and 2 subsequent smoke tests with `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (3 consecutive attempts total).
+  - All 3 failed immediately with:
+    `Error: Bad Request: {"status":400,"title":"Bad Request","detail":"Function id '948fe171-ce7a-4332-8bc0-5e14e90259f9': DEGRADED function cannot be invoked"}`
+- **Decision:** **STOP (Blocked — 3 consecutive identical upstream model failures).** Recorded exact error and model alternatives in `BLOCKERS.md` and halted per `SUPERVISOR_PROMPT.md` stop conditions.
+
+## 2026-12-19 22:53 IST — Phase 2 Task 1 Follow-up (`9cdcdc7`) PASS
+
+- **Model change:** Human approved switching OpenCode model to `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` (smoke test returned `ready`); cleared `BLOCKERS.md`.
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 2.1 Follow-up"` -> commit `9cdcdc7` (`3` files changed, `69` insertions, `4` deletions).
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`16` test files, `396/396` tests passed).
+  - `pnpm --filter @valo-sens-lab/desktop build` -> EXIT 0 (`958ms`, route-split lazy chunks).
+  - `pnpm test:e2e` -> EXIT 0 (`30/30` Playwright tests passed in `26.2s`, including 3 new Dashboard button tests).
+  - `PROGRESS.md`: Phase 2 Item 1 checked `[x]` and Section 22 entry matches observed command output.
+- **Decision:** **PASS (Phase 2 Item 1 complete).** Proceeding to Phase 2 Item 2 (SQLite, migrations, repositories, profile CRUD, preloaded owner profile, export/delete).
+
+## 2026-12-19 23:09 IST — Phase 2 Task 2a (`b0d8217`, `ae08454`) PASS
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 2.2a Tauri SQLite and migrations"` -> commits `b0d8217` (plugin + `001_initial.sql` + Rust tests) and `ae08454` (`PROGRESS.md`).
+- **Independent verification:**
+  - `apps/desktop/src-tauri/Cargo.toml`: `tauri-plugin-sql = { version = "2.7.0", features = ["sqlite"] }`; `apps/desktop/package.json`: `@tauri-apps/plugin-sql: "2.7.0"`; both recorded in `docs/dependencies.md`.
+  - `apps/desktop/src-tauri/migrations/001_initial.sql` (`152` lines): verified all 12 Stage 1 tables, FK constraints, CHECK constraints, composite/FK indexes, `PRAGMA foreign_keys = ON;`, `PRAGMA journal_mode = WAL;`, and zero typed `eDPI` column.
+  - `apps/desktop/src-tauri/capabilities/default.json`: deny-by-default (`core:default`, `core:window:default`, `sql:default`, `sql:allow-execute`); `tauri.conf.json` keeps `connect-src 'none'`.
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0.
+  - `pnpm test` -> EXIT 0 (`16` files, `396/396` tests passed).
+  - `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` (`2/2` passed: `migration_registration_is_valid`, `capability_config_sanity`) -> EXIT 0.
+  - `PROGRESS.md`: Phase 2 Item 2 kept `[ ]` until Task 2b completes.
+- **Decision:** **PASS (Phase 2 Task 2a complete).** Proceeding to Phase 2 Task 2b (TS `valibot` schemas, SQL executor adapter, `src/data/repositories/`, preloaded owner profile, export/delete, repository tests).
+
+## 2026-12-19 23:49 IST — Phase 2 Task 2b (`f10ba5a`) PASS
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 2.2b SQLite repositories and tests"` -> commit `f10ba5a` (`19` files changed, `2319` insertions, `22` deletions).
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`17` test files, `412/412` tests passed: `376` core, `2` engine, `34` desktop including `16` real `node:sqlite` repository tests in `repositories.test.ts`).
+  - File line counts in `apps/desktop/src/data/`: all 12 files `< 400` lines (max `maintenanceRepo.ts` at `355` lines).
+  - Red-flag scan on `apps/desktop/src/data/` (`41563`, `fetch(`, `XMLHttpRequest`, `WebSocket`, `http://`, `https://`, `TODO`, `FIXME`, `@ts-ignore`, `as any`, `: any`): `0` hits.
+  - Note: `PROGRESS.md` entry text wrote `26 new repository tests` while Vitest output reports `16` tests in `repositories.test.ts` (`396 + 16 = 412`); flag for cleanup in Task 2.3.
+- **Decision:** **PASS (Phase 2 Item 2 complete).** Proceeding to Phase 2 Task 3 (Onboarding with skip, active profile CRUD UI, Dashboard honest empty states, Settings data export/delete wiring, and persistence E2E tests).
+
+## 2026-12-20 00:59 IST — Phase 2 Task 3 (`26f265d`, `1be7917`) PASS & Phase 2 Complete
+
+- **OpenCode commands executed (no secrets):**
+  1. `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 2.3 Onboarding dashboard and persistence"` -> commit `26f265d` (`12` files changed, `2604` insertions, `59` deletions).
+     - Independent verification caught `5/36` Playwright E2E failures (`OnboardingModal` skip calling `setOnboardingCompleted(false)` instead of `true`, `addInitScript` wiping `localStorage` on every `page.reload()`, stale `"View All"` button text, `54.31 cm` vs `54.43 cm` expectation, and delete-all onboarding reopen trigger), plus `OnboardingModal.tsx` (`407` lines) and `appData.ts` (`564` lines) over 400 lines.
+  2. Repair follow-up (`Phase 2.3 Repair E2E and persistence`) -> commit `1be7917` (`7` files changed, `449` insertions, `455` deletions).
+- **Independent verification of `1be7917`:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`19` files, `439/439` tests passed: `376` core, `2` engine, `61` desktop including `16` temp-SQLite repo tests, `19` `appData` tests, `8` `profileStore` tests, `16` `settingsStore` tests, `2` `app` tests).
+  - `pnpm --filter @valo-sens-lab/desktop build` -> EXIT 0 (`696ms`, route-split lazy chunks).
+  - `pnpm test:e2e` -> EXIT 0 (`36/36` Playwright E2E tests passed in `31.9s`).
+  - Inside `apps/desktop/src-tauri`: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` (`2/2` passed) -> EXIT 0.
+  - Red-flag scan on `apps/desktop/src/` (`41563`, `fetch(`, `XMLHttpRequest`, `WebSocket`, `http://`, `https://`, `TODO`, `FIXME`, `@ts-ignore`, `as any`, `: any`): `0` hits.
+  - `OnboardingModal.tsx` (`390` lines), `appData.ts` (`211` lines), `localStorageDataService.ts` (`364` lines) all under 400 lines.
+  - `PROGRESS.md`: Phase 2 (`3/3` checkboxes) checked `[x]` and `26 -> 16` repository test count typo corrected.
+  - `docs/HUMAN_TESTS.md`: Phase 2 human tests (`Data persistence`, `Onboarding flow`) remain unchecked.
+- **Decision:** **PASS (Phase 2 complete).** Writing Phase 2 `REVIEW.md` and proceeding automatically to **Phase 3 (Aim engine runtime + Gridshot)**.

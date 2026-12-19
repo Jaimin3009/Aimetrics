@@ -1,6 +1,28 @@
-  # BLOCKERS
+# BLOCKERS
 
-All Step 1 preflight blockers are now **resolved**. Phase 0 can start.
+All blockers are now **resolved**.
+
+## Resolved (2026-12-19 22:47 IST)
+
+- **Switched OpenCode model:** `nvidia/nvidia/nemotron-3-ultra-550b-a55b` returned HTTP 400 (`DEGRADED function cannot be invoked`). Human approved switching to `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`; smoke test returned `ready`.
+
+<details>
+<summary>Previous failure details (ultra-550b degraded)</summary>
+
+- **When:** 2026-12-19 ~21:38 IST (during Phase 2 Task 1 follow-up after commit `d87b98a`)
+- **What was tried:** Launched OpenCode follow-up and 2 smoke tests with `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (3 consecutive attempts total).
+- **Exact error text (all 3 attempts):**
+  ```text
+  > build · nvidia/nemotron-3-ultra-550b-a55b
+
+  Error: Bad Request: {"status":400,"title":"Bad Request","detail":"Function id '948fe171-ce7a-4332-8bc0-5e14e90259f9': DEGRADED function cannot be invoked"}
+  ```
+
+</details>
+
+---
+
+All Step 1 preflight blockers below were earlier **resolved**.
 
 ## Resolved
 
