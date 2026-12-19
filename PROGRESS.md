@@ -336,3 +336,26 @@ Decisions: Created GameProfile interface and VALORANT_PROFILE in packages/core/s
 Next: Phase 1 Item 2 - Vector/angle math, projection, hit test, PRNG, stats (mean, sd, SE, median, MAD, Spearman, CV), robust normalization.
 
 Open issues: none
+
+---
+
+### 2026-12-19 - Phase 1 Item 2a: Vector/angle math, projection, hit test, and seeded PRNG
+
+Changed: packages/core/src/math.ts, packages/core/src/prng.ts, packages/core/src/index.ts, packages/core/tests/math.test.ts, packages/core/tests/prng.test.ts, PROGRESS.md
+
+Commands run:
+- pnpm format (formatted 4 new files)
+- pnpm lint
+- pnpm typecheck
+- pnpm test
+
+Results: All checks pass.
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: All three packages pass (core, engine, desktop)
+- pnpm test: 185 tests pass (65 new math/PRNG tests + 120 existing)
+
+Decisions: Implemented pure TS math.ts with Vec3, Angles, ScreenPoint, CameraView types; DEG_TO_RAD, RAD_TO_DEG, degToRad, radToDeg, clamp, wrapYawDeg ([-180,180)), clampPitchDeg ([-89,89]); anglesToUnitVec using exact Section 7.1 formula [cos(p)*sin(y), sin(p), cos(p)*cos(y)]; dot, normalize, cross, angularDistanceDeg (acos(clamp(dot)) in degrees), hitTest, focalLengthPx, projectVector with exact Section 7.1 equations, projectAngles, targetBoundaryVectors (24-segment orthonormal tangent basis circle). Implemented prng.ts with mulberry32 and createRng returning SeededRng (next, range, int, shuffle Fisher-Yates non-mutating). All functions pure, no DOM/Tauri/Date.now/Math.random. Tests cover: unit vector length=1, cardinal directions, angularDistanceDeg symmetry/zero/90/180/wrap, hitTest inside/boundary/outside, projectAngles center/right/up/behind, targetBoundaryVectors unit length and exact radius (1e-9 tolerance) including near poles, PRNG determinism, range/int/shuffle correctness.
+
+Next: Phase 1 Item 2b - stats (mean, sd, SE, median, MAD, Spearman, CV), robust normalization.
+
+Open issues: none

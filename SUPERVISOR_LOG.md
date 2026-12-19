@@ -203,3 +203,15 @@
   - Wrote `REVIEW.md` for Phase 0.
 - **Note:** Harmless unstaged diff in `apps/desktop/src-tauri/Cargo.toml` (`tauri-build = { version = "2.8.1", features = [] }`) and 2-space indent in `BLOCKERS.md`.
 - **Decision:** **PASS (Phase 0 complete).** Proceeding automatically to Phase 1 (same Stage 1).
+
+## 2026-12-19 15:35 IST — Phase 1 Task 1 (Formulas & Section 8.4 Vectors)
+
+- **OpenCode commands executed (no secrets):**
+  1. `Phase 1.1 Formulas and Valorant profile` (stalled at final `Read PROGRESS.md` after 2m50s; canceled cleanly).
+  2. Repair follow-up (`-c`) replaced `expect(true).toBe(true)` dummy test with real precision check + source check, fixed duplicated `**Open issues:**` line in `PROGRESS.md`, staged Prettier-formatted `REVIEW.md`, committed -> `7288c5b`.
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0.
+  - `pnpm test` -> EXIT 0 (`4` files, `121` tests passed; `115` formula tests).
+  - Red-flag scan in `packages/core/src` and `packages/core/tests`: 0 hits in `src/` (only `not.toContain` assertions in `formulas.test.ts`).
+- **Decision:** **PASS.** Splitting Phase 1 item 2 into 1.2a (math/projection/hitTest/PRNG) and 1.2b (stats/robust normalization).

@@ -1,5 +1,7 @@
 export { VERSION } from './version.js';
 export * from './formulas.js';
 export * from './games/valorant.js';
+export * from './math.js';
+export * from './prng.js';
 
 export const CORE_NAME = '@valo-sens-lab/core';
