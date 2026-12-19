@@ -8,7 +8,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 - [x] Verify toolchain: Node LTS, pnpm, Rust stable (MSVC), Microsoft C++ Build Tools, WebView2 runtime. Record versions. If something is missing, write exactly what the human must install into BLOCKERS.md and stop.
 - [x] git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
-- [ ] pnpm workspace with packages/core, packages/engine, apps/desktop (Tauri 2 + React + TS + Vite + Tailwind from the official template, verified in docs).
+- [x] pnpm workspace with packages/core, packages/engine, apps/desktop (Tauri 2 + React + TS + Vite + Tailwind from the official template, verified in docs).
 - [ ] ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file, all scripts from Section 4 run green.
 - [ ] docs/adr/001-resolved-decisions.md mirroring Section 2.
 - [ ] PROGRESS.md created with this checklist. Acceptance: a clean clone runs pnpm install && pnpm test && pnpm tauri dev and shows a window.
@@ -154,5 +154,38 @@ Decisions:
 - Created minimal React + Vite + Tailwind shell with Stage 1 placeholder UI
 
 Next: Phase 0 Task 3b — Add Tauri 2 src-tauri (Rust shell) to apps/desktop
+
+Open issues: none
+
+---
+
+### 2026-12-19 — Phase 0 Task 3b: Tauri 2 src-tauri (Rust shell)
+
+Changed: .gitignore, apps/desktop/package.json, apps/desktop/src-tauri/Cargo.lock, apps/desktop/src-tauri/Cargo.toml, apps/desktop/src-tauri/build.rs, apps/desktop/src-tauri/capabilities/default.json, apps/desktop/src-tauri/gen/schemas/acl-manifests.json, apps/desktop/src-tauri/gen/schemas/capabilities.json, apps/desktop/src-tauri/gen/schemas/desktop-schema.json, apps/desktop/src-tauri/gen/schemas/windows-schema.json, apps/desktop/src-tauri/icons/128x128.png, apps/desktop/src-tauri/icons/128x128@2x.png, apps/desktop/src-tauri/icons/32x32.png, apps/desktop/src-tauri/icons/icon.icns, apps/desktop/src-tauri/icons/icon.ico, apps/desktop/src-tauri/icons/icon.svg, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/main.rs, apps/desktop/src-tauri/tauri.conf.json, docs/dependencies.md, pnpm-lock.yaml
+
+Commands run:
+- cargo search tauri --limit 1 (returned 3.0.0-alpha.7; corrected to stable 2.13.1 matching @tauri-apps/cli)
+- cargo search tauri-build --limit 1 (returned 3.0.0-alpha.5; corrected to stable 2.8.1)
+- cargo search serde --limit 1 (1.0.230)
+- cargo search serde_json --limit 1 (1.0.157)
+- cd apps/desktop/src-tauri; cargo fmt --check
+- cd apps/desktop/src-tauri; cargo clippy -- -D warnings
+- cd apps/desktop/src-tauri; cargo test
+
+Results: All Rust checks pass.
+- cargo fmt --check: Clean (no formatting issues)
+- cargo clippy -- -D warnings: Clean (0 warnings, 0 errors)
+- cargo test: 0 tests run (no tests written yet), all pass
+
+Decisions:
+- Pinned Tauri 2 stable versions (tauri 2.13.1, tauri-build 2.8.1) matching @tauri-apps/cli 2.13.1 instead of pre-release alpha versions
+- Removed unverified repository URL and GitHub author link from Cargo.toml (will add when real repo exists)
+- Generated minimal original icon assets from local SVG (no remote downloads, no Riot assets)
+- Set webviewInstallMode to "skip" for Stage 1 offline-first (no WebView2 bootstrapper download)
+- Strict Stage 1 CSP: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'
+- Capabilities deny-by-default with only core:default and core:window:default permissions
+- Removed temporary icon generation scripts and sharp devDependency after icons generated
+
+Next: Phase 0 Task 4 — ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file, all scripts from Section 4 run green
 
 Open issues: none
