@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import type { DataService } from '../data/appData';
 
 export type CrosshairStyle = 'dot' | 'cross' | 'both';
 export type TargetColor =
@@ -32,6 +33,7 @@ export interface SettingsState {
   setDebugOverlay: (enabled: boolean) => void;
   resetToDefaults: () => void;
   playTestBeep: () => void;
+  setDataService: (service: DataService) => void;
 }
 
 const DEFAULT_SETTINGS = {
@@ -115,6 +117,56 @@ function playBeep(frequency: number, duration: number, volume: number) {
   oscillator.stop(now + duration / 1000);
 }
 
+let _dataService: DataService | null = null;
+
+export function setSettingsStoreDataService(service: DataService): void {
+  _dataService = service;
+  // Hydrate store from data service (source of truth in Tauri / localStorage in browser).
+  void (async () => {
+    const storedCrosshair = await _dataService!.getSetting<{
+      style: CrosshairStyle;
+      size: number;
+      color: string;
+    }>('ui.crosshair');
+    if (storedCrosshair) {
+      useSettingsStore.setState({
+        crosshair: storedCrosshair,
+      });
+    }
+    const storedTarget = await _dataService!.getSetting<{
+      color: TargetColor;
+      colorblindSafe: boolean;
+    }>('ui.target');
+    if (storedTarget) {
+      useSettingsStore.setState({ target: storedTarget });
+    }
+    const storedHfov = await _dataService!.getSetting<number>('ui.hfov');
+    if (storedHfov !== null) {
+      useSettingsStore.setState({ hfov: storedHfov });
+    }
+    const storedInvertY = await _dataService!.getSetting<boolean>('ui.invertY');
+    if (storedInvertY !== null) {
+      useSettingsStore.setState({ invertY: storedInvertY });
+    }
+    const storedSound = await _dataService!.getSetting<boolean>('ui.soundEnabled');
+    if (storedSound !== null) {
+      useSettingsStore.setState({ soundEnabled: storedSound });
+    }
+    const storedDebug = await _dataService!.getSetting<boolean>('ui.debugOverlay');
+    if (storedDebug !== null) {
+      useSettingsStore.setState({ debugOverlay: storedDebug });
+    }
+    const storedTheme = await _dataService!.getSetting<Theme>('ui.theme');
+    if (storedTheme) {
+      useSettingsStore.setState({ theme: storedTheme });
+    }
+  })();
+}
+
+export function resetSettingsStoreDataServiceForTesting(): void {
+  _dataService = null;
+}
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
@@ -141,6 +193,10 @@ export const useSettingsStore = create<SettingsState>()(
         if (!soundEnabled) return;
         playBeep(880, 150, 0.3);
       },
+
+      setDataService: (service: DataService) => {
+        setSettingsStoreDataService(service);
+      },
     }),
     {
       name: 'valo-sens-lab-settings',
@@ -155,6 +211,32 @@ export const useSettingsStore = create<SettingsState>()(
     }
   )
 );
+
+// Subscribe to store changes and write to data service when configured.
+useSettingsStore.subscribe((state, prevState) => {
+  if (!_dataService) return;
+  if (state.crosshair !== prevState.crosshair) {
+    void _dataService.setSetting('ui.crosshair', state.crosshair);
+  }
+  if (state.target !== prevState.target) {
+    void _dataService.setSetting('ui.target', state.target);
+  }
+  if (state.hfov !== prevState.hfov) {
+    void _dataService.setSetting('ui.hfov', state.hfov);
+  }
+  if (state.invertY !== prevState.invertY) {
+    void _dataService.setSetting('ui.invertY', state.invertY);
+  }
+  if (state.soundEnabled !== prevState.soundEnabled) {
+    void _dataService.setSetting('ui.soundEnabled', state.soundEnabled);
+  }
+  if (state.debugOverlay !== prevState.debugOverlay) {
+    void _dataService.setSetting('ui.debugOverlay', state.debugOverlay);
+  }
+  if (state.theme !== prevState.theme) {
+    void _dataService.setSetting('ui.theme', state.theme);
+  }
+});
 
 export function getTargetColor(settings: Pick<SettingsState, 'target'>): string {
   const { color, colorblindSafe } = settings.target;

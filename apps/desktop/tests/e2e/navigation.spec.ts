@@ -1,9 +1,86 @@
 import { test, expect } from '@playwright/test';
 
+test.describe('Onboarding', () => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.addInitScript(() => {
+      localStorage.clear();
+      delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+  });
+
+  test('should show onboarding modal on fresh launch', async ({ page }) => {
+    await expect(page.locator('[data-testid="onboarding-skip"]')).toBeVisible();
+    await expect(page.locator('text=YOUR PERFECT SENSITIVITY IS WAITING.')).toBeVisible();
+    await expect(
+      page.locator(
+        'text=Stop guessing. Start measuring. Discover the sensitivity that matches your aim.'
+      )
+    ).toBeVisible();
+    await expect(page.locator('text=START MY AIM ANALYSIS')).toBeVisible();
+    await expect(page.locator('text=VIEW HOW IT WORKS')).toBeVisible();
+  });
+
+  test('should dismiss onboarding with Skip and persist across reload', async ({ page }) => {
+    await expect(page.locator('[data-testid="onboarding-skip"]')).toBeVisible();
+    await page.click('[data-testid="onboarding-skip"]');
+    await page.waitForTimeout(1000);
+
+    // Onboarding should be dismissed
+    await expect(page.locator('[data-testid="onboarding-skip"]')).not.toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible();
+
+    // Reload and verify onboarding does not reappear
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible();
+    await expect(page.locator('[data-testid="onboarding-skip"]')).not.toBeVisible();
+  });
+
+  test('should complete onboarding via profile save and persist across reload', async ({
+    page,
+  }) => {
+    await expect(page.locator('[data-testid="onboarding-skip"]')).toBeVisible();
+    await page.click('text=START MY AIM ANALYSIS');
+
+    // Should be on profile step
+    await expect(page.locator('text=Your Profile')).toBeVisible();
+    await expect(page.locator('input[id="name"]')).toBeVisible();
+
+    // Edit DPI and sensitivity
+    await page.fill('input[id="mouse-dpi"]', '1600');
+    await page.fill('input[id="in-game-sensitivity"]', '0.085');
+
+    // Verify computed eDUI updates (1600 * 0.085 = 136)
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=136')).toBeVisible();
+
+    // Save and continue
+    await page.click('text=Save & Continue');
+
+    // Should be on calibration step
+    await expect(page.locator('text=Calibration (Optional)')).toBeVisible();
+    await page.click('[data-testid="onboarding-skip"]');
+
+    // Dashboard should be visible
+    await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible();
+
+    // Reload and verify profile persisted
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=1600')).toBeVisible(); // DPI persisted
+  });
+});
+
 test.describe('Sidebar Navigation', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
+    // Dismiss onboarding if present
+    if ((await page.locator('[data-testid="onboarding-skip"]').count()) > 0) {
+      await page.click('[data-testid="onboarding-skip"]');
+    }
   });
 
   test('should display sidebar with all navigation items', async ({ page }) => {
@@ -119,6 +196,9 @@ test.describe('Dashboard Navigation Buttons', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
+    if ((await page.locator('[data-testid="onboarding-skip"]').count()) > 0) {
+      await page.click('[data-testid="onboarding-skip"]');
+    }
     await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible();
   });
 
@@ -145,12 +225,59 @@ test.describe('Dashboard Navigation Buttons', () => {
   });
 });
 
-test.describe('Settings Page Controls', () => {
+test.describe('Profile Management', () => {
   test.beforeEach(async ({ page }) => {
-    // Navigate to dashboard first, then use client-side navigation to settings
-    // This avoids full page reload issues with lazy-loaded chunks
     await page.goto('/');
     await page.waitForLoadState('networkidle');
+    if ((await page.locator('[data-testid="onboarding-skip"]').count()) > 0) {
+      await page.click('[data-testid="onboarding-skip"]');
+    }
+  });
+
+  test('editing active profile DPI/sens updates computed eDPI & cm/360 and persists across reload', async ({
+    page,
+  }) => {
+    await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible();
+
+    // Click edit profile
+    await page.click('[data-testid="dashboard-edit-profile"]');
+
+    // Profile editor modal should open
+    await expect(page.locator('text=Edit Profile')).toBeVisible();
+
+    // Change DPI
+    await page.fill('input[id="mouse-dpi"]', '1200');
+    // Change sensitivity
+    await page.fill('input[id="in-game-sensitivity"]', '0.2');
+
+    // Verify computed values update (1200 * 0.2 = 240 eDPI, cm/360 = 914.4 / (0.07 * 240) ≈ 54.31)
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=240')).toBeVisible();
+    await expect(
+      page.locator('[data-testid="dashboard-page"]').locator('text=54.31 cm')
+    ).toBeVisible();
+
+    // Save
+    await page.click('text=Save Changes');
+
+    // Dashboard should show updated values
+    await expect(page.locator('text=1200')).toBeVisible();
+    await expect(page.locator('text=0.2')).toBeVisible();
+
+    // Reload and verify persistence
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('text=1200')).toBeVisible();
+    await expect(page.locator('text=0.2')).toBeVisible();
+  });
+});
+
+test.describe('Settings Page Controls', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    if ((await page.locator('[data-testid="onboarding-skip"]').count()) > 0) {
+      await page.click('[data-testid="onboarding-skip"]');
+    }
     await page.click('[data-testid="nav-settings"]');
     await page.waitForSelector('[data-testid="settings-page"]', { timeout: 15000 });
   });
@@ -173,12 +300,12 @@ test.describe('Settings Page Controls', () => {
 
   test('should have crosshair size input', async ({ page }) => {
     await expect(page.locator('label[for="crosshair-size"]')).toBeVisible();
-    await expect(page.locator('input[type="number"]').first()).toBeVisible();
+    await expect(page.locator('input[id="crosshair-size"]')).toBeVisible();
   });
 
   test('should have crosshair color picker', async ({ page }) => {
     await expect(page.locator('label[for="crosshair-color"]')).toBeVisible();
-    await expect(page.locator('input[type="color"]')).toBeVisible();
+    await expect(page.locator('input[id="crosshair-color"]')).toBeVisible();
   });
 
   test('should have target color selector', async ({ page }) => {
@@ -195,7 +322,7 @@ test.describe('Settings Page Controls', () => {
   test('should have HFOV input with approximation note', async ({ page }) => {
     await expect(page.locator('label[for="hfov"]')).toBeVisible();
     await expect(page.locator('text=approximation of the game')).toBeVisible();
-    await expect(page.locator('input[type="number"]').nth(1)).toBeVisible();
+    await expect(page.locator('input[id="hfov"]')).toBeVisible();
   });
 
   test('should have invert Y toggle', async ({ page }) => {
@@ -216,14 +343,58 @@ test.describe('Settings Page Controls', () => {
     await expect(page.locator('.badge-info:has-text("Dark")')).toBeVisible();
   });
 
-  test('should show data storage section with honest note', async ({ page }) => {
+  test('should show data storage section with working controls', async ({ page }) => {
+    // Storage stats should be displayed
     await expect(
-      page.locator(
-        'text=SQLite storage, export, and delete actions will be enabled in the next database task'
-      )
+      page.locator('[data-testid="settings-page"]').locator('text=Profiles').first()
     ).toBeVisible();
-    await expect(page.locator('button:has-text("Export (coming soon)")')).toBeDisabled();
-    await expect(page.locator('button:has-text("Delete (coming soon)")')).toBeDisabled();
+    await expect(
+      page.locator('[data-testid="settings-page"]').locator('text=Settings').first()
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-testid="settings-page"]').locator('text=Trajectory Bytes').first()
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-testid="settings-page"]').locator('text=Database Size').first()
+    ).toBeVisible();
+
+    // Export button should be enabled
+    await expect(page.locator('[data-testid="export-all-button"]')).toBeEnabled();
+    await expect(page.locator('[data-testid="export-all-button"]')).toContainText(
+      'Export All Data (JSON)'
+    );
+
+    // Clear trajectories button should be enabled
+    await expect(page.locator('[data-testid="clear-trajectories-button"]')).toBeEnabled();
+
+    // Delete all data button should be enabled
+    await expect(page.locator('[data-testid="delete-all-button"]')).toBeEnabled();
+  });
+
+  test('export all data triggers download', async ({ page }) => {
+    const downloadPromise = page.waitForEvent('download');
+    await page.click('[data-testid="export-all-button"]');
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('valo-sens-lab-export.json');
+  });
+
+  test('delete all data shows confirmation modal and resets data', async ({ page }) => {
+    await page.click('[data-testid="delete-all-button"]');
+
+    // Confirmation dialog should open
+    await expect(page.locator('role=dialog')).toBeVisible();
+    await expect(page.locator('[data-testid="confirm-delete-all-button"]')).toBeVisible();
+
+    // Cancel
+    await page.click('text=Cancel');
+    await expect(page.locator('role=dialog')).not.toBeVisible();
+
+    // Confirm delete
+    await page.click('[data-testid="delete-all-button"]');
+    await page.click('[data-testid="confirm-delete-all-button"]');
+
+    // Should reset to onboarding (onboarding completed = false)
+    await expect(page.locator('[data-testid="onboarding-skip"]')).toBeVisible();
   });
 
   test('should have reset to defaults button', async ({ page }) => {
@@ -256,6 +427,13 @@ test.describe('Zero Console Errors', () => {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       await page.waitForTimeout(500);
+      // Dismiss onboarding if present on dashboard
+      if (path === '/') {
+        if ((await page.locator('[data-testid="onboarding-skip"]').count()) > 0) {
+          await page.click('[data-testid="onboarding-skip"]');
+          await page.waitForTimeout(500);
+        }
+      }
       expect(errors).toHaveLength(0);
     }
   });

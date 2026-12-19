@@ -1,3 +1,4 @@
+import { useState, useCallback, useEffect } from 'react';
 import { useSettingsStore, getTargetColor } from '../state/useSettingsStore';
 import type { CrosshairStyle, TargetColor } from '../state/useSettingsStore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
@@ -6,6 +7,9 @@ import { Input } from '../components/ui/Input';
 import { Select, type SelectOption } from '../components/ui/Select';
 import { Toggle } from '../components/ui/Toggle';
 import { Badge } from '../components/ui/Badge';
+import { Modal } from '../components/ui/Modal';
+import { getDataService, initDataService } from '../data/appData';
+import { useProfileStore } from '../state/useProfileStore';
 
 const CROSSHAIR_STYLES: SelectOption[] = [
   { value: 'dot', label: 'Dot only' },
@@ -27,6 +31,14 @@ const TARGET_COLORS: SelectOption[] = [
 const COLORBLIND_SAFE_PALETTE_NOTE =
   'When enabled, uses a colorblind-safe palette (deuteranopia/protanopia/tritanopia friendly).';
 
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+}
+
 export function SettingsPage() {
   const {
     crosshair,
@@ -46,9 +58,95 @@ export function SettingsPage() {
     setDebugOverlay,
     playTestBeep,
     resetToDefaults,
+    setDataService,
   } = useSettingsStore();
 
+  const { profiles, activeProfile, setDataService: setProfileService } = useProfileStore();
+
   const currentTargetColor = getTargetColor({ target });
+
+  // Data storage state
+  const [storageStats, setStorageStats] = useState<{
+    tables: Record<string, number>;
+    trajectoryBytes: number;
+    databaseBytes: number;
+  } | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  const loadStats = useCallback(async () => {
+    try {
+      const service = getDataService();
+      const stats = await service.getStorageStats();
+      setStorageStats(stats);
+    } catch {
+      // Stats unavailable in some environments
+    }
+  }, []);
+
+  const handleExport = useCallback(async () => {
+    try {
+      setIsExporting(true);
+      const service = getDataService();
+      const json = await service.exportAllString();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'valo-sens-lab-export.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      await loadStats();
+    } catch (error) {
+      window.alert(`Export failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setIsExporting(false);
+    }
+  }, [loadStats]);
+
+  const handleClearTrajectories = useCallback(async () => {
+    try {
+      setIsClearing(true);
+      const service = getDataService();
+      await service.clearCachedTrajectories();
+      await loadStats();
+    } catch (error) {
+      window.alert(`Clear failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setIsClearing(false);
+    }
+  }, [loadStats]);
+
+  const handleDeleteAll = useCallback(async () => {
+    try {
+      const service = getDataService();
+      await service.deleteAll();
+      // Re-seed default owner profile & reset onboarding state
+      await service.ensureOwnerProfileSeeded();
+      await service.setOnboardingCompleted(false);
+      // Reset stores
+      const profileStore = useProfileStore.getState();
+      // Force reload via data service by re-injecting
+      void profileStore.load();
+      useSettingsStore.getState().resetToDefaults();
+      await loadStats();
+      setDeleteConfirmOpen(false);
+    } catch (error) {
+      window.alert(`Delete failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }, [loadStats]);
+
+  // Initialize data service and sync stores
+  useEffect(() => {
+    const service = initDataService();
+    setDataService(service);
+    setProfileService(service);
+    void service.ensureOwnerProfileSeeded();
+    void service.getStorageStats().then(stats => setStorageStats(stats));
+  }, [setDataService, setProfileService]);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6" data-testid="settings-page">
@@ -196,8 +294,8 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle>Horizontal FOV (HFOV)</CardTitle>
             <CardDescription>
-              Field of view in degrees. Default 103° — this is an approximation of the game's view,
-              not official Riot data.
+              Field of view in degrees. Default 103° — this is an approximation of the game&rsquo;s
+              view, not official Riot data.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex items-center gap-4">
@@ -322,44 +420,97 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle>Local Data</CardTitle>
             <CardDescription>
-              All training data, profiles, and settings are stored locally in SQLite. No cloud sync,
-              no telemetry.
+              All training data, profiles, and settings are stored locally in SQLite (Tauri) or
+              localStorage (browser). No cloud sync, no telemetry.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium text-[var(--color-text)]">Database</p>
-                <p className="text-sm text-[var(--color-muted)]">SQLite (local file)</p>
+                <p className="text-sm text-[var(--color-muted)]">Local (SQLite / localStorage)</p>
               </div>
               <Badge variant="neutral">Offline</Badge>
             </div>
-            <div className="flex items-center justify-between">
+
+            {storageStats && (
+              <div className="grid grid-cols-1 gap-4 rounded-lg bg-[var(--color-surface-2)] p-4 md:grid-cols-4">
+                <div>
+                  <p className="text-xs text-[var(--color-muted)]">Profiles</p>
+                  <p className="font-mono text-sm text-[var(--color-text)]">
+                    {storageStats.tables['profiles'] ?? 0}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[var(--color-muted)]">Settings</p>
+                  <p className="font-mono text-sm text-[var(--color-text)]">
+                    {storageStats.tables['app_settings'] ?? 0}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[var(--color-muted)]">Trajectory Bytes</p>
+                  <p className="font-mono text-sm text-[var(--color-text)]">
+                    {formatBytes(storageStats.trajectoryBytes)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[var(--color-muted)]">Database Size</p>
+                  <p className="font-mono text-sm text-[var(--color-text)]">
+                    {formatBytes(storageStats.databaseBytes)}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="font-medium text-[var(--color-text)]">Export Data</p>
+                <p className="font-medium text-[var(--color-text)]">Export All Data (JSON)</p>
                 <p className="text-sm text-[var(--color-muted)]">
-                  Export all data as JSON (coming in next task)
+                  Export all profiles, settings, and training data as JSON
                 </p>
               </div>
-              <Button variant="ghost" disabled>
-                Export (coming soon)
+              <Button
+                variant="primary"
+                onClick={handleExport}
+                disabled={isExporting}
+                data-testid="export-all-button"
+              >
+                {isExporting ? 'Exporting...' : 'Export All Data (JSON)'}
               </Button>
             </div>
-            <div className="flex items-center justify-between">
+
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="font-medium text-[var(--color-text)]">Clear Cached Trajectories</p>
+                <p className="text-sm text-[var(--color-muted)]">
+                  Remove cached trajectory blobs for training sessions (keeps stability holds)
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                onClick={handleClearTrajectories}
+                disabled={isClearing}
+                data-testid="clear-trajectories-button"
+              >
+                {isClearing ? 'Clearing...' : 'Clear Cached Trajectories'}
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="font-medium text-[var(--color-text)]">Delete All Data</p>
                 <p className="text-sm text-[var(--color-muted)]">
-                  Permanently delete all local data (coming in next task)
+                  Permanently delete all local data and reset onboarding
                 </p>
               </div>
-              <Button variant="ghost" disabled>
-                Delete (coming soon)
+              <Button
+                variant="danger"
+                onClick={() => setDeleteConfirmOpen(true)}
+                data-testid="delete-all-button"
+              >
+                Delete All Data
               </Button>
             </div>
-            <p className="text-sm text-[var(--color-muted)]">
-              <strong>Note:</strong> SQLite storage, export, and delete actions will be enabled in
-              the next database task. No fake database size numbers or dead buttons.
-            </p>
           </CardContent>
         </Card>
       </section>
@@ -386,6 +537,35 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       </section>
+
+      {/* Delete confirmation modal */}
+      <Modal
+        isOpen={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        title="Delete All Data"
+        description="This will permanently delete all profiles, settings, sessions, and training data. The default owner profile will be re-seeded and onboarding will be reset. This action cannot be undone."
+        size="md"
+      >
+        <div className="flex items-center justify-between gap-4 pt-4">
+          <Button variant="ghost" onClick={() => setDeleteConfirmOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={handleDeleteAll}
+            data-testid="confirm-delete-all-button"
+          >
+            Delete Everything
+          </Button>
+        </div>
+      </Modal>
+
+      {profiles.length > 0 && activeProfile && (
+        <div className="mt-4 text-sm text-[var(--color-muted)]">
+          Active profile: <span className="font-medium">{activeProfile.name}</span> (
+          {activeProfile.dpi} DPI / {activeProfile.sens} sens)
+        </div>
+      )}
     </div>
   );
 }
