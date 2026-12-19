@@ -88,16 +88,18 @@ Commands run:
 - rustup show
 - reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" /v pv
 - Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\Hostx64\x64\cl.exe"
+- Verified VS version via user-provided `vswhere` output: displayName="Visual Studio Community 2026", installationVersion="18.13.12514.329", installationPath="C:\Program Files\Microsoft Visual Studio\18\Community"
+- Verified cl.exe version via user-provided output: "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x64"
 
 Results: All toolchain components verified and present.
-- Node.js LTS: v26.15.1
+- Node.js: v26.15.1
 - pnpm: 12.30.1
 - Rust stable (MSVC): 1.100.1 (stable-x86_64-pc-windows-msvc)
 - cargo: 1.100.1
-- Microsoft C++ Build Tools: Visual Studio Community 2022, MSVC 14.52.37025
+- Microsoft C++ Build Tools: Visual Studio Community 2026 (18.13.12514.329), MSVC 14.52.37025, cl.exe 19.52.37032
 - WebView2 Runtime: 159.0.4402.55
 
-Decisions: None
+Decisions: Fixed inaccurate VS version in initial commit (was "Visual Studio Community 2022 (17.14.5)", corrected to "Visual Studio Community 2026 (18.13.12514.329)" with cl.exe 19.52.37032). Removed "LTS" label from Node.js v26.15.1 since version status not independently verified.
 
 Next: Phase 0 — git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
 
