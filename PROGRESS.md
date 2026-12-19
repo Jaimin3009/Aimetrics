@@ -30,7 +30,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 ### Phase 3 — Aim engine runtime + Gridshot
 
 - [x] Canvas renderer with projection, DPR handling, crosshair, HUD.
-- [ ] Pointer-lock input shell with unadjusted-movement and fallback banner; pause on lock loss/blur.
+- [x] Pointer-lock input shell with unadjusted-movement and fallback banner; pause on lock loss/blur.
 - [ ] Session state machine, countdown, pause/resume/restart/exit, results screen, session save.
 - [ ] Gridshot fully working; debug overlay (F3). Acceptance: engine tests with scripted input produce exact expected scores; the human checklist item "pointer lock and gridshot feel correct" is written in HUMAN_TESTS.md.
 
@@ -558,6 +558,32 @@ Decisions:
 Next: Phase 2 Task 2b — TypeScript repository layer (src/data/repositories/) and repository tests (temp SQLite DB CRUD, rollback, export/delete).
 
 Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
+
+### 2026-12-20 — Phase 3 Item 2: Pointer-lock input shell with unadjusted-movement and fallback banner; pause on lock loss/blur.
+
+Changed: apps/desktop/src/input/pointerLockShell.ts (new), apps/desktop/src/components/arena/InputStatusOverlays.tsx (new), apps/desktop/tests/pointerLockShell.test.ts (new), PROGRESS.md
+
+Commands run: pnpm format; pnpm lint; pnpm typecheck; pnpm test; pnpm build
+
+Results:
+- pnpm format: formatted 3 new/edited files
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: all three packages (core, engine, desktop) pass
+- pnpm test: 478 tests pass across 21 files (21 new pointerLockShell tests)
+- pnpm build: Vite production build successful (~320 kB JS, gzip ~102 kB)
+
+Decisions:
+- `createPointerLockShell` attempts `element.requestPointerLock({ unadjustedMovement: true })`; handles both Promise-returning and synchronous/void Web API implementations via `instanceof Promise`; on rejection/throw falls back to `element.requestPointerLock()`, sets `inputMode = 'adjusted'` and `adjustedFallback = true` so the banner renders `"OS pointer acceleration may affect measurements."`
+- `pointermove` uses `event.getCoalescedEvents?.()` (else `[event]`), emits `{ type: 'move', t, dx, dy }` only while locked and not paused, timestamps from `event.timeStamp` (no `Date.now()`), tracks event-rate/counts diagnostics.
+- `pointerdown` (button 0 only) enforces the 150 ms accidental-click guard against `resumedAtMs`.
+- `pointerlockchange` (to null), `pointerlockerror`, `window blur`, and `visibilitychange` (hidden) trigger immediate pause (`paused = true`), stop forwarding input, invoke `onPause(reason)`; `resume(nowMs)` records `resumedAtMs` and re-requests the lock.
+- `measureRefreshRate` takes the median rAF frame delta over a configurable frame count (default 120), returns `Math.round(1000 / medianDeltaMs)`, accepts a custom `raf` scheduler and an `AbortSignal` for cancellation.
+- `InputStatusBanner` renders the exact fallback text when `inputMode === 'adjusted'`; `PauseOverlay` renders `"Click to resume"` plus Resume/Restart/Exit hooks when paused.
+- No `Date.now()`, no `Math.random()`, no `41563.2`, no network, no synthetic input in production; all files < 400 lines; strict TS with no `any`.
+
+Next: Phase 3 Item 3 — Session state machine, countdown, pause/resume/restart/exit, results screen, session save.
+
+Open issues: none.
 
 ---
 
