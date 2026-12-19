@@ -1,7 +1,7 @@
 function App() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-8">
-      <main className="max-w-2xl text-center space-y-6">
+    <div className="flex min-h-screen flex-col items-center justify-center p-8">
+      <main className="max-w-2xl space-y-6 text-center">
         <header className="space-y-4">
           <h1 className="text-5xl font-bold tracking-tight">
             <span className="text-[var(--color-accent)]">Valo</span>
@@ -13,10 +13,11 @@ function App() {
           </p>
         </header>
 
-        <section className="text-[var(--color-muted)] space-y-3">
+        <section className="space-y-3 text-[var(--color-muted)]">
           <p>Stage 1: Offline Core — Scaffold Complete</p>
           <p className="text-sm">
-            Pure core ({'@valo-sens-lab/core'}), Engine ({'@valo-sens-lab/engine'}), Desktop shell (React + Vite + Tailwind)
+            Pure core ({'@valo-sens-lab/core'}), Engine ({'@valo-sens-lab/engine'}), Desktop shell
+            (React + Vite + Tailwind)
           </p>
         </section>
 

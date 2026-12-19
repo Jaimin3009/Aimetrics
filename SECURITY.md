@@ -12,6 +12,7 @@ Valo Sens Lab is designed as a **local-first, offline-capable** application. In 
 ## Tauri Capabilities
 
 Capabilities are deny-by-default. Only the minimum required permissions are granted:
+
 - Window management
 - SQL (SQLite via `tauri-plugin-sql`, WAL mode, foreign keys ON)
 - File system access restricted to the app data directory

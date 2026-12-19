@@ -3,8 +3,5 @@
   "identifier": "default",
   "description": "Default capabilities for Valo Sens Lab (deny-by-default)",
   "windows": ["main"],
-  "permissions": [
-    "core:default",
-    "core:window:default"
-  ]
+  "permissions": ["core:default", "core:window:default"]
 }
