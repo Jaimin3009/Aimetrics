@@ -10,7 +10,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 - [x] git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
 - [x] pnpm workspace with packages/core, packages/engine, apps/desktop (Tauri 2 + React + TS + Vite + Tailwind from the official template, verified in docs).
 - [x] ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file, all scripts from Section 4 run green.
-- [ ] docs/adr/001-resolved-decisions.md mirroring Section 2.
+- [x] docs/adr/001-resolved-decisions.md mirroring Section 2.
 - [ ] PROGRESS.md created with this checklist. Acceptance: a clean clone runs pnpm install && pnpm test && pnpm tauri dev and shows a window.
 
 ### Phase 1 — Pure core library
@@ -233,5 +233,27 @@ Decisions:
 - Created .github/workflows/ci.yml running on windows-latest with: checkout, setup pnpm, setup Node, setup Rust stable MSVC, pnpm install --frozen-lockfile, pnpm lint, pnpm typecheck, pnpm test, pnpm build, Playwright e2e, and in apps/desktop/src-tauri: cargo fmt --check, cargo clippy -- -D warnings, cargo test
 
 Next: Phase 0 Task 5 — docs/adr/001-resolved-decisions.md mirroring Section 2
+
+Open issues: none
+
+---
+
+### 2026-12-19 — Phase 0 Task 5: docs/adr/001-resolved-decisions.md mirroring Section 2
+
+Changed: docs/adr/001-resolved-decisions.md, PROGRESS.md
+
+Commands run:
+- mkdir docs\adr
+- pnpm format (formatted docs/adr/001-resolved-decisions.md)
+- pnpm lint
+
+Results:
+- Created docs/adr/001-resolved-decisions.md with all 13 resolved decisions (D1–D13) from Section 2 of NEMOTRON_PROMPT.md in ADR format
+- pnpm format: Formatted the new ADR file
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+
+Decisions: ADR 001 created with Status: Accepted, Date: 2026-12-19, containing Context, Decisions table mirroring Section 2 exactly, and Consequences. The cm/360 formula uses the exact constant 914.4 / (0.07 × eDPI) with no reference to the incorrect constant.
+
+Next: Phase 0 — PROGRESS.md created with this checklist. Acceptance: a clean clone runs pnpm install && pnpm test && pnpm tauri dev and shows a window.
 
 Open issues: none
