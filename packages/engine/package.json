@@ -1,0 +1,30 @@
+{
+  "name": "@valo-sens-lab/engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure TypeScript engine: session state machines, mode definitions, no DOM",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vitest run --typecheck",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@valo-sens-lab/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "sideEffects": false
+}

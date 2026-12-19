@@ -1,0 +1,72 @@
+# Dependencies
+
+This file records every dependency added to the project with its version and justification.
+
+## Root Workspace Dependencies
+
+| Package | Version | Reason |
+|---------|---------|--------|
+| `typescript` | 5.9.3 | TypeScript compiler for strict type checking (TS 7.x not yet supported by typescript-eslint) |
+| `eslint` | 10.17.0 | Linting for JavaScript/TypeScript |
+| `prettier` | 3.10.3 | Code formatting |
+| `@typescript-eslint/eslint-plugin` | 8.76.0 | TypeScript-specific ESLint rules |
+| `@typescript-eslint/parser` | 8.76.0 | TypeScript parser for ESLint |
+| `eslint-plugin-react-hooks` | 7.1.1 | React hooks linting rules |
+| `eslint-plugin-tailwindcss` | 4.4.0 | Tailwind CSS linting |
+| `vitest` | 5.1.2 | Unit test runner |
+| `@vitest/coverage-v8` | 5.1.2 | Code coverage for Vitest |
+| `@playwright/test` | 1.66.1 | E2E testing |
+| `fast-check` | 5.0.1 | Property-based testing for unit tests |
+
+## packages/core Dependencies
+
+| Package | Version | Reason |
+|---------|---------|--------|
+| `zod` | 4.6.7 | Schema validation for data models (smaller than valibot for our use case) |
+| `valibot` | 1.6.0 | Alternative schema validation (evaluating; may remove) |
+
+## packages/engine Dependencies
+
+| Package | Version | Reason |
+|---------|---------|--------|
+| `@valo-sens-lab/core` | workspace:* | Core math, formulas, metrics, PRNG (internal workspace package) |
+
+## apps/desktop Dependencies
+
+| Package | Version | Reason |
+|---------|---------|--------|
+| `react` | 19.3.1 | UI framework |
+| `react-dom` | 19.3.1 | React DOM renderer |
+| `react-router-dom` | 7.18.8 | Client-side routing (HashRouter) |
+| `zustand` | 5.1.0 | Lightweight state management |
+| `vite` | 8.4.4 | Build tool and dev server |
+| `@vitejs/plugin-react` | 6.3.1 | Vite plugin for React |
+| `typescript` | 5.9.3 | TypeScript compiler (TS 7.x not yet supported by typescript-eslint) |
+| `@types/react` | 19.3.4 | React type definitions |
+| `@types/react-dom` | 19.3.0 | React DOM type definitions |
+| `@types/node` | 26.6.12 | Node.js type definitions |
+| `tailwindcss` | 4.3.5 | Utility-first CSS framework |
+| `@tailwindcss/vite` | 4.3.5 | Vite plugin for Tailwind CSS v4 |
+| `postcss` | 8.5.35 | CSS post-processor (required by Tailwind) |
+| `autoprefixer` | 10.7.1 | Vendor prefix automation (required by Tailwind) |
+| `@tauri-apps/api` | 2.13.0 | Tauri JavaScript API (for future Tauri integration) |
+| `@tauri-apps/cli` | 2.13.1 | Tauri CLI (for future Tauri integration) |
+
+## Development Dependencies (Root)
+
+| Package | Version | Reason |
+|---------|---------|--------|
+| `@eslint/js` | 10.0.1 | ESLint core rules (required by ESLint 10+) |
+| `typescript-eslint` | 8.76.0 | TypeScript ESLint integration (flat config) |
+| `eslint-config-prettier` | 10.2.0 | Disable ESLint rules that conflict with Prettier |
+| `pnpm` | 12.30.1 | Package manager (recorded here for reference) |
+
+## apps/desktop Additional Dependencies
+
+| Package | Version | Reason |
+|---------|---------|--------|
+| `esbuild` | 0.28.2 | Required by Vite 8.x for esbuild transformer (deprecated but needed for @tailwindcss/vite) |
+| `@testing-library/react` | 16.3.3 | React testing utilities |
+| `@testing-library/jest-dom` | 8.0.0 | Jest DOM matchers for testing (includes types) |
+| `jsdom` | 31.3.0 | DOM implementation for Node.js testing |
+| `@types/jsdom` | 21.1.7 | Type definitions for jsdom |

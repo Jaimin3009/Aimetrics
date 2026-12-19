@@ -124,3 +124,35 @@ Results: All repository scaffolding files created and verified present.
 Decisions: No git re-init (repo already existed from earlier commits). Used Windows PowerShell compatible syntax (semicolons, no &&). Did not modify .vs/, NEMOTRON_PROMPT.md, BLOCKERS.md, or SUPERVISOR_LOG.md.
 
 Next: Phase 0 — pnpm workspace with packages/core, packages/engine, apps/desktop (Tauri 2 + React + TS + Vite + Tailwind from official template, verified in docs).
+
+---
+
+### 2026-12-19 — Phase 0 Task 3a: pnpm workspace + frontend scaffold
+
+Changed: package.json, pnpm-workspace.yaml, docs/dependencies.md, eslint.config.js, prettier.config.js, vitest.config.ts, packages/core/package.json, packages/core/tsconfig.json, packages/core/src/index.ts, packages/core/src/version.ts, packages/core/tests/.gitkeep, packages/core/tests/version.test.ts, packages/engine/package.json, packages/engine/tsconfig.json, packages/engine/src/index.ts, packages/engine/src/version.ts, packages/engine/tests/.gitkeep, packages/engine/tests/version.test.ts, apps/desktop/package.json, apps/desktop/tsconfig.json, apps/desktop/vite.config.ts, apps/desktop/index.html, apps/desktop/public/favicon.svg, apps/desktop/src/main.tsx, apps/desktop/src/app/App.tsx, apps/desktop/src/styles/index.css, apps/desktop/src/vite-env.d.ts, apps/desktop/tests/.gitkeep, apps/desktop/tests/setup.ts, apps/desktop/tests/app.test.tsx
+
+Commands run:
+- npm view <pkg> version (for all dependencies: react, typescript, vite, tailwindcss, etc.)
+- pnpm install (multiple times as dependencies were added)
+- pnpm --filter @valo-sens-lab/desktop build
+- pnpm typecheck
+- pnpm lint
+- pnpm test
+
+Results: All checks pass.
+- pnpm install: Lockfile created and committed (pnpm-lock.yaml)
+- pnpm --filter @valo-sens-lab/desktop build: Build successful (375ms, 270 kB JS, 7 kB CSS gzipped)
+- pnpm typecheck: All three packages pass (core, engine, desktop)
+- pnpm lint: No errors or warnings (max-warnings 0)
+- pnpm test: 6 tests pass (2 core, 2 engine, 2 desktop)
+
+Decisions:
+- Pinned exact versions for all dependencies (no ^ or ~)
+- TypeScript downgraded to 5.9.3 (TS 7.x not yet supported by typescript-eslint 8.76.0)
+- eslint-plugin-tailwindcss disabled due to auto-detection issues with Tailwind v4 config; will re-enable when proper config is established
+- Test files excluded from tsconfig.json "include" to avoid rootDir conflicts; tests run via Vitest with jsdom environment for desktop package
+- Created minimal React + Vite + Tailwind shell with Stage 1 placeholder UI
+
+Next: Phase 0 Task 3b — Add Tauri 2 src-tauri (Rust shell) to apps/desktop
+
+Open issues: none
