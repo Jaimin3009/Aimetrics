@@ -1,0 +1,75 @@
+# PROGRESS.md — VALO SENS LAB
+
+Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when verified by tests or command output.
+
+## Stage 1
+
+### Phase 0 — Preflight and scaffold
+
+- [x] Verify toolchain: Node LTS, pnpm, Rust stable (MSVC), Microsoft C++ Build Tools, WebView2 runtime. Record versions. If something is missing, write exactly what the human must install into BLOCKERS.md and stop.
+- [ ] git init, .gitignore, MIT license, README skeleton, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
+- [ ] pnpm workspace with packages/core, packages/engine, apps/desktop (Tauri 2 + React + TS + Vite + Tailwind from the official template, verified in docs).
+- [ ] ESLint, Prettier, strict TypeScript, Vitest, Playwright, CI file, all scripts from Section 4 run green.
+- [ ] docs/adr/001-resolved-decisions.md mirroring Section 2.
+- [ ] PROGRESS.md created with this checklist. Acceptance: a clean clone runs pnpm install && pnpm test && pnpm tauri dev and shows a window.
+
+### Phase 1 — Pure core library
+
+- [ ] Formulas with all vectors from 8.4 (green tests).
+- [ ] Vector/angle math, projection, hit test, PRNG, stats (mean, sd, SE, median, MAD, Spearman, CV), robust normalization.
+- [ ] Signal processing: speed, onset, submovements, high/low-pass, resample, cross-correlation lag.
+- [ ] Metrics from Section 9 with scripted-trajectory tests (include cases: perfect landing, overshoot, undershoot, multi-correction, steady hold, jittery hold, drifting hold).
+- [ ] Williams design with balance tests; scoring and confidence engine with synthetic High/Medium/Low datasets. Acceptance: pnpm test green; coverage ≥ 85% on packages/core.
+
+### Phase 2 — App shell and data
+
+- [ ] Layout, sidebar, routes, design tokens, base components, settings page.
+- [ ] SQLite with migrations, repositories, profile CRUD, preloaded owner profile, export/delete.
+- [ ] Onboarding with skip; dashboard with honest empty states. Acceptance: restart the app and data persists; repository tests green; e2e navigation test green.
+
+### Phase 3 — Aim engine runtime + Gridshot
+
+- [ ] Canvas renderer with projection, DPR handling, crosshair, HUD.
+- [ ] Pointer-lock input shell with unadjusted-movement and fallback banner; pause on lock loss/blur.
+- [ ] Session state machine, countdown, pause/resume/restart/exit, results screen, session save.
+- [ ] Gridshot fully working; debug overlay (F3). Acceptance: engine tests with scripted input produce exact expected scores; the human checklist item "pointer lock and gridshot feel correct" is written in HUMAN_TESTS.md.
+
+### Phase 4 — Calibration and diagnostics
+
+- [ ] Wizard (8.1) and Diagnostics page (8.2); countScale applied to input; history saved. Acceptance: unit tests for calibration math; HUMAN_TESTS entries added.
+
+### Phase 5 — All training modes
+
+- [ ] Batch A: Microshot, Flick, Precision, Headshot, Reflex, Tracking, Crosshair Stability (with trajectory plot).
+- [ ] Batch B: Sixshot, Moving target, Close-range flick, Target switching, Valorant-style practice.
+- [ ] Mode menu with cards (preview, description, difficulty, duration, personal best, last result). Acceptance: each mode has an engine test with scripted input; every mode launches from the menu and saves results.
+
+### Phase 6 — Sensitivity Lab
+
+- [ ] Run planner (presets, candidate editor, blind mode, weights), block runner, rest screens, resume/abandon.
+- [ ] Analysis (Section 10.5–10.6), results page, charts, comparison view, validation plan, export. Acceptance: an end-to-end test using the test-only input injector completes a Quick run and produces a recommendation; the confidence-rule tests pass.
+
+### Phase 7 — Analytics, coach, daily plan
+
+- [ ] Analytics pages and charts (Section 14), personal bests, rule-based coach (11.2), daily plan (11.3) with adaptation tests. Acceptance: coach and plan produce sensible output on synthetic histories; no trend claims below 3 sessions.
+
+### Phase 8 — Hardening and release
+
+- [ ] Performance measurements and docs/performance-report.md; fix regressions against Section 16.
+- [ ] Security review against Section 17; dependency audit.
+- [ ] Docs: README (install, use, limitations), architecture, development, metrics, sensitivity protocol, privacy.
+- [ ] Windows installer build; CI green; release notes draft.
+- [ ] docs/HUMAN_TESTS.md complete.
+- [ ] Write STAGE1_REPORT.md: what works (with command evidence), what is untested, known limitations, measured sizes, open risks. STOP and wait for START STAGE 2.
+
+## Stage 2 (only after the human says START STAGE 2)
+
+### Phase 9 — Metric registry, mock adapter, tracker UI, local DB migration, sync engine against mocks.
+
+### Phase 10 — Backend with mock auth, consent, privacy enforcement, public profile endpoints, tests.
+
+### Phase 11 — Website, legal drafts, Riot application checklist, STAGE2_REPORT.md. STOP.
+
+## Stage 3 (only after the human confirms Riot approval)
+
+### Phase 12 — Real adapter and RSO per Section 19.3.
