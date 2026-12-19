@@ -1,17 +1,33 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import App from '../src/app/App';
+import { MemoryRouter } from 'react-router-dom';
+import { Layout } from '../src/components/layout/Layout';
+import { Sidebar } from '../src/components/layout/Sidebar';
 
-describe('@valo-sens-lab/desktop', () => {
-  it('renders the app title parts', () => {
-    render(<App />);
-    expect(screen.getByText('Valo')).toBeInTheDocument();
-    expect(screen.getByText('Sens')).toBeInTheDocument();
-    expect(screen.getByText('Lab')).toBeInTheDocument();
+function renderWithRouter(ui: React.ReactElement) {
+  return render(<MemoryRouter initialEntries={['/']}>{ui}</MemoryRouter>);
+}
+
+describe('@valo-sens-lab/desktop - Layout', () => {
+  it('renders sidebar with navigation items', () => {
+    renderWithRouter(
+      <Layout>
+        <div data-testid="main-content">Main Content</div>
+      </Layout>
+    );
+    expect(screen.getByTestId('sidebar')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-dashboard')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-training')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-sensitivity-lab')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-diagnostics')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-analytics')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-coach')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-settings')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-tracker')).toBeInTheDocument();
   });
 
-  it('renders the stage 1 scaffold complete message', () => {
-    render(<App />);
-    expect(screen.getByText('Stage 1: Offline Core — Scaffold Complete')).toBeInTheDocument();
+  it('renders Coming Soon badge on Tracker nav item', () => {
+    renderWithRouter(<Sidebar />);
+    expect(screen.getByText('Soon')).toBeInTheDocument();
   });
 });

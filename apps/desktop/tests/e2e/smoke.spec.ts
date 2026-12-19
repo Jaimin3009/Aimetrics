@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Smoke test', () => {
-  test('renders Valo Sens Lab heading with no console errors', async ({ page }) => {
+  test('renders Dashboard page with no console errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', msg => {
       if (msg.type() === 'error') {
@@ -13,7 +13,8 @@ test.describe('Smoke test', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Valo Sens Lab' })).toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-testid="dashboard-page"] h1')).toContainText('Dashboard');
 
     expect(errors.length).toBe(0);
   });

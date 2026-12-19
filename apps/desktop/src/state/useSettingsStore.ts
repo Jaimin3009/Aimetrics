@@ -1,0 +1,166 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+
+export type CrosshairStyle = 'dot' | 'cross' | 'both';
+export type TargetColor =
+  'red' | 'green' | 'blue' | 'yellow' | 'purple' | 'orange' | 'cyan' | 'white';
+export type Theme = 'dark';
+
+export interface SettingsState {
+  crosshair: {
+    style: CrosshairStyle;
+    size: number;
+    color: string;
+  };
+  target: {
+    color: TargetColor;
+    colorblindSafe: boolean;
+  };
+  hfov: number;
+  invertY: boolean;
+  soundEnabled: boolean;
+  debugOverlay: boolean;
+  theme: Theme;
+  setCrosshairStyle: (style: CrosshairStyle) => void;
+  setCrosshairSize: (size: number) => void;
+  setCrosshairColor: (color: string) => void;
+  setTargetColor: (color: TargetColor) => void;
+  setTargetColorblindSafe: (enabled: boolean) => void;
+  setHfov: (hfov: number) => void;
+  setInvertY: (enabled: boolean) => void;
+  setSoundEnabled: (enabled: boolean) => void;
+  setDebugOverlay: (enabled: boolean) => void;
+  resetToDefaults: () => void;
+  playTestBeep: () => void;
+}
+
+const DEFAULT_SETTINGS = {
+  crosshair: {
+    style: 'both' as CrosshairStyle,
+    size: 2,
+    color: '#8B5CF6',
+  },
+  target: {
+    color: 'red' as TargetColor,
+    colorblindSafe: false,
+  },
+  hfov: 103,
+  invertY: false,
+  soundEnabled: true,
+  debugOverlay: false,
+  theme: 'dark' as Theme,
+};
+
+const TARGET_COLORS: Record<TargetColor, string> = {
+  red: '#EF4444',
+  green: '#22C55E',
+  blue: '#3B82F6',
+  yellow: '#EAB308',
+  purple: '#8B5CF6',
+  orange: '#F97316',
+  cyan: '#06B6D4',
+  white: '#FFFFFF',
+};
+
+const COLORBLIND_SAFE_COLORS: Record<TargetColor, string> = {
+  red: '#EF4444',
+  green: '#22C55E',
+  blue: '#3B82F6',
+  yellow: '#EAB308',
+  purple: '#A855F7',
+  orange: '#F97316',
+  cyan: '#06B6D4',
+  white: '#FFFFFF',
+};
+
+let audioContext: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  if (!audioContext) {
+    try {
+      audioContext = new (
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      )();
+    } catch {
+      return null;
+    }
+  }
+  return audioContext;
+}
+
+function playBeep(frequency: number, duration: number, volume: number) {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  if (ctx.state === 'suspended') {
+    ctx.resume().catch(_e => {
+      // Ignore resume errors in test/headless environments
+    });
+  }
+
+  const oscillator = ctx.createOscillator();
+  const gainNode = ctx.createGain();
+
+  oscillator.type = 'sine';
+  oscillator.frequency.value = frequency;
+  gainNode.gain.value = volume;
+
+  oscillator.connect(gainNode);
+  gainNode.connect(ctx.destination);
+
+  const now = ctx.currentTime;
+  oscillator.start(now);
+  oscillator.stop(now + duration / 1000);
+}
+
+export const useSettingsStore = create<SettingsState>()(
+  persist(
+    (set, get) => ({
+      ...DEFAULT_SETTINGS,
+
+      setCrosshairStyle: style => set(state => ({ crosshair: { ...state.crosshair, style } })),
+      setCrosshairSize: size =>
+        set(state => ({
+          crosshair: { ...state.crosshair, size: Math.max(1, Math.min(10, size)) },
+        })),
+      setCrosshairColor: color => set(state => ({ crosshair: { ...state.crosshair, color } })),
+      setTargetColor: color => set(state => ({ target: { ...state.target, color } })),
+      setTargetColorblindSafe: colorblindSafe =>
+        set(state => ({ target: { ...state.target, colorblindSafe } })),
+      setHfov: hfov => set({ hfov: Math.max(60, Math.min(130, hfov)) }),
+      setInvertY: invertY => set({ invertY }),
+      setSoundEnabled: soundEnabled => set({ soundEnabled }),
+      setDebugOverlay: debugOverlay => set({ debugOverlay }),
+
+      resetToDefaults: () => set(DEFAULT_SETTINGS),
+
+      playTestBeep: () => {
+        const { soundEnabled } = get();
+        if (!soundEnabled) return;
+        playBeep(880, 150, 0.3);
+      },
+    }),
+    {
+      name: 'valo-sens-lab-settings',
+      storage: createJSONStorage(() => localStorage),
+      version: 1,
+      migrate: (persistedState: unknown, version: number) => {
+        if (version === 0) {
+          return { ...DEFAULT_SETTINGS, ...(persistedState as Partial<SettingsState>) };
+        }
+        return persistedState as SettingsState;
+      },
+    }
+  )
+);
+
+export function getTargetColor(settings: Pick<SettingsState, 'target'>): string {
+  const { color, colorblindSafe } = settings.target;
+  return colorblindSafe ? COLORBLIND_SAFE_COLORS[color] : TARGET_COLORS[color];
+}
+
+export function getCrosshairColor(settings: Pick<SettingsState, 'crosshair'>): string {
+  return settings.crosshair.color;
+}
