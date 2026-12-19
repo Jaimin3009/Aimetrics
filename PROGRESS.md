@@ -24,7 +24,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 ### Phase 2 — App shell and data
 
 - [x] Layout, sidebar, routes, design tokens, base components, settings page.
-- [ ] SQLite with migrations, repositories, profile CRUD, preloaded owner profile, export/delete.
+- [x] SQLite with migrations, repositories, profile CRUD, preloaded owner profile, export/delete.
 - [ ] Onboarding with skip; dashboard with honest empty states. Acceptance: restart the app and data persists; repository tests green; e2e navigation test green.
 
 ### Phase 3 — Aim engine runtime + Gridshot
@@ -556,5 +556,19 @@ Decisions:
 - Did NOT stage or commit BLOCKERS.md or SUPERVISOR_LOG.md (pre-existing unrelated modifications); also left unrelated gen/schemas build regen noise (desktop-schema.json, windows-schema.json, acl-manifests.json) unstaged
 
 Next: Phase 2 Task 2b — TypeScript repository layer (src/data/repositories/) and repository tests (temp SQLite DB CRUD, rollback, export/delete).
+
+Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
+
+### 2026-12-19 — Phase 2 Task 2b: TypeScript repository layer, valibot schemas, owner profile seed, export/delete, and repository tests
+
+Changed: apps/desktop/package.json, docs/dependencies.md, packages/core/package.json, apps/desktop/src/data/db.ts (new), apps/desktop/src/data/schemas.ts (new), apps/desktop/src/data/repositories/index.ts (new), apps/desktop/src/data/repositories/profilesRepo.ts (new), apps/desktop/src/data/repositories/settingsRepo.ts (new), apps/desktop/src/data/repositories/sessionsRepo.ts (new), apps/desktop/src/data/repositories/calibrationsRepo.ts (new), apps/desktop/src/data/repositories/sensRunsRepo.ts (new), apps/desktop/src/data/repositories/personalBestsRepo.ts (new), apps/desktop/src/data/repositories/trainingPlansRepo.ts (new), apps/desktop/src/data/repositories/diagnosticsRepo.ts (new), apps/desktop/src/data/repositories/maintenanceRepo.ts (new), apps/desktop/tests/helpers/nodeSqliteExecutor.ts (new), apps/desktop/tests/repositories.test.ts (new), PROGRESS.md
+
+Commands run: pnpm install; pnpm format; pnpm lint; pnpm typecheck; pnpm test
+
+Results: pnpm lint clean (ESLint + Prettier, 0 warnings); pnpm typecheck clean (core, engine, desktop); pnpm test: 412 tests pass across 17 files (incl. 26 new repository tests); packages/core dist rebuilt so @valo-sens-lab/core resolves at runtime.
+
+Decisions: SqlExecutor interface (execute/select/transaction with BEGIN IMMEDIATE/COMMIT/ROLLBACK on throw) plus Tauri adapter wrapping @tauri-apps/plugin-sql (`Database.load('sqlite:valo_sens_lab.db')`, `PRAGMA foreign_keys = ON`) and a node:sqlite test adapter in tests/helpers running migration 001_initial.sql on `:memory:`. valibot 1.6.0 schemas for all DB rows and ExportBundleV1; primitive valibot creators wrapped to preserve BaseSchema/InferOutput under strict TS. eDPI and cmPer360 computed via @valo-sens-lab/core, never stored. maintenanceRepo.exportAll() validates with ExportBundleV1 and base64-encodes trajectory blobs; deleteAll/clearCachedTrajectories/getStorageStats use real SQLite counts and bytes. Ticked Phase 2 Item 2 in the checklist. Did NOT stage or commit BLOCKERS.md, SUPERVISOR_LOG.md, or unrelated gen/schemas regen noise.
+
+Next: Onboarding with skip; dashboard with honest empty states (Phase 2 Item 3).
 
 Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
