@@ -5,5 +5,6 @@ export * from './math.js';
 export * from './prng.js';
 export * from './stats.js';
 export * from './signal.js';
+export * from './metrics/index.js';
 
 export const CORE_NAME = '@valo-sens-lab/core';

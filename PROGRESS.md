@@ -405,3 +405,26 @@ Decisions: Implemented pure TS signal.ts with TrajectorySample, SpeedSample, Pri
 Next: Phase 1 Item 4 - Metrics from Section 9 with scripted-trajectory tests.
 
 Open issues: none
+
+---
+
+### 2026-12-19 - Phase 1 Item 4a: Flick and stability metrics with scripted trajectory tests
+
+Changed: packages/core/src/metrics/flick.ts, packages/core/src/metrics/stability.ts, packages/core/src/metrics/index.ts, packages/core/src/index.ts, packages/core/tests/metrics/flick.test.ts, packages/core/tests/metrics/stability.test.ts, PROGRESS.md
+
+Commands run:
+- pnpm format (formatted 7 new/edited files)
+- pnpm lint
+- pnpm typecheck
+- pnpm test
+
+Results: All checks pass.
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: All three packages pass (core, engine, desktop)
+- pnpm test: 307 tests pass (21 new metrics tests + 286 existing)
+
+Decisions: Implemented computeFlickMetrics per Section 9.1: onset (sustained ≥10 deg/s for 15ms), primary submovement (peak to first local minimum below max(10, 0.1×peak)), eAlongDeg via tangent-plane projection (dyaw·cos(pitch), dpitch) signed distance from target center to end-of-primary crosshair position, overshoot/undershoot/on_target classification with magnitude, correction peaks ≥12 deg/s after primary end, TTA (first sample inside target), TTK (shotAtMs - visibleAtMs), normalized final error, path efficiency (straightLine/traveledPath clamped [0,1]). Implemented computeStabilityMetrics per Section 9.2: 250 Hz resampling, offsets (ex=wrapYaw·cos(pitch), ey=dpitch), mean/RMS radial, σx/σy, bias, pathLengthDegPerSec, jitterRmsDeg (6 Hz HPF), driftRmsDeg (2 Hz LPF), unintentional corrections (reversals with amp ≥ max(0.03°, 2 counts) and peak speed <15°/s), timeInTargetPct, angularStepDeg = 0.07×sens, stabilityScore = 0.7×(100/(1+(RMS/(0.5×rDeg))²)) + 0.3×timeInTargetPct. All pure TS, no DOM/Tauri/Date.now/Math.random, reusing signal/math/stats helpers. Scripted-trajectory tests cover perfect landing, overshoot, undershoot, multi-correction, no_movement, TTA/TTK/error/pathEfficiency; steady hold, jittery hold (high jitterRmsDeg, low driftRmsDeg), drifting hold (high driftRmsDeg, low jitterRmsDeg), unintentional correction threshold, angularStepDeg, stabilityScore ranking (steady > jittery/drifting).
+
+Next: Phase 1 Item 4b - Tracking, reaction, and consistency metrics.
+
+Open issues: none
