@@ -29,7 +29,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 ### Phase 3 — Aim engine runtime + Gridshot
 
-- [ ] Canvas renderer with projection, DPR handling, crosshair, HUD.
+- [x] Canvas renderer with projection, DPR handling, crosshair, HUD.
 - [ ] Pointer-lock input shell with unadjusted-movement and fallback banner; pause on lock loss/blur.
 - [ ] Session state machine, countdown, pause/resume/restart/exit, results screen, session save.
 - [ ] Gridshot fully working; debug overlay (F3). Acceptance: engine tests with scripted input produce exact expected scores; the human checklist item "pointer lock and gridshot feel correct" is written in HUMAN_TESTS.md.
@@ -558,6 +558,34 @@ Decisions:
 Next: Phase 2 Task 2b — TypeScript repository layer (src/data/repositories/) and repository tests (temp SQLite DB CRUD, rollback, export/delete).
 
 Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
+
+---
+
+### 2026-12-20 — Phase 3 Item 1: Canvas renderer with projection, DPR handling, crosshair, HUD
+
+Changed: apps/desktop/src/render/arenaRenderer.ts (new), apps/desktop/src/components/arena/ArenaHud.tsx (new), apps/desktop/tests/arenaRenderer.test.ts (new), PROGRESS.md, docs/HUMAN_TESTS.md
+
+Commands run:
+- pnpm format (formatted new files)
+- pnpm lint (ESLint + Prettier: 0 warnings)
+- pnpm typecheck (core, engine, desktop all pass)
+- pnpm test: 457 tests pass across 20 files (18 new: syncCanvasDpr ×3, projection invariance under DPR, target visibility ×6, crosshair ×3, shouldUpdateHud ×2, ArenaHud ×2)
+- pnpm build (Vite production build successful)
+
+Results: All checks pass.
+
+Decisions:
+- `syncCanvasDpr` sets backing store to `Math.round(cssSize × dpr)`, keeps CSS size via `style.width/height`, and applies `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)`; all angular math uses CSS pixels so projection is DPR-invariant (verified by identical draw calls at dpr 1 and 2).
+- Renderer reads `focalLengthPx`, `targetBoundaryVectors` (24 segments), and `projectVector` from `@valo-sens-lab/core`; skips targets whose center or any boundary point is behind the camera (`z2 <= 0`); projected 2D points are written into a preallocated scratch array (`createArenaScratch`) reused across frames.
+- Target fill color: per-target `color` override, else normal/colorblind-safe palette mirroring `useSettingsStore` (red/green/blue/yellow/purple/orange/cyan/white; colorblind purple `#A855F7`).
+- Crosshair at `(W/2, H/2)`: `dot` = filled arc of radius `size`, `cross` = two 1px lines with half-arm `size`, `both` = dot + cross.
+- Subtle horizon/pitch reference lines at world pitch levels −20/−10/0/10/20°, alpha 0.05–0.10, dark theme `#0E0F13` background.
+- `ArenaHud` renders timer/score/accuracy/hits/misses when `visible` (running state), edge-anchored top-right; `shouldUpdateHud(lastUpdateMs, nowMs, minIntervalMs = 100)` pure throttle helper (≥100ms interval) so React re-renders stay well under 10/s.
+- Test context mock records `beginPath`/`moveTo`/`lineTo`/`fill`/`arc`/`fillStyle`/`strokeStyle`/`setTransform` calls; jsdom + @testing-library/react for ArenaHud.
+
+Next: Phase 3 Item 2 — Pointer-lock input shell with unadjusted-movement and fallback banner; pause on lock loss/blur.
+
+Open issues: none.
 
 ### 2026-12-19 - Phase 2 Item 3: Onboarding with skip; dashboard with honest empty states (fixed E2E failures)
 

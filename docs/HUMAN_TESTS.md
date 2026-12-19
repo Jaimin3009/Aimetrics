@@ -38,6 +38,13 @@ Items in this file can only be verified by a human with a real mouse, monitor, a
 
 ## Phase 3 — Aim engine runtime + Gridshot
 
+- [ ] **Canvas arena renderer + HUD (Phase 3 Item 1)**:
+  - Crosshair renders fixed at screen center; `dot` / `cross` / `both` styles, size, and color changes apply correctly.
+  - Targets render as filled angular discs; targets behind the camera are not drawn.
+  - Changing display DPR (1 / 1.5 / 2) does not move targets or crosshair in angular terms (identical positions in CSS pixels).
+  - Horizon/pitch reference lines are subtle, low contrast, and move with camera pitch.
+  - HUD shows timer, score, accuracy %, hits/misses during `running`; hidden otherwise.
+
 - [ ] **Pointer lock and Gridshot feel correct**: Enter a Gridshot session. Verify:
   - Pointer lock engages on click (mouse cursor disappears, camera rotates with mouse movement).
   - `unadjustedMovement: true` is active (no OS pointer acceleration curve felt).
