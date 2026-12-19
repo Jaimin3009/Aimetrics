@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -13,7 +13,6 @@ const HERO_SUBTITLE =
   'Stop guessing. Start measuring. Discover the sensitivity that matches your aim.';
 
 type OnboardingStep = 'welcome' | 'profile' | 'calibration' | 'complete';
-
 interface OnboardingModalProps {
   isOpen: boolean;
   onCompleteEvent: string;
@@ -25,7 +24,6 @@ const MOUSEPAD_OPTIONS = [
   { value: 'Large', label: 'Large (~60 cm)' },
   { value: 'Extra Large', label: 'Extra Large (~90 cm)' },
 ];
-
 const AGENT_OPTIONS = [
   { value: 'Phoenix', label: 'Phoenix' },
   { value: 'Jett', label: 'Jett' },
@@ -38,14 +36,12 @@ const AGENT_OPTIONS = [
   { value: 'Cypher', label: 'Cypher' },
   { value: 'Killjoy', label: 'Killjoy' },
 ];
-
 const PLAYSTYLE_OPTIONS = [
   { value: 'Aggressive, entry-fragging', label: 'Aggressive, entry-fragging' },
   { value: 'Support, anchoring', label: 'Support, anchoring' },
   { value: 'Lurker, passive', label: 'Lurker, passive' },
   { value: 'Flexible, adaptive', label: 'Flexible, adaptive' },
 ];
-
 const WEAKNESS_OPTIONS = [
   'Shaky crosshair',
   'Close-range flicks',
@@ -54,7 +50,6 @@ const WEAKNESS_OPTIONS = [
   'Switching targets',
   'Recoil control',
 ];
-
 export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProps) {
   const { profiles, activeProfile, createProfile, updateProfile, setOnboardingCompleted } =
     useProfileStore();
@@ -79,28 +74,40 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
     playstyle: 'Aggressive, entry-fragging',
     weaknesses: [],
   });
-
   const profile = activeProfile ?? profiles[0] ?? null;
+
+  // Sync the form from the (preloaded) profile whenever the modal opens or the profile changes
+  // so the Owner profile values show up instead of empty strings.
+  useEffect(() => {
+    if (!isOpen || !profile) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setForm({
+      name: profile.name,
+      game: profile.game,
+      dpi: String(profile.dpi),
+      sens: String(profile.sens),
+      mousepad: profile.mousepad ?? 'Extra Large',
+      agent: profile.agent ?? 'Phoenix',
+      playstyle: profile.playstyle ?? 'Aggressive, entry-fragging',
+      weaknesses: [...(profile.weaknesses ?? [])],
+    });
+  }, [isOpen, profile]);
 
   const computedEdpi = form.dpi && form.sens ? edpi(Number(form.dpi), Number(form.sens)) : 0;
   const computedCm360 = form.dpi && form.sens ? cmPer360(Number(form.dpi), Number(form.sens)) : 0;
   const computedIn360 = form.dpi && form.sens ? inPer360(Number(form.dpi), Number(form.sens)) : 0;
-
-  const handleSkip = useCallback(() => {
-    void setOnboardingCompleted(false).catch(() => {
+  const handleDismiss = useCallback(async () => {
+    await setOnboardingCompleted(true).catch(() => {
       // Ignore errors; still dismiss onboarding so the user is not stuck.
     });
     window.dispatchEvent(new Event(onCompleteEvent));
   }, [setOnboardingCompleted, onCompleteEvent]);
-
   const handleWelcomeStart = useCallback(() => {
     setStep('profile');
   }, []);
-
   const handleViewHowItWorks = useCallback(() => {
     setShowHowItWorks(prev => !prev);
   }, []);
-
   const handleProfileBack = useCallback(() => {
     setStep('welcome');
   }, []);
@@ -109,7 +116,6 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
     const dpi = Number(form.dpi);
     const sens = Number(form.sens);
     if (!dpi || !sens) return;
-
     const patch: UpdateProfileInput = {
       name: form.name || 'Owner',
       game: form.game,
@@ -123,7 +129,6 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
       hfov_deg: 103.0,
       is_active: true,
     };
-
     if (profile) {
       await updateProfile(profile.id, patch);
     } else {
@@ -143,25 +148,9 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
     }
     await setStep('calibration');
   }, [form, profile, createProfile, updateProfile]);
-
-  const handleCalibrationSkip = useCallback(() => {
-    void setOnboardingCompleted(true).catch(() => {
-      // Ignore errors; still dismiss onboarding.
-    });
-    window.dispatchEvent(new Event(onCompleteEvent));
-  }, [setOnboardingCompleted, onCompleteEvent]);
-
-  const handleCalibrationFinish = useCallback(() => {
-    void setOnboardingCompleted(true).catch(() => {
-      // Ignore errors; still dismiss onboarding.
-    });
-    window.dispatchEvent(new Event(onCompleteEvent));
-  }, [setOnboardingCompleted, onCompleteEvent]);
-
   const handleFieldChange = useCallback((key: string, value: string) => {
     setForm(prev => ({ ...prev, [key]: value }));
   }, []);
-
   const handleWeaknessToggle = useCallback((weakness: string) => {
     setForm(prev => {
       const next = [...prev.weaknesses];
@@ -177,7 +166,7 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
   return (
     <Modal
       isOpen={isOpen}
-      onClose={() => window.dispatchEvent(new Event(onCompleteEvent))}
+      onClose={handleDismiss}
       title="Onboarding"
       size="lg"
       showCloseButton={step !== 'welcome'}
@@ -195,7 +184,7 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
                 accounts, no network, no telemetry.
               </p>
               <div className="flex items-center justify-between gap-4">
-                <Button variant="danger" onClick={handleSkip} data-testid="onboarding-skip">
+                <Button variant="danger" onClick={handleDismiss} data-testid="onboarding-skip">
                   Skip
                 </Button>
                 <Button onClick={handleViewHowItWorks}>VIEW HOW IT WORKS</Button>
@@ -220,7 +209,6 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
           )}
         </div>
       )}
-
       {step === 'profile' && (
         <div className="space-y-6">
           <div className="text-center">
@@ -354,7 +342,7 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
                 <Button variant="ghost" onClick={handleProfileBack}>
                   Back
                 </Button>
-                <Button variant="danger" onClick={handleSkip} data-testid="onboarding-skip">
+                <Button variant="danger" onClick={handleDismiss} data-testid="onboarding-skip">
                   Skip
                 </Button>
                 <Button onClick={handleProfileSave}>Save &amp; Continue</Button>
@@ -363,7 +351,6 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
           </Card>
         </div>
       )}
-
       {step === 'calibration' && (
         <div className="space-y-6">
           <div className="text-center">
@@ -389,14 +376,10 @@ export function OnboardingModal({ isOpen, onCompleteEvent }: OnboardingModalProp
                 <Button variant="ghost" onClick={handleProfileBack}>
                   Back
                 </Button>
-                <Button
-                  variant="danger"
-                  onClick={handleCalibrationSkip}
-                  data-testid="onboarding-skip"
-                >
+                <Button variant="danger" onClick={handleDismiss} data-testid="onboarding-skip">
                   Skip
                 </Button>
-                <Button onClick={handleCalibrationFinish}>Finish</Button>
+                <Button onClick={handleDismiss}>Finish</Button>
               </div>
             </CardContent>
           </Card>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { routes } from './routes';
 import { Layout } from '../components/layout/Layout';
@@ -10,8 +10,9 @@ import { initDataService } from '../data/appData';
 const ONBOARDING_COMPLETE_EVENT = 'valo-sens-lab:onboarding-complete';
 
 function App() {
-  const { profiles } = useProfileStore();
-  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  // Read onboarding state reactively from the profile store so dismissals and
+  // resets (e.g. delete-all) reopen/close the modal without an event bridge.
+  const { profiles, onboardingCompleted } = useProfileStore();
 
   useEffect(() => {
     // Initialize data service and wire stores
@@ -19,19 +20,13 @@ function App() {
     useProfileStore.getState().setDataService(service);
     useSettingsStore.getState().setDataService(service);
 
-    // Load profiles + onboarding state
+    // Load profiles + onboarding state (reactively sets onboardingCompleted in store)
     void useProfileStore.getState().load();
 
-    // Show onboarding on first launch
-    void (async () => {
-      const completed = await service.isOnboardingCompleted();
-      if (!completed) {
-        setOnboardingOpen(true);
-      }
-    })();
-
-    // Listen for onboarding complete/dismiss events from the modal
-    const handler = () => setOnboardingOpen(false);
+    // Backup signal: when the modal dismisses onboarding, mark it completed.
+    const handler = () => {
+      useProfileStore.getState().setOnboardingCompleted(true);
+    };
     window.addEventListener(ONBOARDING_COMPLETE_EVENT, handler);
     return () => {
       window.removeEventListener(ONBOARDING_COMPLETE_EVENT, handler);
@@ -51,7 +46,7 @@ function App() {
           ))}
         </Route>
       </Routes>
-      <OnboardingModal isOpen={onboardingOpen} onCompleteEvent={ONBOARDING_COMPLETE_EVENT} />
+      <OnboardingModal isOpen={!onboardingCompleted} onCompleteEvent={ONBOARDING_COMPLETE_EVENT} />
     </>
   );
 }

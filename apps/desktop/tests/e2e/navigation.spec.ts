@@ -1,11 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Onboarding', () => {
-  test.beforeEach(async ({ page, context }) => {
-    await context.addInitScript(() => {
-      localStorage.clear();
-      delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
-    });
+  test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
   });
@@ -52,8 +48,8 @@ test.describe('Onboarding', () => {
     await page.fill('input[id="mouse-dpi"]', '1600');
     await page.fill('input[id="in-game-sensitivity"]', '0.085');
 
-    // Verify computed eDUI updates (1600 * 0.085 = 136)
-    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=136')).toBeVisible();
+    // Verify computed eDPI updates inside the onboarding dialog (1600 * 0.085 = 136)
+    await expect(page.locator('[role="dialog"]').locator('text=136')).toBeVisible();
 
     // Save and continue
     await page.click('text=Save & Continue');
@@ -202,10 +198,10 @@ test.describe('Dashboard Navigation Buttons', () => {
     await expect(page.locator('[data-testid="dashboard-page"]')).toBeVisible();
   });
 
-  test('"View All" button navigates to /analytics', async ({ page }) => {
-    await page.click('button:has-text("View All")');
-    await expect(page.locator('[data-testid="analytics-page"]')).toBeVisible();
-    await expect(page.locator('[data-testid="analytics-page"] h1')).toContainText('Analytics');
+  test('"Start Session" button navigates to /training', async ({ page }) => {
+    await page.click('button:has-text("Start Session")');
+    await expect(page.locator('[data-testid="training-page"]')).toBeVisible();
+    await expect(page.locator('[data-testid="training-page"] h1')).toContainText('Aim Training');
   });
 
   test('"Open Lab" button navigates to /sensitivity-lab', async ({ page }) => {
@@ -250,24 +246,31 @@ test.describe('Profile Management', () => {
     // Change sensitivity
     await page.fill('input[id="in-game-sensitivity"]', '0.2');
 
-    // Verify computed values update (1200 * 0.2 = 240 eDPI, cm/360 = 914.4 / (0.07 * 240) ≈ 54.31)
-    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=240')).toBeVisible();
-    await expect(
-      page.locator('[data-testid="dashboard-page"]').locator('text=54.31 cm')
-    ).toBeVisible();
+    // Verify computed values inside the profile editor dialog ([role="dialog"] is a portal)
+    // 1200 * 0.2 = 240 eDPI; cm/360 = 914.4 / (0.07 * 240) = 54.43 cm
+    await expect(page.locator('[role="dialog"]').locator('text=240')).toBeVisible();
+    await expect(page.locator('[role="dialog"]').locator('text=54.43 cm')).toBeVisible();
 
     // Save
     await page.click('text=Save Changes');
 
     // Dashboard should show updated values
-    await expect(page.locator('text=1200')).toBeVisible();
-    await expect(page.locator('text=0.2')).toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=1200')).toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=0.2')).toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=240')).toBeVisible();
+    await expect(
+      page.locator('[data-testid="dashboard-page"]').locator('text=54.43 cm')
+    ).toBeVisible();
 
     // Reload and verify persistence
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('text=1200')).toBeVisible();
-    await expect(page.locator('text=0.2')).toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=1200')).toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=0.2')).toBeVisible();
+    await expect(page.locator('[data-testid="dashboard-page"]').locator('text=240')).toBeVisible();
+    await expect(
+      page.locator('[data-testid="dashboard-page"]').locator('text=54.43 cm')
+    ).toBeVisible();
   });
 });
 

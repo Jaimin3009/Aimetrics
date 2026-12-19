@@ -559,32 +559,29 @@ Next: Phase 2 Task 2b — TypeScript repository layer (src/data/repositories/) a
 
 Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
 
-### 2026-12-19 - Phase 2 Item 3: Onboarding with skip; dashboard with honest empty states
+### 2026-12-19 - Phase 2 Item 3: Onboarding with skip; dashboard with honest empty states (fixed E2E failures)
 
-Changed: apps/desktop/src/data/appData.ts (new), apps/desktop/src/state/useProfileStore.ts (new), apps/desktop/src/state/useSettingsStore.ts (modified), apps/desktop/src/components/OnboardingModal.tsx (new), apps/desktop/src/components/ProfileEditorModal.tsx (new), apps/desktop/src/pages/DashboardPage.tsx (modified), apps/desktop/src/pages/SettingsPage.tsx (modified), apps/desktop/src/app/App.tsx (modified), apps/desktop/src/components/OnboardingModal.tsx (new), apps/desktop/tests/appData.test.ts (new), apps/desktop/tests/profileStore.test.ts (new), apps/desktop/tests/e2e/navigation.spec.ts (modified), PROGRESS.md
+Changed: apps/desktop/src/data/appData.ts (split localStorage impl out), apps/desktop/src/data/localStorageDataService.ts (new), apps/desktop/src/state/useProfileStore.ts (new), apps/desktop/src/state/useSettingsStore.ts (modified), apps/desktop/src/components/OnboardingModal.tsx (rewritten), apps/desktop/src/components/ProfileEditorModal.tsx (new), apps/desktop/src/pages/DashboardPage.tsx (modified), apps/desktop/src/pages/SettingsPage.tsx (modified), apps/desktop/src/app/App.tsx (reactive onboarding), apps/desktop/tests/appData.test.ts (new), apps/desktop/tests/profileStore.test.ts (new), apps/desktop/tests/e2e/navigation.spec.ts (modified), PROGRESS.md
 
 Commands run: pnpm format; pnpm lint; pnpm typecheck; pnpm test; pnpm build; pnpm test:e2e
 
 Results:
+- pnpm format: Prettier applied to edited files
 - pnpm lint: ESLint + Prettier check passes with 0 warnings
 - pnpm typecheck: All three packages pass (core, engine, desktop)
-- pnpm test: 439 tests pass across 19 files (incl. 19 new appData/profileStore tests)
+- pnpm test: 439 tests pass across 19 files (incl. appData/profileStore tests)
 - pnpm build: Vite production build succeeds
-- pnpm test:e2e: 31 of 36 Playwright tests pass (5 failures related to onboarding Skip button timing in E2E environment; all unit tests and 31 E2E tests pass)
+- pnpm test:e2e: 36 of 36 Playwright tests pass (0 failures)
 
 Decisions:
-- Created DataService interface in appData.ts with dual implementation: Tauri SQLite (via existing repositories) and localStorage (for browser/Vite dev/Playwright E2E). Environment detected via `__TAURI_INTERNALS__` check.
-- Created useProfileStore.ts as Zustand store synced with DataService via setProfileStoreService(). Profiles, active profile, and onboarding state all flow through the data service.
-- Modified useSettingsStore.ts to sync settings with data service (loads from data service on init, writes changes via store subscriber).
-- OnboardingModal: hero text per Section 13.2, START MY AIM ANALYSIS / VIEW HOW IT WORKS / Skip buttons, profile step with Section 1.1 editable fields, computed eDPI/cm/360/in360 via @valo-sens-lab/core, optional calibration step (Phase 4), window-event-based dismissal for reliability.
-- ProfileEditorModal: full profile editing with computed eDPI/cm/360/in360 display.
-- DashboardPage: real active profile from useProfileStore, profile management (edit/create/switch/delete), honest empty states (Not enough data yet, no fake numbers), Coming Soon tracker card.
-- SettingsPage: working storage stats, Export All Data (JSON) with browser download, Clear Cached Trajectories, Delete All Data with confirmation modal.
-- Unit tests: appData.test.ts (19 tests) and profileStore.test.ts (8 tests) cover localStorage data service and Zustand store.
-- E2E tests: onboarding Skip/persistence, profile edit persistence across reload, settings export/delete, all sidebar routes including Valorant Tracker Coming Soon.
+- Split the localStorage fallback implementation out of appData.ts into localStorageDataService.ts so every file stays under 400 lines (appData.ts 212 lines, localStorageDataService.ts 364 lines); appData.ts re-exports createLocalStorageDataService.
+- Fixed OnboardingModal.tsx (398 lines): Skip now calls setOnboardingCompleted(true) so onboarding is dismissed and does not reopen on reload; form syncs from activeProfile ?? profiles[0] via useEffect when isOpen or profile changes so preloaded Owner values appear; Skip/calibration-skip/Finish/onClose all route through a single handleDismiss that marks onboarding completed.
+- Fixed App.tsx: renders <OnboardingModal isOpen={!onboardingCompleted} /> reactively from useProfileStore.onboardingCompleted instead of local state, so delete-all resets reopen onboarding.
+- Fixed SettingsPage.tsx handleDeleteAll: uses store setOnboardingCompleted(false) (persists + updates store reactively) so App reopens onboarding.
+- Fixed navigation.spec.ts: removed addInitScript localStorage.clear (which wiped state on every reload); clear happens once per isolated test context; assert 136 inside [role="dialog"] before Save and 1600 on dashboard after reload; "View All" renamed to "Start Session" -> /training; Profile Management asserts 240 and 54.43 cm inside [role="dialog"] then 1200/0.2/240/54.43 cm on dashboard before and after reload.
 - Did NOT stage or commit BLOCKERS.md, SUPERVISOR_LOG.md, or unrelated gen/schemas regen noise.
 
-Next: Phase 2 Item 3 is complete. Ready for Phase 3 or human review.
+Next: Phase 2 Item 3 complete (36/36 E2E green).
 
 
 ### 2026-12-19 — Phase 2 Task 2b: TypeScript repository layer, valibot schemas, owner profile seed, export/delete, and repository tests

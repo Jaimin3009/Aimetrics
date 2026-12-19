@@ -61,7 +61,12 @@ export function SettingsPage() {
     setDataService,
   } = useSettingsStore();
 
-  const { profiles, activeProfile, setDataService: setProfileService } = useProfileStore();
+  const {
+    profiles,
+    activeProfile,
+    setDataService: setProfileService,
+    setOnboardingCompleted,
+  } = useProfileStore();
 
   const currentTargetColor = getTargetColor({ target });
 
@@ -124,9 +129,9 @@ export function SettingsPage() {
     try {
       const service = getDataService();
       await service.deleteAll();
-      // Re-seed default owner profile & reset onboarding state
+      // Re-seed default owner profile & reset onboarding state (reactive: reopens onboarding)
       await service.ensureOwnerProfileSeeded();
-      await service.setOnboardingCompleted(false);
+      await setOnboardingCompleted(false);
       // Reset stores
       const profileStore = useProfileStore.getState();
       // Force reload via data service by re-injecting
@@ -137,7 +142,7 @@ export function SettingsPage() {
     } catch (error) {
       window.alert(`Delete failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-  }, [loadStats]);
+  }, [loadStats, setOnboardingCompleted]);
 
   // Initialize data service and sync stores
   useEffect(() => {
