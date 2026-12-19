@@ -15,7 +15,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 ### Phase 1 — Pure core library
 
-- [ ] Formulas with all vectors from 8.4 (green tests).
+- [x] Formulas with all vectors from 8.4 (green tests).
 - [ ] Vector/angle math, projection, hit test, PRNG, stats (mean, sd, SE, median, MAD, Spearman, CV), robust normalization.
 - [ ] Signal processing: speed, onset, submovements, high/low-pass, resample, cross-correlation lag.
 - [ ] Metrics from Section 9 with scripted-trajectory tests (include cases: perfect landing, overshoot, undershoot, multi-correction, steady hold, jittery hold, drifting hold).
@@ -313,3 +313,26 @@ Open issues: none
 - No outbound network connections on app launch (must be verified with Resource Monitor/Wireshark/netstat)
 
 **Open issues:** None. Phase 0 scaffold is complete. Ready for Phase 1.
+
+---
+
+### 2026-12-19 - Phase 1 Item 1: Formulas with all vectors from 8.4 (green tests)
+
+Changed: packages/core/tests/formulas.test.ts, packages/core/src/games/valorant.ts, packages/core/src/formulas.ts, packages/core/src/index.ts, PROGRESS.md
+
+Commands run:
+- pnpm format (formatted 3 new files)
+- pnpm lint
+- pnpm typecheck
+- pnpm test
+
+Results: All checks pass.
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: All three packages pass (core, engine, desktop)
+- pnpm test: 120 tests pass (114 new formula tests + 6 existing)
+
+Decisions: Created GameProfile interface and VALORANT_PROFILE in packages/core/src/games/valorant.ts per Section 8.3. Implemented all formulas in packages/core/src/formulas.ts using only the correct constants from Section 8.4 (914.4, 0.07, 2.54) with no reference to the incorrect constant. All 8 test vectors from Section 8.4 verified with +/-0.001 tolerance. Round-trip conversions and input validation (rejecting non-finite, NaN, <=0) tested and passing.
+
+Next: Phase 1 Item 2 - Vector/angle math, projection, hit test, PRNG, stats (mean, sd, SE, median, MAD, Spearman, CV), robust normalization.
+
+Open issues: none

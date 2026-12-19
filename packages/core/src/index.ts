@@ -1,3 +1,5 @@
 export { VERSION } from './version.js';
+export * from './formulas.js';
+export * from './games/valorant.js';
 
 export const CORE_NAME = '@valo-sens-lab/core';

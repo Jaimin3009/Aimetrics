@@ -47,17 +47,17 @@ pnpm tauri dev
 
 ## Independent verification results
 
-| Check | Result |
-| --- | --- |
-| `pnpm install --frozen-lockfile` | PASS (`139ms`, lockfile up to date) |
-| `pnpm lint` (ESLint + Prettier) | PASS (0 errors, 0 warnings, formatting clean) |
-| `pnpm typecheck` | PASS (`core`, `engine`, `desktop`) |
-| `pnpm test` | PASS (`3` files, `6` tests passed) |
-| `pnpm test:e2e` | PASS (`1` Playwright smoke test, `9.1s–13.0s`) |
-| `pnpm build` | PASS (`dist/assets/index-*.js 270.46 kB`, `gzip: 87.18 kB`, `0` Vite warnings) |
-| `cargo fmt --check` | PASS |
-| `cargo clippy -- -D warnings` | PASS (0 warnings, 0 errors) |
-| `cargo test` | PASS (`0` tests yet, compiled cleanly) |
+| Check                                  | Result                                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`       | PASS (`139ms`, lockfile up to date)                                                               |
+| `pnpm lint` (ESLint + Prettier)        | PASS (0 errors, 0 warnings, formatting clean)                                                     |
+| `pnpm typecheck`                       | PASS (`core`, `engine`, `desktop`)                                                                |
+| `pnpm test`                            | PASS (`3` files, `6` tests passed)                                                                |
+| `pnpm test:e2e`                        | PASS (`1` Playwright smoke test, `9.1s–13.0s`)                                                    |
+| `pnpm build`                           | PASS (`dist/assets/index-*.js 270.46 kB`, `gzip: 87.18 kB`, `0` Vite warnings)                    |
+| `cargo fmt --check`                    | PASS                                                                                              |
+| `cargo clippy -- -D warnings`          | PASS (0 warnings, 0 errors)                                                                       |
+| `cargo test`                           | PASS (`0` tests yet, compiled cleanly)                                                            |
 | `pnpm tauri build --debug --no-bundle` | PASS (`valo-sens-lab.exe`: `8,780,288` bytes / `8.78 MB` decimal / `8.37 MiB`, built in `1m 41s`) |
 
 ## Commits in Phase 0
