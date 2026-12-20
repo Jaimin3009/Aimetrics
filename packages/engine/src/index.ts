@@ -2,6 +2,18 @@ export { VERSION } from './version.js';
 export { ENGINE_VERSION } from './types.js';
 export { TARGET_RADIUS_PRESETS } from './types.js';
 export { GRIDSHOT_MODE, createGridshotMode, type GridshotModeOptions } from './modes/gridshot.js';
+export {
+  MICROSHOT_MODE,
+  createMicroshotMode,
+  type MicroshotModeOptions,
+} from './modes/microshot.js';
+export { FLICK_MODE, createFlickMode, type FlickModeOptions } from './modes/flick.js';
+export {
+  PRECISION_MODE,
+  createPrecisionMode,
+  type PrecisionModeOptions,
+} from './modes/precision.js';
+export { HEADSHOT_MODE, createHeadshotMode, type HeadshotModeOptions } from './modes/headshot.js';
 export { SessionEngine, createSessionEngine } from './sessionEngine.js';
 export {
   createAimMode,

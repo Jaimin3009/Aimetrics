@@ -121,6 +121,9 @@ export interface ModeTargetDelta {
 export interface AimModeTickContext {
   readonly activeMs: number;
   readonly tMs: number;
+  readonly yawDeg: number;
+  readonly pitchDeg: number;
+  readonly dtActiveMs: number;
   readonly targets: readonly ActiveTarget[];
   readonly rng: SeededRng;
   readonly config: SessionConfig;

@@ -1,4 +1,8 @@
 import { createGridshotMode } from './gridshot.js';
+import { createMicroshotMode } from './microshot.js';
+import { createFlickMode } from './flick.js';
+import { createPrecisionMode } from './precision.js';
+import { createHeadshotMode } from './headshot.js';
 import type { AimModeDefinition } from '../types.js';
 
 export type AimModeFactory = (options?: Record<string, unknown>) => AimModeDefinition;
@@ -33,10 +37,36 @@ export function listModes(): readonly string[] {
   return [...registry.keys()];
 }
 
-export const TRAINING_MODE_IDS: readonly string[] = ['gridshot'];
+export const TRAINING_MODE_IDS: readonly string[] = [
+  'gridshot',
+  'microshot',
+  'flick',
+  'precision',
+  'headshot',
+];
 
 registerMode({
   modeId: 'gridshot',
   defaultDurationMs: 60000,
   create: options => createGridshotMode(options),
+});
+registerMode({
+  modeId: 'microshot',
+  defaultDurationMs: 60000,
+  create: options => createMicroshotMode(options),
+});
+registerMode({
+  modeId: 'flick',
+  defaultDurationMs: 60000,
+  create: options => createFlickMode(options),
+});
+registerMode({
+  modeId: 'precision',
+  defaultDurationMs: 60000,
+  create: options => createPrecisionMode(options),
+});
+registerMode({
+  modeId: 'headshot',
+  defaultDurationMs: 60000,
+  create: options => createHeadshotMode(options),
 });

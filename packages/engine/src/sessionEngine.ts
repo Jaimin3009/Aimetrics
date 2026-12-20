@@ -22,16 +22,20 @@ import {
   type SessionEngineState,
   type SessionPhase,
   type SessionSummary,
-  type TrialOutcomeMetrics,
   type TrialOutcomeRecord,
   type AimModeStats,
 } from './types.js';
 import type { AimModeFactory } from './modes/registry.js';
+import {
+  computeActiveMs,
+  countdownNumberFor,
+  currentStats,
+  formatTrialRecord,
+  updateTargetKinematics,
+} from './sessionHelpers.js';
 
 const MAX_FRAME_TIMES = 600;
 const LOW_FPS_P95_THRESHOLD_MS = 12;
-const TARGET_PITCH_CLAMP_DEG = 85;
-const ANTICIPATION_RT_MS = 100;
 
 export class SessionEngine {
   private readonly config: SessionConfig;
@@ -88,7 +92,7 @@ export class SessionEngine {
     this.phase = 'countdown';
     this.countdownStartMs = tMs;
     this.lastTickMs = tMs;
-    this.countdownNumber = this.countdownNumberFor(tMs);
+    this.countdownNumber = countdownNumberFor(this.countdownMs, this.countdownStartMs, tMs);
   }
 
   restart(tMs: number): void {
@@ -96,7 +100,7 @@ export class SessionEngine {
     this.phase = 'countdown';
     this.countdownStartMs = tMs;
     this.lastTickMs = tMs;
-    this.countdownNumber = this.countdownNumberFor(tMs);
+    this.countdownNumber = countdownNumberFor(this.countdownMs, this.countdownStartMs, tMs);
   }
 
   private reset(): void {
@@ -178,19 +182,21 @@ export class SessionEngine {
       case 'aborted':
         break;
       case 'countdown': {
-        this.countdownNumber = this.countdownNumberFor(tMs);
+        this.countdownNumber = countdownNumberFor(this.countdownMs, this.countdownStartMs, tMs);
         if (tMs - this.countdownStartMs >= this.countdownMs) {
           this.enterRunning(tMs);
         }
         break;
       }
       case 'running': {
-        const activeMs = this.computeActiveMs(tMs);
-        const dtSec = previousTickMs > 0 ? Math.max(0, tMs - previousTickMs) / 1000 : 0;
+        const activeMs = computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, tMs);
+        const dtActiveMs = previousTickMs > 0 ? Math.max(0, tMs - previousTickMs) : 0;
+        const dtSec = dtActiveMs / 1000;
 
-        this.updateKinematics(dtSec);
+        const next = updateTargetKinematics([...this.targets.values()], dtSec);
+        this.targets = new Map(next.map(target => [target.targetId, target]));
         this.processTimeouts(tMs, activeMs);
-        this.applyOnTick(tMs, activeMs);
+        this.applyOnTick(tMs, activeMs, this.yawDeg, this.pitchDeg, dtActiveMs);
 
         if (this.mode.isComplete(activeMs, this.config.durationMs, this.currentStats())) {
           this.phase = 'finished';
@@ -202,12 +208,6 @@ export class SessionEngine {
     }
   }
 
-  private countdownNumberFor(tMs: number): number {
-    const remaining = this.countdownMs - (tMs - this.countdownStartMs);
-    if (remaining <= 0) return 0;
-    return Math.min(3, Math.ceil(remaining / 1000));
-  }
-
   private enterRunning(tMs: number): void {
     this.phase = 'running';
     this.runningStartMs = tMs;
@@ -215,27 +215,6 @@ export class SessionEngine {
     const spawns = this.mode.spawnInitial(this.rng, this.config, 0);
     for (const spawn of spawns) {
       this.targets.set(spawn.targetId, { ...spawn, visibleAtMs: null, visibleAtActiveMs: null });
-    }
-  }
-
-  private updateKinematics(dtSec: number): void {
-    if (dtSec <= 0) return;
-    for (const target of this.targets.values()) {
-      const vx = target.vxDegPerSec ?? 0;
-      const vy = target.vyDegPerSec ?? 0;
-      if (vx === 0 && vy === 0) continue;
-      const nextYaw = wrapYawDeg(target.yawDeg + vx * dtSec);
-      const nextPitch = Math.min(
-        Math.max(target.pitchDeg + vy * dtSec, -TARGET_PITCH_CLAMP_DEG),
-        TARGET_PITCH_CLAMP_DEG
-      );
-      if (nextYaw !== target.yawDeg || nextPitch !== target.pitchDeg) {
-        this.targets.set(target.targetId, {
-          ...target,
-          yawDeg: nextYaw,
-          pitchDeg: nextPitch,
-        });
-      }
     }
   }
 
@@ -249,16 +228,38 @@ export class SessionEngine {
       }
     }
     for (const target of timingOut) {
+      this.misses++;
       const delta = this.mode.onTimeout(target.targetId, this.config, activeMs);
-      this.recordTrial(tMs, 'timeout', target, { yawDeg: this.yawDeg, pitchDeg: this.pitchDeg });
+      this.trials.push(
+        formatTrialRecord({
+          t: tMs,
+          outcome: 'timeout',
+          target,
+          shotAngles: { yawDeg: this.yawDeg, pitchDeg: this.pitchDeg },
+          nowActive: activeMs,
+          idx: this.trials.length,
+          trajectory: this.currentTrajectory,
+        })
+      );
       this.applyDelta(delta);
     }
+    this.score = this.mode.computeScore(this.hits, this.misses);
+    this.accuracy = this.hits + this.misses ? (this.hits / (this.hits + this.misses)) * 100 : 0;
   }
 
-  private applyOnTick(tMs: number, activeMs: number): void {
+  private applyOnTick(
+    tMs: number,
+    activeMs: number,
+    yawDeg: number,
+    pitchDeg: number,
+    dtActiveMs: number
+  ): void {
     const result = this.mode.onTick?.({
       activeMs,
       tMs,
+      yawDeg,
+      pitchDeg,
+      dtActiveMs,
       targets: [...this.targets.values()],
       rng: this.rng,
       config: this.config,
@@ -271,17 +272,11 @@ export class SessionEngine {
   }
 
   private currentStats(): AimModeStats {
-    const shots = this.hits + this.misses;
-    return {
-      hits: this.hits,
-      misses: this.misses,
-      shots,
-      trialCount: this.trials.length,
-    };
+    return currentStats(this.hits, this.misses, this.trials.length);
   }
 
   markRendered(tMs: number): void {
-    const activeMs = this.computeActiveMs(tMs);
+    const activeMs = computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, tMs);
     for (const [targetId, target] of this.targets) {
       if (target.visibleAtMs === null) {
         this.targets.set(targetId, { ...target, visibleAtMs: tMs, visibleAtActiveMs: activeMs });
@@ -310,14 +305,24 @@ export class SessionEngine {
   private handleDown(event: EngineDownEvent): void {
     const t = event.t;
     const shotAngles: Angles = { yawDeg: this.yawDeg, pitchDeg: this.pitchDeg };
-    const nowActive = this.computeActiveMs(t);
+    const nowActive = computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, t);
 
     const hitTarget = this.findHitTarget(shotAngles);
     if (hitTarget) {
       this.hits++;
       const delta = this.mode.onHit(hitTarget.targetId, this.rng, this.config, nowActive);
       this.applyDelta(delta);
-      this.recordTrial(t, 'hit', hitTarget, shotAngles);
+      this.trials.push(
+        formatTrialRecord({
+          t,
+          outcome: 'hit',
+          target: hitTarget,
+          shotAngles,
+          nowActive,
+          idx: this.trials.length,
+          trajectory: this.currentTrajectory,
+        })
+      );
     } else {
       this.misses++;
       const closest = this.closestTarget(shotAngles);
@@ -326,7 +331,17 @@ export class SessionEngine {
         delta = { remove: [...delta.remove, closest.targetId], add: delta.add };
       }
       this.applyDelta(delta);
-      this.recordTrial(t, 'miss', closest, shotAngles);
+      this.trials.push(
+        formatTrialRecord({
+          t,
+          outcome: 'miss',
+          target: closest,
+          shotAngles,
+          nowActive,
+          idx: this.trials.length,
+          trajectory: this.currentTrajectory,
+        })
+      );
     }
 
     this.currentTrajectory = [];
@@ -376,52 +391,12 @@ export class SessionEngine {
     }
   }
 
-  private recordTrial(
-    t: number,
-    outcome: TrialOutcomeRecord['outcome'],
-    target: ActiveTarget | null,
-    shotAngles: Angles
-  ): void {
-    const visibleAtMs = target?.visibleAtMs ?? 0;
-    const visibleAtActiveMs = target?.visibleAtActiveMs ?? null;
-    const nowActive = this.computeActiveMs(t);
-    const ttkMs = visibleAtActiveMs !== null ? nowActive - visibleAtActiveMs : null;
-    const metrics: TrialOutcomeMetrics = {
-      ttkMs,
-      angularDistanceDeg: target
-        ? angularDistanceDeg(shotAngles, {
-            yawDeg: target.yawDeg,
-            pitchDeg: target.pitchDeg,
-          })
-        : null,
-      isAnticipation: ttkMs !== null && ttkMs < ANTICIPATION_RT_MS,
-    };
-    const record: TrialOutcomeRecord = {
-      idx: this.trials.length,
-      outcome,
-      targetYawDeg: target?.yawDeg ?? 0,
-      targetPitchDeg: target?.pitchDeg ?? 0,
-      targetRDeg: target?.rDeg ?? 0,
-      shotYawDeg: shotAngles.yawDeg,
-      shotPitchDeg: shotAngles.pitchDeg,
-      visibleAtMs,
-      shotAtMs: t,
-      metrics,
-      trajectory: Float32Array.from(this.currentTrajectory),
-    };
-    this.trials.push(record);
-  }
-
   private computeActiveMs(tMs: number): number {
-    let acc = this.accumulatedRunningMs;
-    if (this.runningStartMs !== null) {
-      acc += tMs - this.runningStartMs;
-    }
-    return acc;
+    return computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, tMs);
   }
 
   getState(tMs: number): SessionEngineState {
-    const activeMs = this.computeActiveMs(tMs);
+    const activeMs = computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, tMs);
     const shots = this.hits + this.misses;
     return {
       phase: this.phase,
@@ -447,7 +422,11 @@ export class SessionEngine {
   }
 
   getSummary(): SessionSummary {
-    const activeMs = this.computeActiveMs(this.lastTickMs);
+    const activeMs = computeActiveMs(
+      this.accumulatedRunningMs,
+      this.runningStartMs,
+      this.lastTickMs
+    );
     const shots = this.hits + this.misses;
     return {
       score: this.score,
