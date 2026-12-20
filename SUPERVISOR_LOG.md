@@ -430,3 +430,30 @@
   - `PROGRESS.md`: Phase 3 (`4/4` checkboxes) checked `[x]` and `Next:` fixed to Phase 4.
   - `docs/HUMAN_TESTS.md`: Phase 3 items remain unchecked for human verification.
 - **Decision:** **PASS (Phase 3 complete).** Writing Phase 3 `REVIEW.md`, committing logs/review, and proceeding automatically to **Phase 4 (Calibration and diagnostics)**.
+
+## 2026-12-20 17:33 IST — Phase 4 Task 4a (`9a307fe`) PASS
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 4.4a Calibration math and data service"` -> commit `9a307fe` (`7` files changed, `814` insertions, `4` deletions).
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`27` files, `550/550` tests passed: `402` core incl. `26` in `calibration.test.ts`, `27` engine, `121` desktop incl. `6` new calibration/diagnostics `appData` tests).
+  - `pnpm exec vitest run --coverage --project core` -> EXIT 0 (Stmts `97.07%`, Branches `88.43%`, Funcs `100%`, Lines `98.33%`; `calibration.ts` `97.93%` lines / `100%` funcs).
+  - Red-flag scan on `packages/core/src/calibration.ts`: `0` violations (only `"Windows"` inside `ACCELERATION_WARNING`).
+  - `PROGRESS.md`: Phase 4 left `[ ]` until Task 4b delivers the UI and E2E tests.
+- **Decision:** **PASS (Phase 4 Task 4a complete).** Proceeding to Phase 4 Task 4b (Calibration Wizard 8.1, Diagnostics page 8.2, `countScale` confirmation & application, history persistence, unit + E2E tests).
+
+## 2026-12-20 20:52 IST — Phase 4 Task 4b (`7e5622d`) PASS — PHASE 4 COMPLETE
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 4.4b Calibration Wizard, Diagnostics page, and tests"` -> commit `7e5622d` (`feat: add Calibration Wizard, Diagnostics page, and countScale persistence`).
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm --filter @valo-sens-lab/desktop build` -> EXIT 0 (`1.60s`).
+  - `pnpm test` -> EXIT 0 (`29` files, `560/560` passed; includes `calibrationWizard.test.tsx` and `productionBundle.test.ts` confirming neither `__VALO_TEST_INJECTOR__` nor `__VALO_CALIBRATION_TEST_INJECTOR__` is present in `apps/desktop/dist/assets/*.js`).
+  - `pnpm test:e2e` (standalone, `BypassSandbox: true`) -> EXIT 0 (`38/38` Playwright Chromium tests passed in `40.3s`, including `diagnostics.spec.ts` covering the 6-step Calibration Wizard, opt-in `countScale` persistence across reload, and Dashboard status).
+  - File size & red-flag scan: all `14` files in `apps/desktop/src/components/diagnostics/` are `<= 257` lines; `0` red-flag violations.
+  - `PROGRESS.md` Phase 4 `[x]` checked with Section 22 report; `docs/HUMAN_TESTS.md` Phase 4 entries verified intact and unchecked.
+- **Decision:** **PASS (Phase 4 complete).** Writing Phase 4 `REVIEW.md` and advancing automatically to Phase 5 (All training modes).
