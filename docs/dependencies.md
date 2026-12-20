@@ -52,6 +52,7 @@ This file records every dependency added to the project with its version and jus
 | `@tauri-apps/cli`        | 2.13.1      | Tauri CLI (for future Tauri integration)                                |
 | `@tauri-apps/plugin-sql` | 2.7.0       | Tauri SQL plugin JavaScript guest bindings (SQLite via Rust plugin)     |
 | `@valo-sens-lab/core`    | workspace:* | Pure core library (formulas: eDPI, cmPer360; reused by data layer)      |
+| `@valo-sens-lab/engine`  | workspace:* | Pure aim engine: session state machine + Gridshot mode (arena runner)   |
 | `valibot`                | 1.6.0       | Schema validation for DB rows and import/export JSON (smaller than zod) |
 
 ## Development Dependencies (Root)

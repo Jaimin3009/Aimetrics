@@ -5,6 +5,7 @@ import {
   resetDataServiceForTesting,
   getDataService,
   type DataService,
+  gridshotConfigHash,
 } from '../src/data/appData';
 import type { CreateProfileInput } from '../src/data/schemas';
 
@@ -203,5 +204,177 @@ describe('initDataService', () => {
     const a = initDataService();
     const b = initDataService();
     expect(a).toBe(b);
+  });
+});
+
+describe('saveTrainingSession (localStorage)', () => {
+  let service: DataService;
+
+  beforeEach(() => {
+    resetDataServiceForTesting();
+    localStorage.clear();
+    service = createLocalStorageDataService();
+  });
+
+  function trial(trajectory: number[]): {
+    outcome: 'hit' | 'miss';
+    trajectory: Float32Array | null;
+  } {
+    return { outcome: 'hit', trajectory: new Float32Array(trajectory) };
+  }
+
+  it('saves session, result and trials and updates personal best on higher score', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    expect(profile).not.toBeNull();
+
+    const result = await service.saveTrainingSession({
+      profileId: profile!.id,
+      mode: 'gridshot',
+      sensUsed: profile!.sens,
+      hfovDeg: 103,
+      inputMode: 'unadjusted',
+      refreshHz: 240,
+      seed: 42,
+      durationMs: 30000,
+      pausedMs: 0,
+      lowFps: false,
+      engineVersion: '0.1.0',
+      appVersion: '0.1.0',
+      score: 350,
+      accuracy: 80,
+      trials: [trial([0, 10, 20]), trial([10, 12, 22]), trial([20, 14, 24])],
+      configHash: gridshotConfigHash(30000, profile!.sens),
+    });
+
+    expect(result.saved).toBe(true);
+    expect(result.sessionId).toBeGreaterThan(0);
+    expect(result.personalBestUpdated).toBe(true);
+    expect(result.personalBest?.best_score).toBe(350);
+    expect(result.personalBest?.session_id).toBe(result.sessionId);
+
+    // sessions persisted
+    const sessions = await service.listRecentSessions(profile!.id);
+    expect(sessions.length).toBe(1);
+    expect(sessions[0].mode).toBe('gridshot');
+
+    // personal best retrievable
+    const pb = await service.getPersonalBest(
+      profile!.id,
+      'gridshot',
+      gridshotConfigHash(30000, profile!.sens)
+    );
+    expect(pb?.best_score).toBe(350);
+  });
+
+  it('does not update personal best when the new score is lower', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    const configHash = gridshotConfigHash(30000, profile!.sens);
+
+    await service.saveTrainingSession({
+      profileId: profile!.id,
+      mode: 'gridshot',
+      sensUsed: profile!.sens,
+      hfovDeg: 103,
+      inputMode: 'unadjusted',
+      refreshHz: 240,
+      seed: 1,
+      durationMs: 30000,
+      pausedMs: 0,
+      lowFps: false,
+      engineVersion: '0.1.0',
+      appVersion: '0.1.0',
+      score: 200,
+      accuracy: 100,
+      trials: [],
+      configHash,
+    });
+
+    const result = await service.saveTrainingSession({
+      profileId: profile!.id,
+      mode: 'gridshot',
+      sensUsed: profile!.sens,
+      hfovDeg: 103,
+      inputMode: 'unadjusted',
+      refreshHz: 240,
+      seed: 2,
+      durationMs: 30000,
+      pausedMs: 0,
+      lowFps: false,
+      engineVersion: '0.1.0',
+      appVersion: '0.1.0',
+      score: 100,
+      accuracy: 50,
+      trials: [],
+      configHash,
+    });
+
+    expect(result.personalBestUpdated).toBe(false);
+    expect(result.personalBest?.best_score).toBe(200);
+    expect(result.personalBest?.session_id).not.toBe(result.sessionId);
+  });
+
+  it('listRecentSessions orders by started_at desc and respects limit', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    const configHash = gridshotConfigHash(30000, profile!.sens);
+
+    await service.saveTrainingSession({
+      profileId: profile!.id,
+      mode: 'gridshot',
+      sensUsed: profile!.sens,
+      hfovDeg: 103,
+      inputMode: 'unadjusted',
+      refreshHz: 240,
+      seed: 1,
+      durationMs: 30000,
+      pausedMs: 0,
+      lowFps: false,
+      engineVersion: '0.1.0',
+      appVersion: '0.1.0',
+      score: 50,
+      accuracy: 50,
+      trials: [],
+      configHash,
+    });
+    await new Promise(r => setTimeout(r, 10));
+    await service.saveTrainingSession({
+      profileId: profile!.id,
+      mode: 'gridshot',
+      sensUsed: profile!.sens,
+      hfovDeg: 103,
+      inputMode: 'unadjusted',
+      refreshHz: 240,
+      seed: 2,
+      durationMs: 60000,
+      pausedMs: 0,
+      lowFps: false,
+      engineVersion: '0.1.0',
+      appVersion: '0.1.0',
+      score: 90,
+      accuracy: 90,
+      trials: [],
+      configHash: gridshotConfigHash(60000, profile!.sens),
+    });
+
+    const all = await service.listRecentSessions(profile!.id);
+    expect(all.length).toBe(2);
+    expect(new Set(all.map(s => s.duration_ms))).toEqual(new Set([30000, 60000]));
+
+    const limited = await service.listRecentSessions(profile!.id, 1);
+    expect(limited.length).toBe(1);
+  });
+
+  it('getPersonalBest returns null when none exists', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    const pb = await service.getPersonalBest(profile!.id, 'gridshot', 'gridshot:L:30000:0.17');
+    expect(pb).toBeNull();
+  });
+
+  it('gridshotConfigHash format', () => {
+    expect(gridshotConfigHash(60000, 0.17)).toBe('gridshot:L:60000:0.17');
+    expect(gridshotConfigHash(30000, 1.0)).toBe('gridshot:L:30000:1');
   });
 });

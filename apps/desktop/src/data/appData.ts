@@ -6,7 +6,11 @@ import type {
   UpdateProfileInput,
   AppSettingsRow,
   ExportBundleV1,
+  SessionRecord,
+  PersonalBestRecord,
 } from './schemas';
+import { createSessionsRepo } from './repositories/sessionsRepo';
+import { createPersonalBestsRepo } from './repositories/personalBestsRepo';
 import * as v from 'valibot';
 import { createLocalStorageDataService } from './localStorageDataService';
 import { createProfilesRepo } from './repositories/profilesRepo';
@@ -17,6 +21,43 @@ export interface StorageStats {
   tables: Record<string, number>;
   trajectoryBytes: number;
   databaseBytes: number;
+}
+
+export interface SaveTrainingSessionTrialInput {
+  readonly outcome: 'hit' | 'miss' | 'timeout' | 'invalid';
+  readonly metricsJson?: unknown;
+  readonly trajectory: Float32Array | null;
+}
+
+export interface SaveTrainingSessionInput {
+  readonly profileId: number;
+  readonly mode: string;
+  readonly sensUsed: number;
+  readonly hfovDeg: number;
+  readonly inputMode: 'unadjusted' | 'adjusted';
+  readonly refreshHz: number;
+  readonly seed: number;
+  readonly durationMs: number;
+  readonly pausedMs: number;
+  readonly lowFps: boolean;
+  readonly engineVersion: string;
+  readonly appVersion: string;
+  readonly paramsJson?: unknown;
+  readonly score: number;
+  readonly accuracy: number;
+  readonly trials: readonly SaveTrainingSessionTrialInput[];
+  readonly configHash: string;
+}
+
+export interface SaveTrainingSessionResult {
+  readonly sessionId: number;
+  readonly saved: boolean;
+  readonly personalBestUpdated: boolean;
+  readonly personalBest: PersonalBestRecord | null;
+}
+
+export function gridshotConfigHash(durationMs: number, sens: number): string {
+  return `gridshot:L:${durationMs}:${sens}`;
 }
 
 export interface DataService {
@@ -42,6 +83,14 @@ export interface DataService {
 
   isOnboardingCompleted(): Promise<boolean>;
   setOnboardingCompleted(completed: boolean): Promise<void>;
+
+  saveTrainingSession(input: SaveTrainingSessionInput): Promise<SaveTrainingSessionResult>;
+  listRecentSessions(profileId: number, limit?: number): Promise<SessionRecord[]>;
+  getPersonalBest(
+    profileId: number,
+    mode: string,
+    configHash: string
+  ): Promise<PersonalBestRecord | null>;
 }
 
 export { createLocalStorageDataService };
@@ -61,6 +110,8 @@ function isTauri(): boolean {
 export function createTauriDataService(db: SqlExecutor): DataService {
   const profiles = createProfilesRepo(db);
   const settings = createSettingsRepo(db);
+  const sessions = createSessionsRepo(db);
+  const personalBests = createPersonalBestsRepo(db);
   const maintenance = createMaintenanceRepo(db);
 
   async function listProfiles(): Promise<Profile[]> {
@@ -149,6 +200,74 @@ export function createTauriDataService(db: SqlExecutor): DataService {
     await settings.set('onboarding.completed', completed);
   }
 
+  async function saveTrainingSession(
+    input: SaveTrainingSessionInput
+  ): Promise<SaveTrainingSessionResult> {
+    const startedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const endedAt = startedAt;
+    const { session } = await sessions.createSessionWithResultAndTrials({
+      profileId: input.profileId,
+      kind: 'training',
+      mode: input.mode,
+      sensUsed: input.sensUsed,
+      hfovDeg: input.hfovDeg,
+      inputMode: input.inputMode,
+      refreshHz: input.refreshHz,
+      seed: input.seed,
+      startedAt,
+      endedAt,
+      durationMs: input.durationMs,
+      pausedMs: input.pausedMs ?? 0,
+      lowFps: input.lowFps ?? false,
+      engineVersion: input.engineVersion,
+      appVersion: input.appVersion,
+      paramsJson: input.paramsJson,
+      result: { score: input.score, accuracy: input.accuracy },
+      trials: input.trials.map((trial, idx) => ({
+        idx,
+        outcome: trial.outcome,
+        metricsJson: trial.metricsJson,
+        trajectoryBlob: trial.trajectory,
+      })),
+    });
+
+    const existing = await personalBests.get({
+      profileId: input.profileId,
+      mode: input.mode,
+      configHash: input.configHash,
+    });
+    const personalBestUpdated = !existing || input.score > existing.best_score;
+    let personalBest: PersonalBestRecord | null = existing ?? null;
+    if (personalBestUpdated) {
+      personalBest = await personalBests.upsert({
+        profileId: input.profileId,
+        mode: input.mode,
+        configHash: input.configHash,
+        bestScore: input.score,
+        sessionId: session.id,
+      });
+    }
+
+    return {
+      sessionId: session.id,
+      saved: true,
+      personalBestUpdated,
+      personalBest,
+    };
+  }
+
+  async function listRecentSessions(profileId: number, limit?: number): Promise<SessionRecord[]> {
+    return sessions.listByProfile(profileId, limit);
+  }
+
+  async function getPersonalBest(
+    profileId: number,
+    mode: string,
+    configHash: string
+  ): Promise<PersonalBestRecord | null> {
+    return personalBests.get({ profileId, mode, configHash });
+  }
+
   return {
     listProfiles,
     getActiveProfile,
@@ -169,6 +288,9 @@ export function createTauriDataService(db: SqlExecutor): DataService {
     deleteAll,
     isOnboardingCompleted,
     setOnboardingCompleted,
+    saveTrainingSession,
+    listRecentSessions,
+    getPersonalBest,
   };
 }
 

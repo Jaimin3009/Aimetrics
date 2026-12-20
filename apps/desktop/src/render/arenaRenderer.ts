@@ -35,7 +35,7 @@ export interface ArenaViewport {
 
 export interface ArenaRenderProps {
   camera: ArenaCamera;
-  targets: ArenaTarget[];
+  targets: readonly ArenaTarget[];
   crosshair: ArenaCrosshair;
   targetColor: string;
   colorblindSafe: boolean;

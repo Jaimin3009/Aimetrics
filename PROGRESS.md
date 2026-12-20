@@ -31,8 +31,8 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 - [x] Canvas renderer with projection, DPR handling, crosshair, HUD.
 - [x] Pointer-lock input shell with unadjusted-movement and fallback banner; pause on lock loss/blur.
-- [ ] Session state machine, countdown, pause/resume/restart/exit, results screen, session save.
-- [ ] Gridshot fully working; debug overlay (F3). Acceptance: engine tests with scripted input produce exact expected scores; the human checklist item "pointer lock and gridshot feel correct" is written in HUMAN_TESTS.md.
+- [x] Session state machine, countdown, pause/resume/restart/exit, results screen, session save.
+- [x] Gridshot fully working; debug overlay (F3). Acceptance: engine tests with scripted input produce exact expected scores; the human checklist item "pointer lock and gridshot feel correct" is written in HUMAN_TESTS.md.
 
 ### Phase 4 — Calibration and diagnostics
 
@@ -558,6 +558,44 @@ Decisions:
 Next: Phase 2 Task 2b — TypeScript repository layer (src/data/repositories/) and repository tests (temp SQLite DB CRUD, rollback, export/delete).
 
 Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
+
+### 2026-12-20 — Phase 3 Task 4: wire Gridshot arena UI, results screen, session save, F3 debug overlay, and E2E tests
+
+Changed: apps/desktop/package.json, docs/dependencies.md, packages/engine/package.json, pnpm-lock.yaml, apps/desktop/src/data/appData.ts, apps/desktop/src/data/localStorageDataService.ts, apps/desktop/src/data/repositories/ (no new files), apps/desktop/src/render/arenaRenderer.ts, apps/desktop/src/vite-env.d.ts, apps/desktop/src/pages/DashboardPage.tsx, apps/desktop/src/pages/TrainingPage.tsx, apps/desktop/src/components/arena/ArenaSession.tsx (new), apps/desktop/src/components/arena/DebugOverlay.tsx (new), apps/desktop/src/components/arena/ResultsScreen.tsx (new), apps/desktop/src/components/arena/arenaTestInjector.ts (new), apps/desktop/playwright.config.ts, apps/desktop/tests/appData.test.ts, apps/desktop/tests/debugOverlay.test.tsx (new), apps/desktop/tests/resultsScreen.test.tsx (new), apps/desktop/tests/e2e/gridshot.spec.ts (new), apps/desktop/tests/productionBundle.test.ts (new), PROGRESS.md
+
+Commands run:
+- pnpm --filter @valo-sens-lab/engine build
+- pnpm install (linked @valo-sens-lab/engine workspace package)
+- pnpm typecheck (all three packages pass)
+- pnpm lint (ESLint + Prettier: 0 warnings)
+- pnpm format (prettier --write .)
+- pnpm test: 518 tests pass across 26 files
+- pnpm build: Vite production build successful
+- pnpm test:e2e: 37 Playwright tests pass (incl. new Gridshot arena E2E)
+
+Results: All automated checks pass.
+- pnpm --filter @valo-sens-lab/engine build: 27 engine tests pass, dist emits cleanly
+- pnpm install: @valo-sens-lab/engine <- packages/engine linked; lockfile passes supply-chain policies
+- pnpm typecheck: core, engine, desktop all pass (strict TS, no any)
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm test: 518 tests pass (incl. saveTrainingSession/listRecentSessions/getPersonalBest, DebugOverlay, ResultsScreen, production-bundle injector exclusion)
+- pnpm build: Vite production build succeeds; dist/assets/*.js does NOT contain __VALO_TEST_INJECTOR__ (build-time guard works)
+- pnpm test:e2e: 37/37 Playwright tests pass, including the Gridshot arena lifecycle E2E (countdown -> running -> F3 debug overlay -> scripted hits/miss via __VALO_TEST_INJECTOR__ -> Results screen score 250 -> persistence across page.reload())
+
+Decisions:
+- @valo-sens-lab/engine added to apps/desktop/package.json and docs/dependencies.md; engine package.json module/exports.import corrected from dist/index.mjs to dist/index.js so Vite resolves the workspace package.
+- DataService extended with saveTrainingSession (sessions + session_results + trials with Float32Array trajectories; upserts personal_bests on higher score for (profile_id, mode, config_hash)), listRecentSessions, getPersonalBest, plus gridshotConfigHash helper; implemented in both TauriDataService (sessionsRepo + personalBestsRepo) and localStorageDataService (browser/E2E persistence).
+- ArenaSession (< 400 lines): full-window canvas (syncCanvasDpr + renderArena + createArenaScratch), createPointerLockShell + SessionEngine + GRIDSHOT_MODE + measureRefreshRate; rAF loop on refs (tick -> renderArena -> markRendered); React HUD/debug state updated at most 10 Hz via shouldUpdateHud; idle screen with Gridshot rules + 30/60/90s duration selector + Start; countdown 3-2-1; sidebar/chrome hidden during countdown/running/paused; running shows edge ArenaHud, InputStatusBanner, optional DebugOverlay, optional low-FPS banner (p95 > 12 ms); paused shows PauseOverlay; keyboard Esc/R/Space/F3/F11; finished exits pointer lock, saves session + personal best, shows ResultsScreen; synthesized hit/miss beep via WebAudio (no asset files).
+- ResultsScreen: mode, score, accuracy %, hits, misses, duration, inputMode, refreshHz, low-FPS warning, save status, Play Again / Back to Training / View Dashboard buttons.
+- DebugOverlay: F3 toggle (initial from settings.debugOverlay), shows inputMode, countsPerSec, eventRateHz, refreshHz, yawDeg, pitchDeg, lastFrameTimeMs, lowFps.
+- TrainingPage: Gridshot card real and launchable (description, difficulty, duration selector, personal best, last result, Start Gridshot); other 12 modes honestly "Coming in Phase 5" with disabled buttons.
+- DashboardPage: recent Gridshot sessions and personal bests displayed honestly when present; empty states otherwise.
+- Test-only injector guarded by import.meta.env.VITE_ENABLE_TEST_INJECTOR === 'true'; attached as window.__VALO_TEST_INJECTOR__ on ArenaSession mount; production bundle verified free of __VALO_TEST_INJECTOR__.
+- Unit tests added for DebugOverlay, ResultsScreen, saveTrainingSession/listRecentSessions/getPersonalBest; production-bundle exclusion test; E2E gridshot.spec.ts.
+- docs/HUMAN_TESTS.md Phase 3 retains "Pointer lock and Gridshot feel correct" unchecked (human-only).
+- Did NOT stage or commit SUPERVISOR_LOG.md (pre-existing modification left unstaged per AGENTS.md hard rules).
+
+Next: human verifies docs/HUMAN_TESTS.md Phase 3 checkboxes; then await START STAGE 2.
 
 ### 2026-12-20 — Phase 3 Task 3: pure session state machine and Gridshot mode in packages/engine
 

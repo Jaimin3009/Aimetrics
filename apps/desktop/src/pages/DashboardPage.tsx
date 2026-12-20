@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import {
@@ -14,6 +14,8 @@ import { ProfileEditorModal } from '../components/ProfileEditorModal';
 import { edpi, cmPer360, inPer360 } from '@valo-sens-lab/core';
 import type { Profile } from '../data/schemas';
 import { useNavigate } from 'react-router-dom';
+import { getDataService, gridshotConfigHash } from '../data/appData';
+import type { SessionRecord, PersonalBestRecord } from '../data/schemas';
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -36,6 +38,36 @@ export function DashboardPage() {
   const computedEdpi = profile ? edpi(profile.dpi, profile.sens) : 0;
   const computedCm360 = profile ? cmPer360(profile.dpi, profile.sens) : 0;
   const computedIn360 = profile ? inPer360(profile.dpi, profile.sens) : 0;
+
+  const [recentSessions, setRecentSessions] = useState<SessionRecord[]>([]);
+  const [personalBest, setPersonalBest] = useState<PersonalBestRecord | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const ds = getDataService();
+        const prof = await ds.getActiveProfile();
+        if (!prof || !mounted) return;
+        const configHash = gridshotConfigHash(30000, prof.sens);
+        const [sessions, pb] = await Promise.all([
+          ds.listRecentSessions(prof.id, 5),
+          ds.getPersonalBest(prof.id, 'gridshot', configHash),
+        ]);
+        if (!mounted) return;
+        setRecentSessions(sessions);
+        setPersonalBest(pb);
+      } catch {
+        // data service not ready or read failed; leave empty states
+      } finally {
+        if (mounted) setStatsLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleEditProfile = useCallback((p: Profile) => {
     setEditingProfile(p);
@@ -342,16 +374,39 @@ export function DashboardPage() {
             Start Session
           </Button>
         </div>
-        <EmptyState
-          icon={<DashboardEmptyIcon />}
-          title="No sessions yet"
-          description="Complete your first training session to see it appear here."
-          action={{
-            label: 'Start Training',
-            onClick: () => navigate('/training'),
-            variant: 'primary',
-          }}
-        />
+        {!statsLoading && recentSessions.length > 0 ? (
+          <div className="space-y-2">
+            {recentSessions.map(s => (
+              <div
+                key={s.id}
+                className="flex items-center justify-between rounded border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm"
+              >
+                <div>
+                  <p className="font-medium text-[var(--color-text)]">{s.mode}</p>
+                  <p className="text-xs text-[var(--color-muted)]">
+                    {s.duration_ms / 1000}s • {new Date(s.started_at).toLocaleDateString()}
+                  </p>
+                </div>
+                <span className="font-mono text-[var(--color-muted)]">{s.input_mode}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            icon={<DashboardEmptyIcon />}
+            title="No sessions yet"
+            description={
+              statsLoading
+                ? 'Loading sessions…'
+                : 'Complete your first training session to see it appear here.'
+            }
+            action={{
+              label: 'Start Training',
+              onClick: () => navigate('/training'),
+              variant: 'primary',
+            }}
+          />
+        )}
       </section>
 
       <section aria-labelledby="trends-heading" className="space-y-4">
@@ -417,11 +472,33 @@ export function DashboardPage() {
             Personal Bests
           </h2>
         </div>
-        <EmptyState
-          icon={<DashboardEmptyIcon />}
-          title="No personal bests yet"
-          description="Complete training sessions to set personal bests by mode and config."
-        />
+        {!statsLoading && personalBest ? (
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-[var(--color-muted)]">
+                    Gridshot ({personalBest.config_hash})
+                  </p>
+                  <p className="font-mono font-bold text-[var(--color-text)]">
+                    {personalBest.best_score}
+                  </p>
+                </div>
+                <Badge variant="ok">Personal best</Badge>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <EmptyState
+            icon={<DashboardEmptyIcon />}
+            title="No personal bests yet"
+            description={
+              statsLoading
+                ? 'Loading personal bests…'
+                : 'Complete training sessions to set personal bests by mode and config.'
+            }
+          />
+        )}
       </section>
 
       <section aria-labelledby="calibration-heading" className="space-y-4">

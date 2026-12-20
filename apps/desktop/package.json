@@ -21,6 +21,7 @@
     "react-router-dom": "7.18.8",
     "zustand": "5.1.0",
     "@valo-sens-lab/core": "workspace:*",
+    "@valo-sens-lab/engine": "workspace:*",
     "valibot": "1.6.0"
   },
   "devDependencies": {

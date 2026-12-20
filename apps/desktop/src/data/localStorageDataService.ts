@@ -4,13 +4,21 @@ import type {
   UpdateProfileInput,
   AppSettingsRow,
   ExportBundleV1,
+  SessionRecord,
+  TrialRecord,
+  SessionResult,
+  PersonalBestRecord,
 } from './schemas';
 import { parseExportBundle } from './schemas';
-import type { DataService } from './appData';
+import type { DataService, SaveTrainingSessionInput, SaveTrainingSessionResult } from './appData';
 
 const PROFILES_KEY = 'valo-sens-lab-profiles';
 const ACTIVE_PROFILE_ID_KEY = 'valo-sens-lab-active-profile-id';
 const SETTINGS_PREFIX = 'valo-sens-lab-setting:';
+const SESSIONS_KEY = 'valo-sens-lab-sessions';
+const SESSION_RESULTS_KEY = 'valo-sens-lab-session-results';
+const TRIALS_KEY = 'valo-sens-lab-trials';
+const PERSONAL_BESTS_KEY = 'valo-sens-lab-personal-bests';
 
 const OWNER_PROFILE: Omit<Profile, 'id' | 'created_at' | 'updated_at'> = {
   name: 'Owner',
@@ -82,6 +90,31 @@ function writeSetting(key: string, value: unknown): void {
 
 function deleteSettingKey(key: string): void {
   localStorage.removeItem(SETTINGS_PREFIX + key);
+}
+
+function readJsonArray<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed as T[];
+  } catch {
+    return [];
+  }
+}
+
+function writeJsonArray<T>(key: string, items: T[]): void {
+  localStorage.setItem(key, JSON.stringify(items));
+}
+
+function nextId<T extends { readonly id: number }>(items: T[]): number {
+  let max = 0;
+  for (const item of items) {
+    const id = item.id;
+    if (id > max) max = id;
+  }
+  return max + 1;
 }
 
 function readAllSettings(): { key: string; value_json: unknown }[] {
@@ -340,6 +373,106 @@ export function createLocalStorageDataService(): DataService {
     writeSetting('onboarding.completed', completed);
   }
 
+  async function saveTrainingSession(
+    input: SaveTrainingSessionInput
+  ): Promise<SaveTrainingSessionResult> {
+    const now = nowIso();
+    const sessions = readJsonArray<SessionRecord>(SESSIONS_KEY);
+    const sessionId = nextId(sessions);
+    const session: SessionRecord = {
+      id: sessionId,
+      profile_id: input.profileId,
+      kind: 'training',
+      mode: input.mode,
+      sens_used: input.sensUsed,
+      hfov_deg: input.hfovDeg,
+      input_mode: input.inputMode,
+      refresh_hz: input.refreshHz,
+      seed: input.seed,
+      started_at: now,
+      ended_at: now,
+      duration_ms: input.durationMs,
+      paused_ms: input.pausedMs ?? 0,
+      low_fps: input.lowFps ?? false,
+      engine_version: input.engineVersion,
+      app_version: input.appVersion,
+      params: input.paramsJson,
+    };
+    const result: SessionResult = {
+      session_id: sessionId,
+      score: input.score,
+      accuracy: input.accuracy,
+      summary: undefined,
+    };
+    const allTrials = readJsonArray<TrialRecord>(TRIALS_KEY);
+    const trialIdBase = nextId(allTrials);
+    const trials: TrialRecord[] = input.trials.map((trial, idx) => ({
+      id: trialIdBase + idx,
+      session_id: sessionId,
+      idx,
+      outcome: trial.outcome,
+      metrics: trial.metricsJson,
+      trajectory: trial.trajectory ? Array.from(trial.trajectory) : null,
+    }));
+
+    writeJsonArray(SESSIONS_KEY, [...sessions, session]);
+    writeJsonArray(SESSION_RESULTS_KEY, [
+      ...readJsonArray<SessionResult>(SESSION_RESULTS_KEY),
+      result,
+    ]);
+    writeJsonArray(TRIALS_KEY, [...allTrials, ...trials]);
+
+    const pbs = readJsonArray<PersonalBestRecord>(PERSONAL_BESTS_KEY);
+    const existing = pbs.find(
+      pb =>
+        pb.profile_id === input.profileId &&
+        pb.mode === input.mode &&
+        pb.config_hash === input.configHash
+    );
+    const personalBestUpdated = !existing || input.score > existing!.best_score;
+    let personalBest: PersonalBestRecord | null = existing ?? null;
+    if (personalBestUpdated) {
+      const pb: PersonalBestRecord = {
+        profile_id: input.profileId,
+        mode: input.mode,
+        config_hash: input.configHash,
+        best_score: input.score,
+        session_id: sessionId,
+      };
+      const idx = pbs.findIndex(
+        pb =>
+          pb.profile_id === input.profileId &&
+          pb.mode === input.mode &&
+          pb.config_hash === input.configHash
+      );
+      if (idx === -1) pbs.push(pb);
+      else pbs[idx] = pb;
+      writeJsonArray(PERSONAL_BESTS_KEY, pbs);
+      personalBest = pb;
+    }
+
+    return { sessionId, saved: true, personalBestUpdated, personalBest };
+  }
+
+  async function listRecentSessions(profileId: number, limit?: number): Promise<SessionRecord[]> {
+    const sessions = readJsonArray<SessionRecord>(SESSIONS_KEY)
+      .filter(s => s.profile_id === profileId)
+      .sort((a, b) => (b.started_at ?? '').localeCompare(a.started_at ?? ''));
+    return limit !== undefined ? sessions.slice(0, limit) : sessions;
+  }
+
+  async function getPersonalBest(
+    profileId: number,
+    mode: string,
+    configHash: string
+  ): Promise<PersonalBestRecord | null> {
+    const pbs = readJsonArray<PersonalBestRecord>(PERSONAL_BESTS_KEY);
+    const found = pbs.find(
+      pb => pb.profile_id === profileId && pb.mode === mode && pb.config_hash === configHash
+    );
+    return found ?? null;
+  }
+
   return {
     listProfiles,
     getActiveProfile,
@@ -360,5 +493,8 @@ export function createLocalStorageDataService(): DataService {
     deleteAll,
     isOnboardingCompleted,
     setOnboardingCompleted,
+    saveTrainingSession,
+    listRecentSessions,
+    getPersonalBest,
   };
 }

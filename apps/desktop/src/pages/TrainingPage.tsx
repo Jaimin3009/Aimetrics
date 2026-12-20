@@ -1,13 +1,30 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { EmptyState, TrainingEmptyIcon } from '../components/ui/EmptyState';
 import { Badge } from '../components/ui/Badge';
+import { ArenaSession } from '../components/arena/ArenaSession';
+import { getDataService, gridshotConfigHash } from '../data/appData';
+import type { PersonalBestRecord, SessionRecord } from '../data/schemas';
 
-const TRAINING_MODES = [
+const COMING_SOON = 'Coming in Phase 5';
+
+interface TrainingMode {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly difficulty: string;
+  readonly duration: string;
+  readonly score: string;
+  readonly comingSoon?: boolean;
+}
+
+const TRAINING_MODES: readonly TrainingMode[] = [
   {
     id: 'gridshot',
     name: 'Gridshot',
-    description: '3×3 grid, 3 targets active, radius L. Hit targets as they appear.',
+    description:
+      '3×3 grid, cell spacing 12°, 3 targets active, radius L. Hit targets as they appear.',
     difficulty: 'Beginner',
     duration: '30/60/90s',
     score: 'max(0, 100×hits − 50×misses)',
@@ -19,6 +36,7 @@ const TRAINING_MODES = [
     difficulty: 'Intermediate',
     duration: '60s',
     score: 'max(0, 100×hits − 50×misses)',
+    comingSoon: true,
   },
   {
     id: 'flick',
@@ -27,6 +45,7 @@ const TRAINING_MODES = [
     difficulty: 'Intermediate',
     duration: '40 trials',
     score: 'Hit rate, TTK, overshoot/undershoot',
+    comingSoon: true,
   },
   {
     id: 'precision',
@@ -35,6 +54,7 @@ const TRAINING_MODES = [
     difficulty: 'Advanced',
     duration: '40 trials',
     score: 'Hit rate, normalized final error',
+    comingSoon: true,
   },
   {
     id: 'tracking',
@@ -43,6 +63,7 @@ const TRAINING_MODES = [
     difficulty: 'Intermediate',
     duration: '30s',
     score: 'Time-on-target %, error stats',
+    comingSoon: true,
   },
   {
     id: 'sixshot',
@@ -51,6 +72,7 @@ const TRAINING_MODES = [
     difficulty: 'Advanced',
     duration: '60s',
     score: 'Rounds completed, mean clear time',
+    comingSoon: true,
   },
   {
     id: 'moving-target',
@@ -59,6 +81,7 @@ const TRAINING_MODES = [
     difficulty: 'Advanced',
     duration: '40 trials',
     score: 'Hit rate, TTK, lead error',
+    comingSoon: true,
   },
   {
     id: 'headshot',
@@ -67,6 +90,7 @@ const TRAINING_MODES = [
     difficulty: 'Advanced',
     duration: '40 exposures',
     score: 'First-shot hit rate, TTK',
+    comingSoon: true,
   },
   {
     id: 'reflex',
@@ -75,6 +99,7 @@ const TRAINING_MODES = [
     difficulty: 'Advanced',
     duration: '30 trials',
     score: 'Mean/best/worst RT, false clicks',
+    comingSoon: true,
   },
   {
     id: 'crosshair-stability',
@@ -83,6 +108,7 @@ const TRAINING_MODES = [
     difficulty: 'Advanced',
     duration: '6 holds',
     score: 'Stability metrics (RMS, jitter, drift)',
+    comingSoon: true,
   },
   {
     id: 'close-range-flick',
@@ -91,6 +117,7 @@ const TRAINING_MODES = [
     difficulty: 'Advanced',
     duration: '30 trials',
     score: 'Hit rate, TTK, overshoot/undershoot',
+    comingSoon: true,
   },
   {
     id: 'target-switching',
@@ -99,18 +126,72 @@ const TRAINING_MODES = [
     difficulty: 'Advanced',
     duration: '60s',
     score: 'Switches per second, accuracy',
+    comingSoon: true,
   },
   {
     id: 'valorant-practice',
     name: 'Valorant-style Practice',
-    description: 'Generic humanoid silhouettes appear from cover. Head circle and body shape.',
+    description:
+      'Generic humanoid silhouettes appear from cover. Head circle and body shape. Simulated practice, not an official Valorant mode.',
     difficulty: 'Expert',
     duration: '5 min',
     score: 'Headshot rate, TTK, accuracy',
+    comingSoon: true,
   },
 ];
 
+const DURATIONS: readonly number[] = [30000, 60000, 90000] as const;
+
 export function TrainingPage() {
+  const [showArena, setShowArena] = useState(false);
+  const [selectedDuration, setSelectedDuration] = useState<number>(DURATIONS[0]!);
+  const [pb, setPb] = useState<PersonalBestRecord | null>(null);
+  const [lastResult, setLastResult] = useState<SessionRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      let dataService;
+      try {
+        dataService = getDataService();
+      } catch {
+        setLoading(false);
+        return;
+      }
+      try {
+        const profile = await dataService.getActiveProfile();
+        if (!profile || !mounted) {
+          setLoading(false);
+          return;
+        }
+        const configHash = gridshotConfigHash(selectedDuration!, profile.sens);
+        const [personalBest, sessions] = await Promise.all([
+          dataService.getPersonalBest(profile.id, 'gridshot', configHash),
+          dataService.listRecentSessions(profile.id, 10),
+        ]);
+        if (!mounted) return;
+        setPb(personalBest);
+        setLastResult(sessions.find(s => s.mode === 'gridshot') ?? null);
+      } catch {
+        // leave personal best / last result empty
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [selectedDuration]);
+
+  const handleStartGridshot = useCallback(() => {
+    setShowArena(true);
+  }, []);
+
+  if (showArena) {
+    return <ArenaSession onExit={() => setShowArena(false)} />;
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6" data-testid="training-page">
       <header className="space-y-2">
@@ -125,38 +206,41 @@ export function TrainingPage() {
           Training Modes
         </h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {TRAINING_MODES.map(mode => (
-            <Card
-              key={mode.id}
-              className="transition-colors duration-150 hover:border-[var(--color-accent)]"
-            >
-              <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-base">{mode.name}</CardTitle>
-                    <CardDescription className="text-xs">{mode.description}</CardDescription>
+          {TRAINING_MODES.map(mode => {
+            const isGridshot = mode.id === 'gridshot';
+            return (
+              <Card
+                key={mode.id}
+                className="transition-colors duration-150 hover:border-[var(--color-accent)]"
+              >
+                <CardHeader>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-base">{mode.name}</CardTitle>
+                      <CardDescription className="text-xs">{mode.description}</CardDescription>
+                    </div>
+                    <Badge variant={isGridshot ? 'info' : 'warn'} className="mt-0.5 shrink-0">
+                      {isGridshot ? mode.difficulty : COMING_SOON}
+                    </Badge>
                   </div>
-                  <Badge variant="info" className="mt-0.5 shrink-0">
-                    {mode.difficulty}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center gap-4 text-sm text-[var(--color-muted)]">
-                  <span>⏱ {mode.duration}</span>
-                  <span>📊 {mode.score}</span>
-                </div>
-                <Button
-                  variant="primary"
-                  className="w-full"
-                  disabled
-                  data-testid={`start-${mode.id}`}
-                >
-                  Start {mode.name} (Not implemented)
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {isGridshot ? (
+                    <GridshotCardContent
+                      duration={selectedDuration}
+                      setDuration={setSelectedDuration}
+                      pb={pb}
+                      lastResult={lastResult}
+                      loading={loading}
+                      onStart={handleStartGridshot}
+                    />
+                  ) : (
+                    <ComingSoonCardContent duration={mode.duration} score={mode.score} />
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </section>
 
@@ -169,10 +253,93 @@ export function TrainingPage() {
         </h2>
         <EmptyState
           icon={<TrainingEmptyIcon />}
-          title="Training modes not yet implemented"
-          description="The training engine (Phase 3) will implement all modes with canvas rendering, pointer-lock input, and session lifecycle. This page shows the planned modes from the specification."
+          title="Additional modes coming in Phase 5"
+          description={
+            <>
+              Gridshot is fully implemented. The remaining 12 modes (Microshot, Flick, Precision,
+              Tracking, Sixshot, Moving Target, Headshot, Reflex, Crosshair Stability, Close-range
+              Flick, Target Switching, Valorant-style Practice) arrive in Phase 5.
+            </>
+          }
         />
       </section>
+    </div>
+  );
+}
+
+function GridshotCardContent({
+  duration,
+  setDuration,
+  pb,
+  lastResult,
+  loading,
+  onStart,
+}: {
+  readonly duration: number;
+  readonly setDuration: (d: number) => void;
+  readonly pb: PersonalBestRecord | null;
+  readonly lastResult: SessionRecord | null;
+  readonly loading: boolean;
+  readonly onStart: () => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-4 text-sm text-[var(--color-muted)]">
+        <span>⏱ {duration / 1000}s</span>
+        <span>📊 max(0, 100×hits − 50×misses)</span>
+      </div>
+      <div className="flex justify-center gap-3">
+        {DURATIONS.map(d => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => setDuration(d)}
+            className={`rounded-md border px-3 py-1.5 text-sm ${
+              d === duration
+                ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                : 'border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
+            }`}
+          >
+            {d / 1000}s
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-center">
+          <p className="text-xs text-[var(--color-muted)]">Personal best</p>
+          <p className="font-mono font-bold text-[var(--color-text)]">{pb ? pb.best_score : '—'}</p>
+        </div>
+        <div className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-center">
+          <p className="text-xs text-[var(--color-muted)]">Last result</p>
+          <p className="font-mono font-bold text-[var(--color-text)]">
+            {lastResult ? new Date(lastResult.started_at).toLocaleDateString() : '—'}
+          </p>
+        </div>
+      </div>
+      {loading && <p className="text-xs text-[var(--color-muted)]">Loading…</p>}
+      <Button variant="primary" className="w-full" data-testid="start-gridshot" onClick={onStart}>
+        Start Gridshot
+      </Button>
+    </div>
+  );
+}
+
+function ComingSoonCardContent({
+  duration,
+  score,
+}: {
+  readonly duration: string;
+  readonly score: string;
+}) {
+  return (
+    <div className="space-y-3 opacity-60">
+      <div className="flex items-center gap-4 text-sm text-[var(--color-muted)]">
+        <span>⏱ {duration}</span>
+        <span>📊 {score}</span>
+      </div>
+      <Button variant="secondary" className="w-full" disabled data-testid="start-coming-soon">
+        Coming in Phase 5
+      </Button>
     </div>
   );
 }
