@@ -1,9 +1,11 @@
 import { angularDistanceDeg, hitTest, wrapYawDeg, type Angles } from '@valo-sens-lab/core';
 import {
   type ActiveTarget,
+  type AimModeDefinition,
   type AimModeStats,
   type EngineMoveEvent,
   type ModeTargetDelta,
+  type SessionConfig,
   type TrialOutcomeMetrics,
   type TrialOutcomeRecord,
 } from './types.js';
@@ -212,4 +214,54 @@ export function recordTrial(
       trajectory,
     })
   );
+}
+
+export interface TimeoutProcessingResult {
+  readonly targets: Map<string, ActiveTarget>;
+  readonly additionalMisses: number;
+  readonly newTrials: TrialOutcomeRecord[];
+}
+
+export function processTimeouts(
+  targets: Map<string, ActiveTarget>,
+  mode: AimModeDefinition,
+  config: SessionConfig,
+  activeMs: number,
+  tMs: number,
+  yawDeg: number,
+  pitchDeg: number,
+  currentTrajectory: number[],
+  trials: TrialOutcomeRecord[]
+): TimeoutProcessingResult {
+  const timingOut: ActiveTarget[] = [];
+  for (const target of targets.values()) {
+    if (target.timeoutMs !== undefined && target.visibleAtActiveMs !== null) {
+      if (activeMs - target.visibleAtActiveMs >= target.timeoutMs) {
+        timingOut.push(target);
+      }
+    }
+  }
+  let additionalMisses = 0;
+  let next = new Map(targets);
+  const baseIdx = trials.length;
+  const added: TrialOutcomeRecord[] = [];
+  for (const target of timingOut) {
+    const isDecoy = target.variant === 'decoy';
+    if (!isDecoy) additionalMisses++;
+    const delta = mode.onTimeout(target.targetId, config, activeMs);
+    const idx = baseIdx + added.length;
+    added.push(
+      formatTrialRecord({
+        t: tMs,
+        outcome: isDecoy ? 'invalid' : 'timeout',
+        target,
+        shotAngles: { yawDeg, pitchDeg },
+        nowActive: activeMs,
+        idx,
+        trajectory: currentTrajectory,
+      })
+    );
+    next = applyTargetDelta(next, delta);
+  }
+  return { targets: next, additionalMisses, newTrials: added };
 }

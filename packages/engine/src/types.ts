@@ -133,6 +133,9 @@ export interface AimModeTickResult {
   readonly trackingTimeOnTargetMs?: number;
   readonly stabilityProgressMs?: number;
   readonly stabilitySamples?: number;
+  readonly addTargets?: readonly TargetSpawn[];
+  readonly removeTargetIds?: readonly string[];
+  readonly scoreOverride?: number;
   readonly extraMetrics?: Readonly<Record<string, unknown>>;
 }
 
@@ -156,6 +159,7 @@ export interface AimModeDefinition {
   ): ModeTargetDelta;
   onMiss(config: SessionConfig, nowActiveMs: number): ModeTargetDelta;
   onTimeout(targetId: string, config: SessionConfig, nowActiveMs: number): ModeTargetDelta;
+  onDecoyClick?(targetId: string, config: SessionConfig, nowActiveMs: number): ModeTargetDelta;
   isComplete(activeMs: number, durationMs: number, stats?: AimModeStats): boolean;
   computeScore(hits: number, misses: number): number;
   onTick?(ctx: AimModeTickContext): AimModeTickResult | void;

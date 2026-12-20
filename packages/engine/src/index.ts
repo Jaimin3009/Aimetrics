@@ -14,6 +14,15 @@ export {
   type PrecisionModeOptions,
 } from './modes/precision.js';
 export { HEADSHOT_MODE, createHeadshotMode, type HeadshotModeOptions } from './modes/headshot.js';
+export { REFLEX_MODE, createReflexMode, type ReflexModeOptions } from './modes/reflex.js';
+export { TRACKING_MODE, createTrackingMode, type TrackingModeOptions } from './modes/tracking.js';
+export {
+  CROSSHAIR_STABILITY_MODE,
+  createCrosshairStabilityMode,
+  type CrosshairStabilityModeOptions,
+  type HoldTrajectory,
+  type HoldTrajectoryPoint,
+} from './modes/crosshairStability.js';
 export { SessionEngine, createSessionEngine } from './sessionEngine.js';
 export {
   createAimMode,

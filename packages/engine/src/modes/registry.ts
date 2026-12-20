@@ -3,6 +3,9 @@ import { createMicroshotMode } from './microshot.js';
 import { createFlickMode } from './flick.js';
 import { createPrecisionMode } from './precision.js';
 import { createHeadshotMode } from './headshot.js';
+import { createReflexMode } from './reflex.js';
+import { createTrackingMode } from './tracking.js';
+import { createCrosshairStabilityMode } from './crosshairStability.js';
 import type { AimModeDefinition } from '../types.js';
 
 export type AimModeFactory = (options?: Record<string, unknown>) => AimModeDefinition;
@@ -43,6 +46,9 @@ export const TRAINING_MODE_IDS: readonly string[] = [
   'flick',
   'precision',
   'headshot',
+  'reflex',
+  'tracking',
+  'crosshair-stability',
 ];
 
 registerMode({
@@ -69,4 +75,19 @@ registerMode({
   modeId: 'headshot',
   defaultDurationMs: 60000,
   create: options => createHeadshotMode(options),
+});
+registerMode({
+  modeId: 'reflex',
+  defaultDurationMs: 60000,
+  create: options => createReflexMode(options),
+});
+registerMode({
+  modeId: 'tracking',
+  defaultDurationMs: 30000,
+  create: options => createTrackingMode(options),
+});
+registerMode({
+  modeId: 'crosshair-stability',
+  defaultDurationMs: 60000,
+  create: options => createCrosshairStabilityMode(options),
 });
