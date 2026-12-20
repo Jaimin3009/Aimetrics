@@ -15,7 +15,7 @@ import { edpi, cmPer360, inPer360 } from '@valo-sens-lab/core';
 import type { Profile } from '../data/schemas';
 import { useNavigate } from 'react-router-dom';
 import { getDataService, gridshotConfigHash } from '../data/appData';
-import type { SessionRecord, PersonalBestRecord } from '../data/schemas';
+import type { SessionRecord, PersonalBestRecord, CalibrationResult } from '../data/schemas';
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -41,6 +41,7 @@ export function DashboardPage() {
 
   const [recentSessions, setRecentSessions] = useState<SessionRecord[]>([]);
   const [personalBest, setPersonalBest] = useState<PersonalBestRecord | null>(null);
+  const [calibration, setCalibration] = useState<CalibrationResult | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
@@ -51,13 +52,15 @@ export function DashboardPage() {
         const prof = await ds.getActiveProfile();
         if (!prof || !mounted) return;
         const configHash = gridshotConfigHash(30000, prof.sens);
-        const [sessions, pb] = await Promise.all([
+        const [sessions, pb, cals] = await Promise.all([
           ds.listRecentSessions(prof.id, 5),
           ds.getPersonalBest(prof.id, 'gridshot', configHash),
+          ds.listCalibrations(prof.id),
         ]);
         if (!mounted) return;
         setRecentSessions(sessions);
         setPersonalBest(pb);
+        setCalibration(cals[0] ?? null);
       } catch {
         // data service not ready or read failed; leave empty states
       } finally {
@@ -510,16 +513,75 @@ export function DashboardPage() {
             Run Calibration
           </Button>
         </div>
-        <EmptyState
-          icon={<DiagnosticsEmptyIcon />}
-          title="Not calibrated"
-          description="Run the calibration wizard to verify your DPI and check for acceleration."
-          action={{
-            label: 'Run Calibration',
-            onClick: () => navigate('/diagnostics'),
-            variant: 'primary',
-          }}
-        />
+        {statsLoading ? (
+          <p className="text-sm text-[var(--color-muted)]">Loading calibration…</p>
+        ) : calibration ? (
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-xs text-[var(--color-muted)]">Latest calibration</p>
+                  <p className="text-sm text-[var(--color-muted)]">
+                    {new Date(calibration.created_at).toLocaleString()}
+                  </p>
+                </div>
+                <div className="space-y-1 text-right">
+                  <p className="text-xs text-[var(--color-muted)]">count_scale</p>
+                  <p className="font-mono font-bold text-[var(--color-text)]">
+                    {(
+                      calibration.result as { readonly count_scale?: number }
+                    )?.count_scale?.toFixed(2) ?? '—'}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 space-y-1 text-sm">
+                <p className="flex justify-between">
+                  <span className="text-[var(--color-muted)]">Measured eDPI</span>
+                  <span className="font-mono text-[var(--color-text)]">
+                    {(calibration.result as { readonly eDPI?: number })?.eDPI?.toFixed(0) ?? '—'}
+                  </span>
+                </p>
+                <p className="flex justify-between">
+                  <span className="text-[var(--color-muted)]">Acceleration check</span>
+                  <span
+                    className={`font-mono ${
+                      (
+                        calibration.result as {
+                          readonly acceleration?: { readonly flagged?: boolean };
+                        }
+                      )?.acceleration?.flagged
+                        ? 'text-[var(--color-warn)]'
+                        : 'text-[var(--color-ok)]'
+                    }`}
+                  >
+                    {(
+                      calibration.result as {
+                        readonly acceleration?: { readonly flagged?: boolean };
+                      }
+                    )?.acceleration?.flagged === true
+                      ? 'Possible acceleration'
+                      : 'No significant acceleration'}
+                  </span>
+                </p>
+              </div>
+              <p className="mt-2 text-xs text-[var(--color-muted)]">
+                Run the wizard again to redo calibration. count_scale is only applied when
+                explicitly confirmed in the wizard.
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <EmptyState
+            icon={<DiagnosticsEmptyIcon />}
+            title="Not calibrated"
+            description="Run the calibration wizard to verify your DPI and check for acceleration."
+            action={{
+              label: 'Run Calibration',
+              onClick: () => navigate('/diagnostics'),
+              variant: 'primary',
+            }}
+          />
+        )}
       </section>
 
       <section aria-labelledby="tracker-heading" className="space-y-4">

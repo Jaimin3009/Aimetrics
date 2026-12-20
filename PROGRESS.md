@@ -36,7 +36,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 ### Phase 4 — Calibration and diagnostics
 
-- [ ] Wizard (8.1) and Diagnostics page (8.2); countScale applied to input; history saved. Acceptance: unit tests for calibration math; HUMAN_TESTS entries added.
+- [x] Wizard (8.1) and Diagnostics page (8.2); countScale applied to input; history saved. Acceptance: unit tests for calibration math; HUMAN_TESTS entries added.
 
 ### Phase 5 — All training modes
 
@@ -727,5 +727,25 @@ Results: All automated checks pass.
 Decisions: No new dependencies; valibot schemas CalibrationResult/DiagnosticRecord already exist in schemas.ts and are reused. No ADR needed (implementation follows spec exactly). Phase 4 checklist item intentionally left [ ] unchecked — the Wizard (8.1) and Diagnostics page (8.2) UI plus countScale wiring belong to Task 4b.
 
 Next: Phase 4 Task 4b — Calibration Wizard and Diagnostics UI; countScale applied to input; history saved.
+
+Open issues: none.
+
+
+### 2026-12-20 — Phase 4 Task 4b: Calibration Wizard, Diagnostics page, and countScale persistence
+
+Changed: apps/desktop/src/components/diagnostics/CalibrationWizard.tsx, apps/desktop/src/components/diagnostics/CalibrationHistory.tsx, apps/desktop/src/components/diagnostics/ClickResponseTest.tsx, apps/desktop/src/components/diagnostics/MovementSmoothnessTest.tsx, apps/desktop/src/components/diagnostics/StabilityHoldTest.tsx, apps/desktop/src/components/diagnostics/calibrationTestInjector.ts, apps/desktop/src/components/diagnostics/usePointerLockCapture.ts, apps/desktop/src/components/diagnostics/steps/AccelerationStep.tsx, apps/desktop/src/components/diagnostics/steps/EventRateStep.tsx, apps/desktop/src/components/diagnostics/steps/IdleNoiseStep.tsx, apps/desktop/src/components/diagnostics/steps/SwipeDistanceStep.tsx, apps/desktop/src/pages/DashboardPage.tsx, apps/desktop/src/pages/DiagnosticsPage.tsx, apps/desktop/tests/calibrationWizard.test.tsx, apps/desktop/tests/diagnosticsPage.test.tsx, apps/desktop/tests/e2e/diagnostics.spec.ts, apps/desktop/tests/productionBundle.test.ts, PROGRESS.md
+
+Commands run: pnpm format; pnpm lint; pnpm typecheck; pnpm build; pnpm test; pnpm test:e2e
+
+Results:
+- pnpm lint: ESLint + Prettier check passes with 0 warnings
+- pnpm typecheck: core, engine, desktop all pass (strict TS)
+- pnpm build: Vite production build successful; dist/assets/*.js verified free of __VALO_TEST_INJECTOR__ and __VALO_CALIBRATION_TEST_INJECTOR__
+- pnpm test: 560 tests pass across 29 files (incl. Calibration Wizard count_scale opt-in tests and DiagnosticsPage tests)
+- pnpm test:e2e: 38/38 Playwright tests pass, including the Calibration Wizard step flow + opt-in countScale persistence across reload + dashboard status E2E
+
+Decisions: Fixed wrong relative import paths (`../../ui/` -> `../ui/` in diagnostics root; `../calibrationTestInjector`/`../usePointerLockCapture` -> `./...` in test components); moved CalibrationWizard useCallback hooks before the early return (rules-of-hooks) and imported `edpi` while dropping unused `useRef`/`Button`/`isLast`; rewrote CalibrationHistory data fetch inside `useEffect` with a `cancelled` flag (set-state-in-effect) and narrowed `latestCalibration`/`latestDiagnostic`; removed `readonly` from mutable `CalibrationTestHandlers` properties; guarded `noUncheckedIndexedAccess` array access in `SwipeDistanceStep`; typed `usePointerLockCapture` containerRef as `RefObject<HTMLDivElement | null>`; fixed `Angles` (`yawDeg`/`pitchDeg`), removed unused `profileId`/`anticipationCount` and invalid `kind` from `computeReactionMetrics` result state in the diagnostic tests; Dashboard passes `cals[0] ?? null`; DiagnosticsPage imports `CardDescription`. Production bundle test now also asserts `__VALO_CALIBRATION_TEST_INJECTOR__` is tree-shaken out. Test files were fixed to import `setProfileStoreService`/`resetProfileStoreServiceForTesting` from `useProfileStore`, flush async data loading, use the exact lowercase tremor disclaimer, and read the test injector from `window` inside `page.evaluate` (functions are dropped by structured clone). HUMAN_TESTS.md Phase 4 entries remain unchecked (human-only).
+
+Next: Phase 5 — All training modes (not started; wait for user direction).
 
 Open issues: none.

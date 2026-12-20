@@ -15,9 +15,11 @@ describe('production bundle test-only injector exclusion', () => {
     expect(files.length).toBeGreaterThan(0);
 
     const injectorSymbol = '__VALO_TEST_INJECTOR__';
+    const calibrationSymbol = '__VALO_CALIBRATION_TEST_INJECTOR__';
     for (const file of files) {
       const content = readFileSync(join(distAssetsDir, file), 'utf8');
       expect(content).not.toContain(injectorSymbol);
+      expect(content).not.toContain(calibrationSymbol);
     }
   });
 });
