@@ -8,6 +8,11 @@ export const DEFAULT_COUNTDOWN_MS = 3000;
 export type SessionPhase =
   'idle' | 'countdown' | 'running' | 'paused' | 'finished' | 'results' | 'aborted';
 
+export type TrialOutcome = 'hit' | 'miss' | 'timeout' | 'invalid';
+export type TargetVariant = 'standard' | 'decoy' | 'head' | 'body';
+export type TargetColorHint = 'primary' | 'decoy' | 'head' | 'body';
+export type TargetShape = 'circle' | 'diamond' | 'humanoid';
+
 export interface EngineMoveEvent {
   readonly type: 'move';
   readonly t: number;
@@ -47,6 +52,20 @@ export const TARGET_RADIUS_PRESETS: TargetRadiusPresets = {
   head30m: 0.23,
 };
 
+export interface TargetMotion {
+  readonly vxDegPerSec?: number;
+  readonly vyDegPerSec?: number;
+}
+
+export interface TargetMetadata extends TargetMotion {
+  readonly timeoutMs?: number;
+  readonly variant?: TargetVariant;
+  readonly colorHint?: TargetColorHint;
+  readonly shape?: TargetShape;
+  readonly groupId?: string;
+  readonly singleClickPerExposure?: boolean;
+}
+
 export interface SessionConfig {
   readonly modeId: string;
   readonly seed: number;
@@ -59,6 +78,7 @@ export interface SessionConfig {
   readonly durationMs: number;
   readonly refreshHz: number;
   readonly inputMode: 'unadjusted' | 'adjusted';
+  readonly modeOptions?: Record<string, unknown>;
 }
 
 export interface ActiveTarget {
@@ -67,6 +87,15 @@ export interface ActiveTarget {
   readonly pitchDeg: number;
   readonly rDeg: number;
   readonly visibleAtMs: number | null;
+  readonly visibleAtActiveMs: number | null;
+  readonly timeoutMs?: number;
+  readonly vxDegPerSec?: number;
+  readonly vyDegPerSec?: number;
+  readonly variant?: TargetVariant;
+  readonly colorHint?: TargetColorHint;
+  readonly shape?: TargetShape;
+  readonly groupId?: string;
+  readonly singleClickPerExposure?: boolean;
 }
 
 export interface TargetSpawn {
@@ -74,6 +103,14 @@ export interface TargetSpawn {
   readonly yawDeg: number;
   readonly pitchDeg: number;
   readonly rDeg: number;
+  readonly timeoutMs?: number;
+  readonly vxDegPerSec?: number;
+  readonly vyDegPerSec?: number;
+  readonly variant?: TargetVariant;
+  readonly colorHint?: TargetColorHint;
+  readonly shape?: TargetShape;
+  readonly groupId?: string;
+  readonly singleClickPerExposure?: boolean;
 }
 
 export interface ModeTargetDelta {
@@ -81,9 +118,32 @@ export interface ModeTargetDelta {
   readonly add: readonly TargetSpawn[];
 }
 
+export interface AimModeTickContext {
+  readonly activeMs: number;
+  readonly tMs: number;
+  readonly targets: readonly ActiveTarget[];
+  readonly rng: SeededRng;
+  readonly config: SessionConfig;
+}
+
+export interface AimModeTickResult {
+  readonly trackingTimeOnTargetMs?: number;
+  readonly stabilityProgressMs?: number;
+  readonly stabilitySamples?: number;
+  readonly extraMetrics?: Readonly<Record<string, unknown>>;
+}
+
+export interface AimModeStats {
+  readonly hits: number;
+  readonly misses: number;
+  readonly shots: number;
+  readonly trialCount: number;
+}
+
 export interface AimModeDefinition {
   readonly modeId: string;
   readonly defaultDurationMs: number;
+  readonly modeOptions?: Record<string, unknown>;
   spawnInitial(rng: SeededRng, config: SessionConfig, nowActiveMs: number): readonly TargetSpawn[];
   onHit(
     targetId: string,
@@ -93,18 +153,20 @@ export interface AimModeDefinition {
   ): ModeTargetDelta;
   onMiss(config: SessionConfig, nowActiveMs: number): ModeTargetDelta;
   onTimeout(targetId: string, config: SessionConfig, nowActiveMs: number): ModeTargetDelta;
-  isComplete(activeMs: number, durationMs: number): boolean;
+  isComplete(activeMs: number, durationMs: number, stats?: AimModeStats): boolean;
   computeScore(hits: number, misses: number): number;
+  onTick?(ctx: AimModeTickContext): AimModeTickResult | void;
 }
 
 export interface TrialOutcomeMetrics {
   readonly ttkMs: number | null;
   readonly angularDistanceDeg: number | null;
+  readonly isAnticipation?: boolean;
 }
 
 export interface TrialOutcomeRecord {
   readonly idx: number;
-  readonly outcome: 'hit' | 'miss' | 'timeout' | 'invalid';
+  readonly outcome: TrialOutcome;
   readonly targetYawDeg: number;
   readonly targetPitchDeg: number;
   readonly targetRDeg: number;
@@ -114,6 +176,13 @@ export interface TrialOutcomeRecord {
   readonly shotAtMs: number;
   readonly metrics: TrialOutcomeMetrics;
   readonly trajectory: Float32Array;
+}
+
+export interface AimModeTrackingState {
+  readonly trackingTimeOnTargetMs: number;
+  readonly stabilityProgressMs: number;
+  readonly stabilitySamples: number;
+  readonly extraMetrics: Readonly<Record<string, unknown>>;
 }
 
 export interface SessionSummary {
@@ -130,6 +199,10 @@ export interface SessionSummary {
   readonly engineVersion: string;
   readonly seed: number;
   readonly sensUsed: number;
+  readonly trackingTimeOnTargetMs: number;
+  readonly stabilityProgressMs: number;
+  readonly stabilitySamples: number;
+  readonly extraMetrics: Readonly<Record<string, unknown>>;
 }
 
 export interface SessionEngineState {
@@ -148,4 +221,8 @@ export interface SessionEngineState {
   readonly lowFps: boolean;
   readonly activeTargets: readonly ActiveTarget[];
   readonly trialCount: number;
+  readonly trackingTimeOnTargetMs: number;
+  readonly stabilityProgressMs: number;
+  readonly stabilitySamples: number;
+  readonly extraMetrics: Readonly<Record<string, unknown>>;
 }

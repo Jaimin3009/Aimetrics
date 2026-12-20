@@ -24,10 +24,14 @@ import {
   type SessionSummary,
   type TrialOutcomeMetrics,
   type TrialOutcomeRecord,
+  type AimModeStats,
 } from './types.js';
+import type { AimModeFactory } from './modes/registry.js';
 
 const MAX_FRAME_TIMES = 600;
 const LOW_FPS_P95_THRESHOLD_MS = 12;
+const TARGET_PITCH_CLAMP_DEG = 85;
+const ANTICIPATION_RT_MS = 100;
 
 export class SessionEngine {
   private readonly config: SessionConfig;
@@ -55,8 +59,12 @@ export class SessionEngine {
   private frameTimes: number[] = [];
   private lowFps = false;
   private countdownNumber = 0;
+  private trackingTimeOnTargetMs = 0;
+  private stabilityProgressMs = 0;
+  private stabilitySamples = 0;
+  private extraMetrics: Readonly<Record<string, unknown>> = {};
 
-  constructor(config: SessionConfig, mode: AimModeDefinition) {
+  constructor(config: SessionConfig, mode: AimModeDefinition | AimModeFactory) {
     this.config = {
       modeId: config.modeId,
       seed: config.seed,
@@ -67,8 +75,9 @@ export class SessionEngine {
       durationMs: config.durationMs,
       refreshHz: config.refreshHz,
       inputMode: config.inputMode,
+      ...(config.modeOptions !== undefined ? { modeOptions: config.modeOptions } : {}),
     };
-    this.mode = mode;
+    this.mode = typeof mode === 'function' ? mode(config.modeOptions) : mode;
     this.rng = createRng(config.seed);
     this.yawDegPerCount = config.yawDegPerCount ?? DEFAULT_YAW_DEG_PER_COUNT;
     this.countdownMs = config.countdownMs ?? DEFAULT_COUNTDOWN_MS;
@@ -111,6 +120,10 @@ export class SessionEngine {
     this.frameTimes = [];
     this.lowFps = false;
     this.countdownNumber = 0;
+    this.trackingTimeOnTargetMs = 0;
+    this.stabilityProgressMs = 0;
+    this.stabilitySamples = 0;
+    this.extraMetrics = {};
   }
 
   pause(tMs: number): void {
@@ -145,6 +158,7 @@ export class SessionEngine {
   }
 
   tick(tMs: number, frameTimeMs?: number): void {
+    const previousTickMs = this.lastTickMs;
     this.lastTickMs = tMs;
 
     if (frameTimeMs !== undefined) {
@@ -172,7 +186,13 @@ export class SessionEngine {
       }
       case 'running': {
         const activeMs = this.computeActiveMs(tMs);
-        if (this.mode.isComplete(activeMs, this.config.durationMs)) {
+        const dtSec = previousTickMs > 0 ? Math.max(0, tMs - previousTickMs) / 1000 : 0;
+
+        this.updateKinematics(dtSec);
+        this.processTimeouts(tMs, activeMs);
+        this.applyOnTick(tMs, activeMs);
+
+        if (this.mode.isComplete(activeMs, this.config.durationMs, this.currentStats())) {
           this.phase = 'finished';
           this.runningStartMs = null;
           this.accumulatedRunningMs = activeMs;
@@ -194,14 +214,77 @@ export class SessionEngine {
     this.currentTrialStartMs = tMs;
     const spawns = this.mode.spawnInitial(this.rng, this.config, 0);
     for (const spawn of spawns) {
-      this.targets.set(spawn.targetId, { ...spawn, visibleAtMs: null });
+      this.targets.set(spawn.targetId, { ...spawn, visibleAtMs: null, visibleAtActiveMs: null });
     }
   }
 
+  private updateKinematics(dtSec: number): void {
+    if (dtSec <= 0) return;
+    for (const target of this.targets.values()) {
+      const vx = target.vxDegPerSec ?? 0;
+      const vy = target.vyDegPerSec ?? 0;
+      if (vx === 0 && vy === 0) continue;
+      const nextYaw = wrapYawDeg(target.yawDeg + vx * dtSec);
+      const nextPitch = Math.min(
+        Math.max(target.pitchDeg + vy * dtSec, -TARGET_PITCH_CLAMP_DEG),
+        TARGET_PITCH_CLAMP_DEG
+      );
+      if (nextYaw !== target.yawDeg || nextPitch !== target.pitchDeg) {
+        this.targets.set(target.targetId, {
+          ...target,
+          yawDeg: nextYaw,
+          pitchDeg: nextPitch,
+        });
+      }
+    }
+  }
+
+  private processTimeouts(tMs: number, activeMs: number): void {
+    const timingOut: ActiveTarget[] = [];
+    for (const target of this.targets.values()) {
+      if (target.timeoutMs !== undefined && target.visibleAtActiveMs !== null) {
+        if (activeMs - target.visibleAtActiveMs >= target.timeoutMs) {
+          timingOut.push(target);
+        }
+      }
+    }
+    for (const target of timingOut) {
+      const delta = this.mode.onTimeout(target.targetId, this.config, activeMs);
+      this.recordTrial(tMs, 'timeout', target, { yawDeg: this.yawDeg, pitchDeg: this.pitchDeg });
+      this.applyDelta(delta);
+    }
+  }
+
+  private applyOnTick(tMs: number, activeMs: number): void {
+    const result = this.mode.onTick?.({
+      activeMs,
+      tMs,
+      targets: [...this.targets.values()],
+      rng: this.rng,
+      config: this.config,
+    });
+    if (!result) return;
+    this.trackingTimeOnTargetMs = result.trackingTimeOnTargetMs ?? 0;
+    this.stabilityProgressMs = result.stabilityProgressMs ?? 0;
+    this.stabilitySamples = result.stabilitySamples ?? 0;
+    this.extraMetrics = result.extraMetrics ?? {};
+  }
+
+  private currentStats(): AimModeStats {
+    const shots = this.hits + this.misses;
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      shots,
+      trialCount: this.trials.length,
+    };
+  }
+
   markRendered(tMs: number): void {
+    const activeMs = this.computeActiveMs(tMs);
     for (const [targetId, target] of this.targets) {
       if (target.visibleAtMs === null) {
-        this.targets.set(targetId, { ...target, visibleAtMs: tMs });
+        this.targets.set(targetId, { ...target, visibleAtMs: tMs, visibleAtActiveMs: activeMs });
       }
     }
   }
@@ -237,9 +320,13 @@ export class SessionEngine {
       this.recordTrial(t, 'hit', hitTarget, shotAngles);
     } else {
       this.misses++;
-      const delta = this.mode.onMiss(this.config, nowActive);
+      const closest = this.closestTarget(shotAngles);
+      let delta = this.mode.onMiss(this.config, nowActive);
+      if (closest?.singleClickPerExposure) {
+        delta = { remove: [...delta.remove, closest.targetId], add: delta.add };
+      }
       this.applyDelta(delta);
-      this.recordTrial(t, 'miss', this.closestTarget(shotAngles), shotAngles);
+      this.recordTrial(t, 'miss', closest, shotAngles);
     }
 
     this.currentTrajectory = [];
@@ -285,7 +372,7 @@ export class SessionEngine {
       this.targets.delete(targetId);
     }
     for (const spawn of delta.add) {
-      this.targets.set(spawn.targetId, { ...spawn, visibleAtMs: null });
+      this.targets.set(spawn.targetId, { ...spawn, visibleAtMs: null, visibleAtActiveMs: null });
     }
   }
 
@@ -296,14 +383,18 @@ export class SessionEngine {
     shotAngles: Angles
   ): void {
     const visibleAtMs = target?.visibleAtMs ?? 0;
+    const visibleAtActiveMs = target?.visibleAtActiveMs ?? null;
+    const nowActive = this.computeActiveMs(t);
+    const ttkMs = visibleAtActiveMs !== null ? nowActive - visibleAtActiveMs : null;
     const metrics: TrialOutcomeMetrics = {
-      ttkMs: visibleAtMs ? t - visibleAtMs : null,
+      ttkMs,
       angularDistanceDeg: target
         ? angularDistanceDeg(shotAngles, {
             yawDeg: target.yawDeg,
             pitchDeg: target.pitchDeg,
           })
         : null,
+      isAnticipation: ttkMs !== null && ttkMs < ANTICIPATION_RT_MS,
     };
     const record: TrialOutcomeRecord = {
       idx: this.trials.length,
@@ -348,6 +439,10 @@ export class SessionEngine {
       lowFps: this.lowFps,
       activeTargets: [...this.targets.values()],
       trialCount: this.trials.length,
+      trackingTimeOnTargetMs: this.trackingTimeOnTargetMs,
+      stabilityProgressMs: this.stabilityProgressMs,
+      stabilitySamples: this.stabilitySamples,
+      extraMetrics: this.extraMetrics,
     };
   }
 
@@ -368,10 +463,17 @@ export class SessionEngine {
       engineVersion: ENGINE_VERSION,
       seed: this.config.seed,
       sensUsed: this.config.sens,
+      trackingTimeOnTargetMs: this.trackingTimeOnTargetMs,
+      stabilityProgressMs: this.stabilityProgressMs,
+      stabilitySamples: this.stabilitySamples,
+      extraMetrics: this.extraMetrics,
     };
   }
 }
 
-export function createSessionEngine(config: SessionConfig, mode: AimModeDefinition): SessionEngine {
+export function createSessionEngine(
+  config: SessionConfig,
+  mode: AimModeDefinition | AimModeFactory
+): SessionEngine {
   return new SessionEngine(config, mode);
 }

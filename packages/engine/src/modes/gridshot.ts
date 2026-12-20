@@ -9,6 +9,13 @@ import {
 
 const RADIUS_DEG = TARGET_RADIUS_PRESETS.L;
 
+export interface GridshotModeOptions {
+  readonly timeoutMs?: number;
+  readonly vxDegPerSec?: number;
+  readonly vyDegPerSec?: number;
+  readonly singleClickPerExposure?: boolean;
+}
+
 interface GridCell {
   readonly index: number;
   readonly yaw: number;
@@ -36,68 +43,73 @@ function cellIndex(yaw: number, pitch: number): number {
   return cellIndexByKey.get(`${yaw},${pitch}`)!;
 }
 
-interface GridshotModeState {
-  rng: SeededRng | null;
-  occupied: Set<number>;
-  targetCell: Map<string, number>;
-  nextId: number;
-}
+export function createGridshotMode(options?: GridshotModeOptions): AimModeDefinition {
+  let modeRng: SeededRng | null = null;
+  const occupied = new Set<number>();
+  const targetCell = new Map<string, number>();
+  let nextId = 0;
 
-const state: GridshotModeState = {
-  rng: null,
-  occupied: new Set(),
-  targetCell: new Map(),
-  nextId: 0,
-};
-
-function spawnTarget(yaw: number, pitch: number): TargetSpawn {
-  const targetId = `g${state.nextId++}`;
-  state.targetCell.set(targetId, cellIndex(yaw, pitch));
-  return { targetId, yawDeg: yaw, pitchDeg: pitch, rDeg: RADIUS_DEG };
-}
-
-export const GRIDSHOT_MODE: AimModeDefinition = {
-  modeId: 'gridshot',
-  defaultDurationMs: 60000,
-  spawnInitial(rng, _config, _nowActiveMs) {
-    state.rng = rng;
-    state.occupied = new Set();
-    state.targetCell = new Map();
-    state.nextId = 0;
-
-    const picked = state.rng!.shuffle([...CELLS]).slice(0, 3);
-    return picked.map(cell => {
-      state.occupied.add(cell.index);
-      return spawnTarget(cell.yaw, cell.pitch);
-    });
-  },
-  onHit(targetId, rng, _config, _nowActiveMs) {
-    state.rng = rng;
-    const cell = state.targetCell.get(targetId);
-    if (cell !== undefined) {
-      state.occupied.delete(cell);
-      state.targetCell.delete(targetId);
-    }
-
-    const free = CELLS.filter(cell => !state.occupied.has(cell.index));
-    const chosen = free[state.rng!.int(0, free.length - 1)]!;
-    state.occupied.add(chosen.index);
-
+  function spawnTarget(yaw: number, pitch: number): TargetSpawn {
+    const targetId = `g${nextId++}`;
+    targetCell.set(targetId, cellIndex(yaw, pitch));
     return {
-      remove: cell !== undefined ? [targetId] : [],
-      add: [spawnTarget(chosen.yaw, chosen.pitch)],
+      targetId,
+      yawDeg: yaw,
+      pitchDeg: pitch,
+      rDeg: RADIUS_DEG,
+      ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+      ...(options?.vxDegPerSec !== undefined ? { vxDegPerSec: options.vxDegPerSec } : {}),
+      ...(options?.vyDegPerSec !== undefined ? { vyDegPerSec: options.vyDegPerSec } : {}),
+      ...(options?.singleClickPerExposure ? { singleClickPerExposure: true } : {}),
     };
-  },
-  onMiss() {
-    return { remove: [], add: [] };
-  },
-  onTimeout() {
-    return { remove: [], add: [] };
-  },
-  isComplete(activeMs, durationMs) {
-    return activeMs >= durationMs;
-  },
-  computeScore(hits, misses) {
-    return Math.max(0, 100 * hits - 50 * misses);
-  },
-};
+  }
+
+  return {
+    modeId: 'gridshot',
+    defaultDurationMs: 60000,
+    ...(options !== undefined ? { modeOptions: options as Record<string, unknown> } : {}),
+    spawnInitial(rng, _config, _nowActiveMs) {
+      modeRng = rng;
+      occupied.clear();
+      targetCell.clear();
+      nextId = 0;
+
+      const picked = rng.shuffle([...CELLS]).slice(0, 3);
+      return picked.map(cell => {
+        occupied.add(cell.index);
+        return spawnTarget(cell.yaw, cell.pitch);
+      });
+    },
+    onHit(targetId, rng, _config, _nowActiveMs) {
+      modeRng = rng;
+      const cell = targetCell.get(targetId);
+      if (cell !== undefined) {
+        occupied.delete(cell);
+        targetCell.delete(targetId);
+      }
+
+      const free = CELLS.filter(cell => !occupied.has(cell.index));
+      const chosen = free[modeRng!.int(0, free.length - 1)]!;
+      occupied.add(chosen.index);
+
+      return {
+        remove: cell !== undefined ? [targetId] : [],
+        add: [spawnTarget(chosen.yaw, chosen.pitch)],
+      };
+    },
+    onMiss() {
+      return { remove: [], add: [] };
+    },
+    onTimeout() {
+      return { remove: [], add: [] };
+    },
+    isComplete(activeMs, durationMs) {
+      return activeMs >= durationMs;
+    },
+    computeScore(hits, misses) {
+      return Math.max(0, 100 * hits - 50 * misses);
+    },
+  };
+}
+
+export const GRIDSHOT_MODE = createGridshotMode();

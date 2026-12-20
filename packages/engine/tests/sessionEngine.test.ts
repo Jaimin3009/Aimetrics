@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { createSessionEngine, GRIDSHOT_MODE, type SessionConfig } from '../src/index.js';
+import {
+  createSessionEngine,
+  GRIDSHOT_MODE,
+  createGridshotMode,
+  type SessionConfig,
+} from '../src/index.js';
+import { createAimMode, TRAINING_MODE_IDS } from '../src/modes/registry.js';
+import { wrapYawDeg } from '@valo-sens-lab/core';
 
 const DELTA = 0.07; // yawDegPerCount(0.07) * sens(1) * countScale(1)
 
@@ -408,5 +415,142 @@ describe('SessionEngine determinism', () => {
     const a = spawnSequence(42, 5);
     const c = spawnSequence(999, 5);
     expect(JSON.stringify(a)).not.toBe(JSON.stringify(c));
+  });
+});
+
+describe('SessionEngine per-session mode isolation', () => {
+  it('two concurrent gridshot sessions never collide', () => {
+    const a = createSessionEngine(baseConfig(), createGridshotMode());
+    const b = createSessionEngine(baseConfig(), createGridshotMode());
+    toRunning(a, 0);
+    toRunning(b, 0);
+
+    expect(a.getState(4000).activeTargets.length).toBe(3);
+    expect(b.getState(4000).activeTargets.length).toBe(3);
+
+    // hitting in session a must not affect session b
+    const ta = a.getState(4000).activeTargets[0];
+    aimAt(a, 4000, ta.yawDeg, ta.pitchDeg);
+    shoot(a, 4000);
+    expect(a.getState(4000).hits).toBe(1);
+    expect(a.getState(4000).misses).toBe(0);
+    expect(b.getState(4000).hits).toBe(0);
+    expect(b.getState(4000).misses).toBe(0);
+    expect(b.getState(4000).activeTargets.length).toBe(3);
+
+    // session b can still hit its own targets independently
+    const tb = b.getState(4000).activeTargets[0];
+    aimAt(b, 4000, tb.yawDeg, tb.pitchDeg);
+    shoot(b, 4000);
+    expect(b.getState(4000).hits).toBe(1);
+    expect(a.getState(4000).hits).toBe(1); // unchanged by session b
+  });
+});
+
+describe('SessionEngine pause-safe ttkMs', () => {
+  it('pause does not inflate ttkMs', () => {
+    const engine = createSessionEngine(baseConfig(), createGridshotMode());
+    toRunning(engine, 0);
+    engine.markRendered(4000);
+    const target = engine.getState(4000).activeTargets[0];
+    aimAt(engine, 4000, target.yawDeg, target.pitchDeg);
+
+    // 3000 ms wall-clock pause that must not count toward ttkMs
+    engine.pause(5000);
+    engine.resume(8000);
+
+    aimAt(engine, 9000, target.yawDeg, target.pitchDeg);
+    shoot(engine, 9000);
+
+    const record = engine.getSummary().trials[0];
+    // activeMs at shot = (5000-4000) + (9000-8000) = 2000; pause excluded
+    expect(record.metrics.ttkMs).toBe(2000);
+    expect(record.metrics.ttkMs).not.toBe(5000);
+  });
+});
+
+describe('SessionEngine timeouts', () => {
+  it('timeoutMs fires deterministically on tick', () => {
+    const engine = createSessionEngine(baseConfig(), createGridshotMode({ timeoutMs: 1000 }));
+    toRunning(engine, 0);
+    engine.markRendered(4000);
+
+    engine.tick(4500); // activeMs 500 < 1000
+    expect(engine.getSummary().trials.length).toBe(0);
+    expect(engine.getState(4500).activeTargets.length).toBe(3);
+
+    engine.tick(5000); // activeMs 1000 >= 1000
+    const trials = engine.getSummary().trials;
+    expect(trials.length).toBe(3);
+    expect(trials.every(t => t.outcome === 'timeout')).toBe(true);
+    // gridshot onTimeout leaves targets in place (backward-compatible behavior)
+    expect(engine.getState(5000).activeTargets.length).toBe(3);
+  });
+});
+
+describe('SessionEngine moving target kinematics', () => {
+  it('moves targets deterministically, wraps yaw, and clamps pitch', () => {
+    const engine = createSessionEngine(
+      baseConfig(),
+      createGridshotMode({ vxDegPerSec: 90, vyDegPerSec: 200 })
+    );
+    toRunning(engine, 0);
+    engine.markRendered(4000);
+
+    const start = engine.getState(4000).activeTargets[0];
+    engine.tick(5000); // dt = 1 s
+
+    const after = engine.getState(5000).activeTargets.find(t => t.targetId === start.targetId)!;
+    expect(after.yawDeg).toBeCloseTo(wrapYawDeg(start.yawDeg + 90), 6);
+    expect(after.pitchDeg).toBeCloseTo(Math.min(Math.max(start.pitchDeg + 200, -85), 85), 6);
+
+    // a full 360 deg/s for 1 s wraps back to the same yaw
+    const wrapEngine = createSessionEngine(baseConfig(), createGridshotMode({ vxDegPerSec: 360 }));
+    toRunning(wrapEngine, 0);
+    wrapEngine.markRendered(4000);
+    const wstart = wrapEngine.getState(4000).activeTargets[0];
+    wrapEngine.tick(5000);
+    const wafter = wrapEngine
+      .getState(5000)
+      .activeTargets.find(t => t.targetId === wstart.targetId)!;
+    expect(wafter.yawDeg).toBeCloseTo(wstart.yawDeg, 6);
+  });
+});
+
+describe('SessionEngine false starts and anticipation', () => {
+  it('flags sub-100 ms reactions as anticipation and logs misses', () => {
+    const engine = createSessionEngine(baseConfig(), createGridshotMode());
+    toRunning(engine, 0);
+    engine.markRendered(4000);
+    const target = engine.getState(4000).activeTargets[0];
+
+    // fast hit (< 100 ms active) -> anticipation
+    aimAt(engine, 4000, target.yawDeg, target.pitchDeg);
+    shoot(engine, 4005); // activeMs = 5
+    let record = engine.getSummary().trials[0];
+    expect(record.outcome).toBe('hit');
+    expect(record.metrics.ttkMs).toBe(5);
+    expect(record.metrics.isAnticipation).toBe(true);
+
+    // slow miss -> not anticipation
+    aimAt(engine, 4200, 999, 0); // no target near 999 deg
+    shoot(engine, 4200); // activeMs = 200
+    record = engine.getSummary().trials[1];
+    expect(record.outcome).toBe('miss');
+    expect(record.metrics.ttkMs).toBe(200);
+    expect(record.metrics.isAnticipation).toBe(false);
+    expect(engine.getState(4200).misses).toBe(1);
+    expect(engine.getState(4200).shots).toBe(2);
+  });
+});
+
+describe('SessionEngine modeOptions and registry', () => {
+  it('createAimMode resolves gridshot and createGridshotMode gives fresh state', () => {
+    const fromFactory = createAimMode('gridshot');
+    const fromCreator = createGridshotMode();
+    expect(fromFactory.modeId).toBe('gridshot');
+    expect(fromCreator.modeId).toBe('gridshot');
+    expect(fromFactory).not.toBe(fromCreator);
+    expect(TRAINING_MODE_IDS).toContain('gridshot');
   });
 });
