@@ -378,3 +378,121 @@ describe('saveTrainingSession (localStorage)', () => {
     expect(gridshotConfigHash(30000, 1.0)).toBe('gridshot:L:30000:1');
   });
 });
+
+describe('calibrations and diagnostics (localStorage)', () => {
+  let service: DataService;
+
+  beforeEach(() => {
+    resetDataServiceForTesting();
+    localStorage.clear();
+    service = createLocalStorageDataService();
+  });
+
+  it('saves and lists calibrations for a profile', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    expect(profile).not.toBeNull();
+
+    const saved = await service.saveCalibration(profile!.id, 'swipe_distance', {
+      measuredDpi: 810,
+      deviationPct: 1.25,
+      needsScaleAdjustment: false,
+    });
+    expect(saved.id).toBeGreaterThan(0);
+
+    const list = await service.listCalibrations(profile!.id);
+    expect(list.length).toBe(1);
+    expect(list[0].id).toBe(saved.id);
+    expect(list[0].profile_id).toBe(profile!.id);
+    expect(list[0].kind).toBe('swipe_distance');
+    expect(list[0].result).toEqual({
+      measuredDpi: 810,
+      deviationPct: 1.25,
+      needsScaleAdjustment: false,
+    });
+    expect(typeof list[0].created_at).toBe('string');
+  });
+
+  it('listCalibrations is scoped to profile and ordered newest first', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    await service.createProfile({
+      name: 'Alice',
+      game: 'VALORANT',
+      dpi: 800,
+      sens: 0.17,
+      is_active: false,
+    });
+    const alice = (await service.listProfiles()).find(p => p.name === 'Alice')!;
+
+    await service.saveCalibration(profile!.id, 'kind-a', { n: 1 });
+    await new Promise(r => setTimeout(r, 10));
+    await service.saveCalibration(profile!.id, 'kind-b', { n: 2 });
+    await service.saveCalibration(alice.id, 'kind-a', { n: 9 });
+
+    const ownerList = await service.listCalibrations(profile!.id);
+    expect(ownerList.length).toBe(2);
+    expect(ownerList.map(c => c.kind)).toEqual(['kind-b', 'kind-a']);
+
+    const aliceList = await service.listCalibrations(alice.id);
+    expect(aliceList.length).toBe(1);
+    expect(aliceList[0].result).toEqual({ n: 9 });
+  });
+
+  it('saves and lists diagnostics for a profile', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+
+    const saved = await service.saveDiagnostic(profile!.id, 'smoothness', {
+      jerkRmsDegPerSec3: 0.5,
+      meanSpeedDegPerSec: 120,
+    });
+    expect(saved.id).toBeGreaterThan(0);
+
+    const list = await service.listDiagnostics(profile!.id);
+    expect(list.length).toBe(1);
+    expect(list[0].kind).toBe('smoothness');
+    expect(list[0].result).toEqual({ jerkRmsDegPerSec3: 0.5, meanSpeedDegPerSec: 120 });
+  });
+
+  it('listDiagnostics is scoped to profile', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    await service.createProfile({
+      name: 'Alice',
+      game: 'VALORANT',
+      dpi: 800,
+      sens: 0.17,
+      is_active: false,
+    });
+    const alice = (await service.listProfiles()).find(p => p.name === 'Alice')!;
+
+    await service.saveDiagnostic(profile!.id, 'acceleration', { flagged: true });
+    await service.saveDiagnostic(alice.id, 'acceleration', { flagged: false });
+
+    expect((await service.listDiagnostics(profile!.id)).length).toBe(1);
+    expect((await service.listDiagnostics(alice.id)).length).toBe(1);
+  });
+
+  it('persists across service instances', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    await service.saveCalibration(profile!.id, 'idle_noise', { countsPerSec: 0 });
+    await service.saveDiagnostic(profile!.id, 'smoothness', { jerkRmsDegPerSec3: 0 });
+
+    const service2 = createLocalStorageDataService();
+    expect((await service2.listCalibrations(profile!.id)).length).toBe(1);
+    expect((await service2.listDiagnostics(profile!.id)).length).toBe(1);
+  });
+
+  it('storage stats counts calibrations and diagnostics', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    await service.saveCalibration(profile!.id, 'idle_noise', { countsPerSec: 0 });
+    await service.saveDiagnostic(profile!.id, 'smoothness', { jerkRmsDegPerSec3: 0 });
+
+    const stats = await service.getStorageStats();
+    expect(stats.tables.calibrations).toBe(1);
+    expect(stats.tables.diagnostics).toBe(1);
+  });
+});

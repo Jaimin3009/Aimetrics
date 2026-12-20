@@ -703,3 +703,29 @@ Decisions: SqlExecutor interface (execute/select/transaction with BEGIN IMMEDIAT
 Next: Onboarding with skip; dashboard with honest empty states (Phase 2 Item 3).
 
 Open issues: gen/schemas/desktop-schema.json, windows-schema.json, acl-manifests.json show unrelated build regen noise left unstaged; BLOCKERS.md/SUPERVISOR_LOG.md pre-existing unstaged per AGENTS.md hard rules.
+
+
+### 2026-12-20 — Phase 4 Task 4a: pure calibration math in core + calibration/diagnostics data service
+
+Changed: packages/core/src/calibration.ts (new), packages/core/src/index.ts, packages/core/tests/calibration.test.ts (new), apps/desktop/src/data/appData.ts, apps/desktop/src/data/localStorageDataService.ts, apps/desktop/tests/appData.test.ts, PROGRESS.md
+
+Commands run:
+- pnpm format (formatted localStorageDataService.ts, calibration.test.ts)
+- pnpm lint (ESLint + Prettier: 0 warnings)
+- pnpm typecheck (core, engine, desktop all pass)
+- pnpm test: 550 tests pass across 27 files
+- pnpm exec vitest run --coverage --project core: 402 tests pass; Statements 97.07% (994/1024), Branches 88.43% (390/441), Functions 100% (136/136), Lines 98.33% (884/899) — all >= 85%
+- pnpm --filter @valo-sens-lab/core exec tsc: core dist emits cleanly
+- pnpm build: desktop Vite production build successful
+
+Results: All automated checks pass.
+- packages/core/src/calibration.ts: pure (no DOM, Tauri, Date.now, Math.random, or 41563.2). Implements analyzeIdleNoise (totalCountsX/Y = sum of |dx|/|dy| step counts, totalCounts = sum of Math.hypot(dx, dy), countsPerSec, hasNoise; countsPerSec guarded against durationMs <= 0), measuredDpiFromSwipe (exact counts / (cm / 2.54)), analyzeSwipeDistance (per-rep measured DPI, meanMeasuredDpi, deviationPct; >5% -> needsScaleAdjustment, suggestedCountScale = enteredDpi / meanMeasuredDpi, warning; else scale 1), analyzeAccelerationCheck (slowMean, fastMean, diffPct; >3% flagged with exact Windows Enhance-pointer-precision warning; slowMean == 0 handled safely), analyzeEventRate (median of positive deltas, Math.round(1000 / medianIntervalMs), fixed browser-estimate note), analyzeMovementSmoothness (speed -> acceleration -> jerk da/dt; jerkRmsDegPerSec3, normalizedJerk, meanSpeedDegPerSec, pitchDriftDeg, durationMs). Validation throws RangeError for enteredDpi <= 0, distanceCm <= 0, counts < 0, non-finite inputs.
+- apps/desktop/src/data/appData.ts: DataService gains saveCalibration/listCalibrations/saveDiagnostic/listDiagnostics; wired in createTauriDataService via calibrationsRepo/diagnosticsRepo (existing migration tables).
+- apps/desktop/src/data/localStorageDataService.ts: same four methods for browser/E2E persistence under valo-sens-lab-calibrations / valo-sens-lab-diagnostics keys, sorted created_at DESC, id DESC (matching SQL repo ordering, handling nowIso second-precision ties); getStorageStats and exportAll include calibrations/diagnostics.
+- apps/desktop/tests/appData.test.ts: 6 new tests covering save/list scoping, newest-first ordering, cross-profile isolation, persistence across instances, and storage-stats counts.
+
+Decisions: No new dependencies; valibot schemas CalibrationResult/DiagnosticRecord already exist in schemas.ts and are reused. No ADR needed (implementation follows spec exactly). Phase 4 checklist item intentionally left [ ] unchecked — the Wizard (8.1) and Diagnostics page (8.2) UI plus countScale wiring belong to Task 4b.
+
+Next: Phase 4 Task 4b — Calibration Wizard and Diagnostics UI; countScale applied to input; history saved.
+
+Open issues: none.

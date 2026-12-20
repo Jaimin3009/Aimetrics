@@ -8,6 +8,8 @@ import type {
   TrialRecord,
   SessionResult,
   PersonalBestRecord,
+  CalibrationResult,
+  DiagnosticRecord,
 } from './schemas';
 import { parseExportBundle } from './schemas';
 import type { DataService, SaveTrainingSessionInput, SaveTrainingSessionResult } from './appData';
@@ -19,6 +21,8 @@ const SESSIONS_KEY = 'valo-sens-lab-sessions';
 const SESSION_RESULTS_KEY = 'valo-sens-lab-session-results';
 const TRIALS_KEY = 'valo-sens-lab-trials';
 const PERSONAL_BESTS_KEY = 'valo-sens-lab-personal-bests';
+const CALIBRATIONS_KEY = 'valo-sens-lab-calibrations';
+const DIAGNOSTICS_KEY = 'valo-sens-lab-diagnostics';
 
 const OWNER_PROFILE: Omit<Profile, 'id' | 'created_at' | 'updated_at'> = {
   name: 'Owner',
@@ -34,6 +38,22 @@ const OWNER_PROFILE: Omit<Profile, 'id' | 'created_at' | 'updated_at'> = {
   hfov_deg: 103.0,
   is_active: true,
 };
+
+interface StoredCalibration {
+  readonly id: number;
+  readonly profile_id: number;
+  readonly kind: string;
+  readonly result: unknown;
+  readonly created_at: string;
+}
+
+interface StoredDiagnostic {
+  readonly id: number;
+  readonly profile_id: number;
+  readonly kind: string;
+  readonly result: unknown;
+  readonly created_at: string;
+}
 
 function nowIso(): string {
   return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -303,7 +323,7 @@ export function createLocalStorageDataService(): DataService {
     const tables: Record<string, number> = {
       profiles: profiles.length,
       app_settings: settings.length,
-      calibrations: 0,
+      calibrations: readJsonArray<StoredCalibration>(CALIBRATIONS_KEY).length,
       sessions: 0,
       trials: 0,
       session_results: 0,
@@ -312,7 +332,7 @@ export function createLocalStorageDataService(): DataService {
       sens_analysis: 0,
       personal_bests: 0,
       training_plans: 0,
-      diagnostics: 0,
+      diagnostics: readJsonArray<StoredDiagnostic>(DIAGNOSTICS_KEY).length,
     };
     return {
       tables,
@@ -329,7 +349,7 @@ export function createLocalStorageDataService(): DataService {
       exported_at: nowIso(),
       app_settings: app_settings as AppSettingsRow[],
       profiles,
-      calibrations: [],
+      calibrations: readJsonArray<StoredCalibration>(CALIBRATIONS_KEY) as CalibrationResult[],
       sessions: [],
       trials: [],
       session_results: [],
@@ -338,7 +358,7 @@ export function createLocalStorageDataService(): DataService {
       sens_analysis: [],
       personal_bests: [],
       training_plans: [],
-      diagnostics: [],
+      diagnostics: readJsonArray<StoredDiagnostic>(DIAGNOSTICS_KEY) as DiagnosticRecord[],
     };
     return parseExportBundle(bundle);
   }
@@ -473,6 +493,68 @@ export function createLocalStorageDataService(): DataService {
     return found ?? null;
   }
 
+  async function saveCalibration(
+    profileId: number,
+    kind: string,
+    result: unknown
+  ): Promise<{ id: number }> {
+    const items = readJsonArray<StoredCalibration>(CALIBRATIONS_KEY);
+    const id = nextId(items);
+    const entry: StoredCalibration = {
+      id,
+      profile_id: profileId,
+      kind,
+      result,
+      created_at: nowIso(),
+    };
+    writeJsonArray(CALIBRATIONS_KEY, [...items, entry]);
+    return { id };
+  }
+
+  async function listCalibrations(profileId: number): Promise<CalibrationResult[]> {
+    const items = readJsonArray<StoredCalibration>(CALIBRATIONS_KEY)
+      .filter(c => c.profile_id === profileId)
+      .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id - a.id);
+    return items.map(c => ({
+      id: c.id,
+      profile_id: c.profile_id,
+      kind: c.kind,
+      result: c.result,
+      created_at: c.created_at,
+    }));
+  }
+
+  async function saveDiagnostic(
+    profileId: number,
+    kind: string,
+    result: unknown
+  ): Promise<{ id: number }> {
+    const items = readJsonArray<StoredDiagnostic>(DIAGNOSTICS_KEY);
+    const id = nextId(items);
+    const entry: StoredDiagnostic = {
+      id,
+      profile_id: profileId,
+      kind,
+      result,
+      created_at: nowIso(),
+    };
+    writeJsonArray(DIAGNOSTICS_KEY, [...items, entry]);
+    return { id };
+  }
+
+  async function listDiagnostics(profileId: number): Promise<DiagnosticRecord[]> {
+    const items = readJsonArray<StoredDiagnostic>(DIAGNOSTICS_KEY)
+      .filter(d => d.profile_id === profileId)
+      .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id - a.id);
+    return items.map(d => ({
+      id: d.id,
+      profile_id: d.profile_id,
+      kind: d.kind,
+      result: d.result,
+      created_at: d.created_at,
+    }));
+  }
+
   return {
     listProfiles,
     getActiveProfile,
@@ -496,5 +578,9 @@ export function createLocalStorageDataService(): DataService {
     saveTrainingSession,
     listRecentSessions,
     getPersonalBest,
+    saveCalibration,
+    listCalibrations,
+    saveDiagnostic,
+    listDiagnostics,
   };
 }

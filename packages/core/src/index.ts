@@ -5,6 +5,7 @@ export * from './math.js';
 export * from './prng.js';
 export * from './stats.js';
 export * from './signal.js';
+export * from './calibration.js';
 export * from './metrics/index.js';
 export * from './protocol.js';
 export * from './scoring.js';

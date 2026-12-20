@@ -8,9 +8,13 @@ import type {
   ExportBundleV1,
   SessionRecord,
   PersonalBestRecord,
+  CalibrationResult,
+  DiagnosticRecord,
 } from './schemas';
 import { createSessionsRepo } from './repositories/sessionsRepo';
 import { createPersonalBestsRepo } from './repositories/personalBestsRepo';
+import { createCalibrationsRepo } from './repositories/calibrationsRepo';
+import { createDiagnosticsRepo } from './repositories/diagnosticsRepo';
 import * as v from 'valibot';
 import { createLocalStorageDataService } from './localStorageDataService';
 import { createProfilesRepo } from './repositories/profilesRepo';
@@ -91,6 +95,11 @@ export interface DataService {
     mode: string,
     configHash: string
   ): Promise<PersonalBestRecord | null>;
+
+  saveCalibration(profileId: number, kind: string, result: unknown): Promise<{ id: number }>;
+  listCalibrations(profileId: number): Promise<CalibrationResult[]>;
+  saveDiagnostic(profileId: number, kind: string, result: unknown): Promise<{ id: number }>;
+  listDiagnostics(profileId: number): Promise<DiagnosticRecord[]>;
 }
 
 export { createLocalStorageDataService };
@@ -113,6 +122,8 @@ export function createTauriDataService(db: SqlExecutor): DataService {
   const sessions = createSessionsRepo(db);
   const personalBests = createPersonalBestsRepo(db);
   const maintenance = createMaintenanceRepo(db);
+  const calibrations = createCalibrationsRepo(db);
+  const diagnostics = createDiagnosticsRepo(db);
 
   async function listProfiles(): Promise<Profile[]> {
     return profiles.list();
@@ -268,6 +279,32 @@ export function createTauriDataService(db: SqlExecutor): DataService {
     return personalBests.get({ profileId, mode, configHash });
   }
 
+  async function saveCalibration(
+    profileId: number,
+    kind: string,
+    result: unknown
+  ): Promise<{ id: number }> {
+    const created = await calibrations.create({ profileId, kind, resultJson: result });
+    return { id: created.id };
+  }
+
+  async function listCalibrations(profileId: number): Promise<CalibrationResult[]> {
+    return calibrations.listByProfile(profileId);
+  }
+
+  async function saveDiagnostic(
+    profileId: number,
+    kind: string,
+    result: unknown
+  ): Promise<{ id: number }> {
+    const created = await diagnostics.create({ profileId, kind, resultJson: result });
+    return { id: created.id };
+  }
+
+  async function listDiagnostics(profileId: number): Promise<DiagnosticRecord[]> {
+    return diagnostics.listByProfile(profileId);
+  }
+
   return {
     listProfiles,
     getActiveProfile,
@@ -291,6 +328,10 @@ export function createTauriDataService(db: SqlExecutor): DataService {
     saveTrainingSession,
     listRecentSessions,
     getPersonalBest,
+    saveCalibration,
+    listCalibrations,
+    saveDiagnostic,
+    listDiagnostics,
   };
 }
 
