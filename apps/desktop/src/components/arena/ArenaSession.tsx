@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   createSessionEngine,
@@ -8,82 +8,23 @@ import {
   type SessionEngineState,
   type SessionPhase,
 } from '@valo-sens-lab/engine';
-import {
-  createPointerLockShell,
-  measureRefreshRate,
-  type PointerLockShell,
-} from '../../input/pointerLockShell';
-import {
-  syncCanvasDpr,
-  renderArena,
-  createArenaScratch,
-  type ArenaViewport,
-} from '../../render/arenaRenderer';
-import { ArenaHud, shouldUpdateHud } from './ArenaHud';
-import { InputStatusBanner, PauseOverlay } from './InputStatusOverlays';
-import { DebugOverlay } from './DebugOverlay';
-import { ResultsScreen } from './ResultsScreen';
-import { maybeAttachTestInjector } from './arenaTestInjector';
+import type { PointerLockShell } from '../../input/pointerLockShell';
+import { createArenaScratch, type ArenaScratch } from '../../render/arenaRenderer';
 import { useSettingsStore } from '../../state/useSettingsStore';
 import { useProfileStore } from '../../state/useProfileStore';
 import { getDataService, gridshotConfigHash } from '../../data/appData';
 import type { PersonalBestRecord } from '../../data/schemas';
+import { ArenaHud } from './ArenaHud';
+import { InputStatusBanner, PauseOverlay } from './InputStatusOverlays';
+import { DebugOverlay } from './DebugOverlay';
+import { ResultsScreen } from './ResultsScreen';
+import { ArenaIdleOverlay, IDLE_DURATIONS } from './ArenaIdleOverlay';
+import { useArenaKeyboard } from './useArenaKeyboard';
+import { useArenaLoop, type DebugStats, type HudSnapshot } from './useArenaLoop';
 
 const APP_VERSION = '0.1.0';
 const DEFAULT_HFOV_DEG = 103;
 const HUD_THROTTLE_MS = 100;
-const DURATIONS: readonly number[] = [30000, 60000, 90000] as const;
-
-let audioContext: AudioContext | null = null;
-
-function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  if (!audioContext) {
-    const Ctor =
-      (
-        window as unknown as {
-          AudioContext?: typeof AudioContext;
-          webkitAudioContext?: typeof AudioContext;
-        }
-      ).AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return null;
-    try {
-      audioContext = new Ctor();
-    } catch {
-      return null;
-    }
-  }
-  return audioContext;
-}
-
-function playTone(frequency: number, durationMs: number, volume: number): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  if (ctx.state === 'suspended') {
-    void ctx.resume().catch(() => {
-      // ignore resume errors in headless/test environments
-    });
-  }
-  const oscillator = ctx.createOscillator();
-  const gainNode = ctx.createGain();
-  oscillator.type = 'sine';
-  oscillator.frequency.value = frequency;
-  gainNode.gain.value = volume;
-  oscillator.connect(gainNode);
-  gainNode.connect(ctx.destination);
-  const now = ctx.currentTime;
-  oscillator.start(now);
-  oscillator.stop(now + durationMs / 1000);
-}
-
-function playHitBeep(): void {
-  playTone(880, 80, 0.12);
-}
-
-function playMissBeep(): void {
-  playTone(220, 160, 0.12);
-}
 
 export interface ArenaSessionProps {
   readonly onExit?: () => void;
@@ -100,8 +41,8 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
   const { activeProfile } = useProfileStore();
   const navigate = useNavigate();
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const scratchRef = useRef(createArenaScratch());
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scratchRef = useRef<ArenaScratch>(createArenaScratch());
   const engineRef = useRef<ReturnType<typeof createSessionEngine> | null>(null);
   const shellRef = useRef<PointerLockShell | null>(null);
   const configRef = useRef<SessionConfig | null>(null);
@@ -110,7 +51,7 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
   const finishedRef = useRef(false);
   const finalizingRef = useRef(false);
   const lastShotsRef = useRef({ hits: 0, misses: 0 });
-  const hudRef = useRef({
+  const hudRef = useRef<HudSnapshot>({
     remainingMs: 0,
     score: 0,
     accuracy: 0,
@@ -119,11 +60,11 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
   });
 
   const [phase, setPhase] = useState<SessionPhase>('idle');
-  const [durationMs, setDurationMs] = useState<number>(DURATIONS[0]!);
+  const [durationMs, setDurationMs] = useState<number>(IDLE_DURATIONS[0]!);
   const [refreshHz, setRefreshHz] = useState(0);
   const [debugVisible, setDebugVisible] = useState(debugOverlayEnabled);
   const [inputMode, setInputMode] = useState<'unadjusted' | 'adjusted'>('unadjusted');
-  const [hud, setHud] = useState({
+  const [hud, setHud] = useState<HudSnapshot>({
     remainingMs: 0,
     score: 0,
     accuracy: 0,
@@ -131,7 +72,7 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
     misses: 0,
   });
   const [countdownNumber, setCountdownNumber] = useState(0);
-  const [debugStats, setDebugStats] = useState({
+  const [debugStats, setDebugStats] = useState<DebugStats>({
     countsPerSec: 0,
     eventRateHz: 0,
     yawDeg: 0,
@@ -159,6 +100,7 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
     const eng = engineRef.current;
     if (eng && phaseRef.current === 'running') {
       eng.pause(performance.now());
+      phaseRef.current = 'paused';
       setPhase('paused');
     }
   }, []);
@@ -321,211 +263,40 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
     navigate('/');
   }, [navigate]);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (phaseRef.current === 'running') {
-          handlePause();
-        } else if (phaseRef.current === 'paused') {
-          handleExit();
-        }
-        return;
-      }
-      if (e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault();
-        if (phaseRef.current === 'idle') {
-          void handleStart();
-        } else if (phaseRef.current === 'paused') {
-          handleResume();
-        }
-        return;
-      }
-      if (e.key === 'r' || e.key === 'R') {
-        if (
-          phaseRef.current === 'running' ||
-          phaseRef.current === 'paused' ||
-          phaseRef.current === 'finished' ||
-          phaseRef.current === 'results'
-        ) {
-          handleRestart();
-        }
-        return;
-      }
-      if (e.key === 'F3') {
-        setDebugVisible(v => !v);
-        return;
-      }
-      if (e.key === 'F11') {
-        e.preventDefault();
-        try {
-          if (!document.fullscreenElement) {
-            void document.documentElement.requestFullscreen();
-          } else {
-            void document.exitFullscreen();
-          }
-        } catch {
-          // fullscreen not supported/allowed; continue windowed
-        }
-        return;
-      }
-    },
-    [handlePause, handleExit, handleResume, handleStart, handleRestart]
-  );
+  const handleKeyDown = useArenaKeyboard({
+    phaseRef,
+    onPause: handlePause,
+    onExit: handleExit,
+    onResume: handleResume,
+    onStart: handleStart,
+    onRestart: handleRestart,
+    setDebugVisible,
+  });
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const dpr = window.devicePixelRatio;
-    syncCanvasDpr(canvas, canvas.clientWidth, canvas.clientHeight, dpr);
-
-    let shell: PointerLockShell | null = null;
-    try {
-      shell = createPointerLockShell({
-        element: canvas,
-        onInput: event => {
-          engineRef.current?.handleInput(event);
-        },
-        onPause: () => {
-          const eng = engineRef.current;
-          if (eng && phaseRef.current === 'running') {
-            eng.pause(performance.now());
-            setPhase('paused');
-          }
-        },
-      });
-      shellRef.current = shell;
-      setInputMode(shell.inputMode);
-    } catch {
-      shellRef.current = null;
-    }
-
-    const shellNonNull = shell!;
-    measureRefreshRate({ raf: requestAnimationFrame }).then(hz => {
-      setRefreshHz(hz);
-      setDebugStats(prev => ({ ...prev, refreshHz: hz }));
-    });
-
-    let rafId: number | null = null;
-    let stopped = false;
-    let lastMs = performance.now();
-
-    const step = (nowMs: number) => {
-      if (stopped) return;
-      const eng = engineRef.current;
-      const ctx = canvas.getContext('2d');
-      if (eng && ctx && shellNonNull) {
-        eng.tick(nowMs, nowMs - lastMs);
-        const state = eng.getState(nowMs);
-        lastMs = nowMs;
-
-        const viewport: ArenaViewport = {
-          cssWidth: canvas.clientWidth,
-          cssHeight: canvas.clientHeight,
-          devicePixelRatio: dpr,
-        };
-        renderArena(
-          ctx,
-          {
-            camera: {
-              yawDeg: state.yawDeg,
-              pitchDeg: state.pitchDeg,
-              hfovDeg: configRef.current?.hfovDeg ?? DEFAULT_HFOV_DEG,
-            },
-            targets: state.activeTargets.map(t => ({
-              id: t.targetId,
-              yawDeg: t.yawDeg,
-              pitchDeg: t.pitchDeg,
-              rDeg: t.rDeg,
-            })),
-            crosshair: { style: crosshair.style, size: crosshair.size, color: crosshair.color },
-            targetColor: target.color,
-            colorblindSafe: target.colorblindSafe,
-            viewport,
-          },
-          scratchRef.current
-        );
-        eng.markRendered(nowMs);
-
-        if (soundEnabled) {
-          if (state.hits > lastShotsRef.current.hits) playHitBeep();
-          else if (state.misses > lastShotsRef.current.misses) playMissBeep();
-          lastShotsRef.current = { hits: state.hits, misses: state.misses };
-        }
-
-        if (shouldUpdateHud(lastHudMsRef.current, nowMs, HUD_THROTTLE_MS)) {
-          lastHudMsRef.current = nowMs;
-          const remaining = Math.max(0, state.durationMs - state.activeMs);
-          const next = {
-            remainingMs: remaining,
-            score: state.score,
-            accuracy: state.accuracy,
-            hits: state.hits,
-            misses: state.misses,
-          };
-          hudRef.current = next;
-          setHud(next);
-          setCountdownNumber(state.countdownNumber);
-          setDebugStats(prev => ({
-            ...prev,
-            countsPerSec: shellNonNull.diagnostics.countsPerSec,
-            eventRateHz: shellNonNull.diagnostics.eventRateHz,
-            yawDeg: state.yawDeg,
-            pitchDeg: state.pitchDeg,
-            lastFrameTimeMs: nowMs - lastMs,
-            lowFps: state.lowFps,
-          }));
-        }
-
-        if (state.phase === 'finished' && !finishedRef.current) {
-          finishedRef.current = true;
-          stopped = true;
-          shellNonNull.exitLock();
-          if (rafId !== null) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-          }
-          void finalizeSession(state);
-          return;
-        }
-
-        if (state.phase !== phaseRef.current) {
-          phaseRef.current = state.phase;
-          setPhase(state.phase);
-        }
-      }
-      rafId = requestAnimationFrame(step);
-    };
-
-    rafId = requestAnimationFrame(step);
-
-    const onResize = () => {
-      syncCanvasDpr(canvas, canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
-    };
-    window.addEventListener('resize', onResize);
-    window.addEventListener('keydown', handleKeyDown);
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    void canvas.focus?.();
-
-    maybeAttachTestInjector({
-      engineRef,
-      shellRef,
-      configRef,
-      phaseRef,
-    });
-
-    return () => {
-      stopped = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      shell?.dispose();
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useArenaLoop({
+    canvasRef,
+    scratchRef,
+    engineRef,
+    shellRef,
+    configRef,
+    lastHudMsRef,
+    phaseRef,
+    finishedRef,
+    lastShotsRef,
+    hudRef,
+    setPhase,
+    setHud,
+    setCountdownNumber,
+    setDebugStats,
+    setRefreshHz,
+    soundEnabled,
+    crosshair,
+    target,
+    onKeyDown: handleKeyDown,
+    finalizeSession,
+    defaultHfovDeg: DEFAULT_HFOV_DEG,
+    hudThrottleMs: HUD_THROTTLE_MS,
+  });
 
   return (
     <div
@@ -538,43 +309,11 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
 
       {phase === 'idle' && (
-        <div className="absolute inset-0 flex items-center justify-center p-6">
-          <div
-            className="w-full max-w-md rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center shadow-2xl"
-            data-testid="arena-idle"
-          >
-            <h2 className="mb-2 text-2xl font-bold text-[var(--color-text)]">Gridshot</h2>
-            <p className="mb-6 text-sm leading-relaxed text-[var(--color-muted)]">
-              3×3 grid, cell spacing 12°, 3 targets active, radius L. New target appears in a random
-              free cell after each hit. Score: max(0, 100×hits − 50×misses). Click Start to lock the
-              pointer and begin.
-            </p>
-            <div className="mb-6 flex justify-center gap-3">
-              {DURATIONS.map(d => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setDurationMs(d)}
-                  className={`rounded-md border px-3 py-1.5 text-sm ${
-                    d === durationMs
-                      ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-                      : 'border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
-                  }`}
-                >
-                  {d / 1000}s
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={handleStart}
-              data-testid="btn-start-gridshot"
-              className="btn btn-primary w-full"
-            >
-              Start Gridshot
-            </button>
-          </div>
-        </div>
+        <ArenaIdleOverlay
+          durationMs={durationMs}
+          setDurationMs={setDurationMs}
+          onStart={handleStart}
+        />
       )}
 
       {phase === 'countdown' && (

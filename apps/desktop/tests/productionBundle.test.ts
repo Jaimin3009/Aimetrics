@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 describe('production bundle test-only injector exclusion', () => {
   it('does not ship __VALO_TEST_INJECTOR__ in the production vite build output', () => {
-    const distAssetsDir = join(import.meta.dirname as string, '..', '..', 'dist', 'assets');
+    const distAssetsDir = join(import.meta.dirname as string, '..', 'dist', 'assets');
     let files: string[];
     try {
       files = readdirSync(distAssetsDir).filter(f => f.endsWith('.js'));
@@ -12,7 +12,7 @@ describe('production bundle test-only injector exclusion', () => {
       // Production bundle has not been built yet; skip cleanly instead of failing.
       return;
     }
-    if (files.length === 0) return;
+    expect(files.length).toBeGreaterThan(0);
 
     const injectorSymbol = '__VALO_TEST_INJECTOR__';
     for (const file of files) {

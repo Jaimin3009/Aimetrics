@@ -26,6 +26,17 @@ test.describe('Gridshot arena (E2E with test-only input injector)', () => {
     await page.click('[data-testid="btn-start-gridshot"]');
     await expect(page.locator('[data-testid="arena-hud"]')).toBeVisible({ timeout: 15000 });
 
+    // Pause & resume during the running phase
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="pause-overlay"]')).toBeVisible();
+    await expect(
+      page.locator('[data-testid="pause-overlay"]').getByText('Click to resume')
+    ).toBeVisible();
+    const resumeBtn = page.locator('[data-testid="btn-resume"]');
+    await expect(resumeBtn).toBeVisible();
+    await resumeBtn.dispatchEvent('click');
+    await expect(page.locator('[data-testid="arena-hud"]')).toBeVisible();
+
     // Helper to call test-only injector methods in the page context
     const inject = async (name: string, ...args: unknown[]) => {
       await page.evaluate(

@@ -585,7 +585,7 @@ Results: All automated checks pass.
 Decisions:
 - @valo-sens-lab/engine added to apps/desktop/package.json and docs/dependencies.md; engine package.json module/exports.import corrected from dist/index.mjs to dist/index.js so Vite resolves the workspace package.
 - DataService extended with saveTrainingSession (sessions + session_results + trials with Float32Array trajectories; upserts personal_bests on higher score for (profile_id, mode, config_hash)), listRecentSessions, getPersonalBest, plus gridshotConfigHash helper; implemented in both TauriDataService (sessionsRepo + personalBestsRepo) and localStorageDataService (browser/E2E persistence).
-- ArenaSession (< 400 lines): full-window canvas (syncCanvasDpr + renderArena + createArenaScratch), createPointerLockShell + SessionEngine + GRIDSHOT_MODE + measureRefreshRate; rAF loop on refs (tick -> renderArena -> markRendered); React HUD/debug state updated at most 10 Hz via shouldUpdateHud; idle screen with Gridshot rules + 30/60/90s duration selector + Start; countdown 3-2-1; sidebar/chrome hidden during countdown/running/paused; running shows edge ArenaHud, InputStatusBanner, optional DebugOverlay, optional low-FPS banner (p95 > 12 ms); paused shows PauseOverlay; keyboard Esc/R/Space/F3/F11; finished exits pointer lock, saves session + personal best, shows ResultsScreen; synthesized hit/miss beep via WebAudio (no asset files).
+- ArenaSession (375 lines, split into ArenaIdleOverlay 47 + arenaAudio 46 + useArenaLoop 229 + useArenaKeyboard 64): full-window canvas (syncCanvasDpr + renderArena + createArenaScratch), createPointerLockShell + SessionEngine + GRIDSHOT_MODE + measureRefreshRate; rAF loop on refs (tick -> renderArena -> markRendered); React HUD/debug state updated at most 10 Hz via shouldUpdateHud; idle screen with Gridshot rules + 30/60/90s duration selector + Start; countdown 3-2-1; sidebar/chrome hidden during countdown/running/paused; running shows edge ArenaHud, InputStatusBanner, optional DebugOverlay, optional low-FPS banner (p95 > 12 ms); paused shows PauseOverlay; keyboard Esc/R/Space/F3/F11; finished exits pointer lock, saves session + personal best, shows ResultsScreen; synthesized hit/miss beep via WebAudio (no asset files).
 - ResultsScreen: mode, score, accuracy %, hits, misses, duration, inputMode, refreshHz, low-FPS warning, save status, Play Again / Back to Training / View Dashboard buttons.
 - DebugOverlay: F3 toggle (initial from settings.debugOverlay), shows inputMode, countsPerSec, eventRateHz, refreshHz, yawDeg, pitchDeg, lastFrameTimeMs, lowFps.
 - TrainingPage: Gridshot card real and launchable (description, difficulty, duration selector, personal best, last result, Start Gridshot); other 12 modes honestly "Coming in Phase 5" with disabled buttons.
@@ -595,7 +595,7 @@ Decisions:
 - docs/HUMAN_TESTS.md Phase 3 retains "Pointer lock and Gridshot feel correct" unchecked (human-only).
 - Did NOT stage or commit SUPERVISOR_LOG.md (pre-existing modification left unstaged per AGENTS.md hard rules).
 
-Next: human verifies docs/HUMAN_TESTS.md Phase 3 checkboxes; then await START STAGE 2.
+Next: Phase 4 — Calibration and diagnostics (Wizard 8.1 and Diagnostics page 8.2).
 
 ### 2026-12-20 — Phase 3 Task 3: pure session state machine and Gridshot mode in packages/engine
 
