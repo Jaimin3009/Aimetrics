@@ -1,27 +1,25 @@
-# REVIEW.md — Phase 2 (App Shell and Data)
+# REVIEW.md — Phase 3 (Aim Engine Runtime + Gridshot)
 
 **Date:** 2026-12-20  
 **Stage:** Stage 1 (Offline Core)  
-**Status:** Phase 2 complete (3/3 checklist items verified; 439 unit tests + 36 Playwright E2E tests + 2 Rust tests passing)
+**Status:** Phase 3 complete (4/4 checklist items verified; 518 unit tests + 37 Playwright E2E tests passing; `packages/engine` at 100% line coverage)
 
 ## What was built
 
-- **App shell, navigation, design tokens & base components** (`apps/desktop/src/`):
-  - Collapsible left sidebar ([Sidebar.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/layout/Sidebar.tsx)) with Stage 1 routes (`Dashboard`, `Aim Training`, `Sensitivity Lab`, `Mouse Diagnostics`, `Analytics`, `Coach`, `Settings`) **plus** `"Valorant Tracker"` marked `"Coming Soon"` ([TrackerPage.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/pages/TrackerPage.tsx), Stage 2 gated, zero network calls).
-  - Lazy-loaded `HashRouter` routing ([routes.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/app/routes.tsx)) with `Suspense` loading fallback.
-  - Section 13.2 dark design tokens (`--bg: #0E0F13`, `--surface: #16181F`, `--surface-2: #1E212B`, `--border: #2A2E3A`, `--text: #E8EAF0`, `--muted: #9AA1B2`, `--accent: #8B5CF6`, `--danger: #EF4444`, `--ok: #22C55E`, `--warn: #F59E0B`), `10px` radius, `prefers-reduced-motion`, and visible focus rings in [index.css](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/styles/index.css).
-  - Accessible UI primitives in `apps/desktop/src/components/ui/`: `Button`, `Card`, `Input`, `Select`, `Toggle`, `Badge`, `Modal` (`role="dialog"`, `aria-modal="true"`, Escape-to-close), `EmptyState`, `ErrorState`, `LoadingState`.
-- **SQLite persistence, migrations & repository layer**:
-  - Added stable Tauri 2 SQLite plugin `tauri-plugin-sql` `2.7.0` (`sqlite` feature) and `@tauri-apps/plugin-sql` `2.7.0`, recorded in [docs/dependencies.md](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/docs/dependencies.md).
-  - Deny-by-default capabilities ([capabilities/default.json](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src-tauri/capabilities/default.json)) with `sql:default` and `sql:allow-execute`; Stage 1 `connect-src 'none'` CSP intact.
-  - Initial schema migration ([001_initial.sql](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src-tauri/migrations/001_initial.sql)) creating all 12 Stage 1 tables, FK constraints (`PRAGMA foreign_keys = ON;`), WAL mode, CHECK constraints, and FK/composite indexes (no typed `eDPI` column).
-  - Registered migrations in [lib.rs](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src-tauri/src/lib.rs) with Rust unit tests in [migration_test.rs](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src-tauri/src/migration_test.rs).
-  - Strict `valibot` schemas ([schemas.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/data/schemas.ts)), `SqlExecutor` abstraction ([db.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/data/db.ts)), and typed repositories in `apps/desktop/src/data/repositories/` (`profilesRepo` with idempotent Section 1.1 Owner profile seed, `settingsRepo`, `sessionsRepo` with `Float32Array` trajectory blob encoding, `calibrationsRepo`, `sensRunsRepo`, `personalBestsRepo`, `trainingPlansRepo`, `diagnosticsRepo`, and `maintenanceRepo` for validated `exportAll`, `deleteAll`, `clearCachedTrajectories`, and real `getStorageStats`).
-  - Dual runtime [appData.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/data/appData.ts) + [localStorageDataService.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/data/localStorageDataService.ts) (SQLite in Tauri desktop runtime; `localStorage` fallback during Vite/Playwright browser sessions).
-- **Onboarding, Dashboard, Profile CRUD & Settings**:
-  - First-launch onboarding wizard ([OnboardingModal.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/OnboardingModal.tsx)) with Section 13.2 hero copy, `"START MY AIM ANALYSIS"`, `"VIEW HOW IT WORKS"`, `"Skip"`, editable preloaded Owner profile, and optional calibration intro.
-  - [DashboardPage.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/pages/DashboardPage.tsx) & [ProfileEditorModal.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/ProfileEditorModal.tsx) with live computed `eDPI`, `cm/360`, and `in/360` via `@valo-sens-lab/core`, multi-profile create/switch/edit/delete, and honest empty states for sessions, trends, Sensitivity Lab, personal bests, calibration, and Stage 2 tracker.
-  - [SettingsPage.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/pages/SettingsPage.tsx) with crosshair style/size/color, target color & colorblind-safe toggle, HFOV (`103°` with approximation note), invert Y, synthesized WebAudio test beep, debug overlay toggle, real storage stats, JSON export download, trajectory cache clear, and confirmation-gated Delete All Data.
+- **Canvas 2D Arena Renderer & Minimal HUD** (`apps/desktop/src/render/`, `apps/desktop/src/components/arena/`):
+  - Read-only `renderArena` ([arenaRenderer.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/render/arenaRenderer.ts)) projecting 24-point angular discs via `@valo-sens-lab/core` (`focalLengthPx`, `targetBoundaryVectors`, `projectVector`), skipping targets behind camera (`z2 <= 0`), reusing preallocated scratch buffers, supporting normal + colorblind-safe palettes and subtle pitch reference lines.
+  - `syncCanvasDpr` scales backing store to `Math.round(css * dpr)` without altering angular projection math.
+  - Fixed-center crosshair (`dot`, `cross`, `both`) and edge-anchored [ArenaHud.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/ArenaHud.tsx) with `shouldUpdateHud` (`>= 100 ms`, `<= 10 Hz` React updates).
+- **Pointer-Lock Input Shell & Refresh Probe** ([pointerLockShell.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/input/pointerLockShell.ts), [InputStatusOverlays.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/InputStatusOverlays.tsx)):
+  - Requests pointer lock on explicit click with `{ unadjustedMovement: true }`, falling back to standard lock (`inputMode = 'adjusted'`) and showing `"OS pointer acceleration may affect measurements."` when unsupported/rejected.
+  - Reads `event.getCoalescedEvents()`, emits plain `{ type: 'move' | 'down', t, ... }` events using `event.timeStamp`, enforces the `150 ms` accidental-click guard after resume, pauses immediately on `pointerlockchange` loss / `pointerlockerror` / `window blur` / `visibilitychange`, and measures median `rAF` refresh rate over 120 frames.
+- **Pure Aim Engine & Gridshot Mode** (`packages/engine/src/`):
+  - Pure [SessionEngine](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/packages/engine/src/sessionEngine.ts) (`idle -> countdown -> running <-> paused -> finished -> results`, plus `aborted` and `restart`) with immediate orientation updates on `move`, exact `hitTest` at shot event orientation, `markRendered` visibility timestamps, `countScale` + `invertY`, pause exclusion from timers/trajectories, and `lowFps` flag (`p95 > 12 ms`).
+  - [GRIDSHOT_MODE](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/packages/engine/src/modes/gridshot.ts): 3×3 grid (`12°` spacing), 3 active radius-`L` (`1.40°`) targets, deterministic seeded respawns in free cells, `30s`/`60s`/`90s` durations, `max(0, 100·hits − 50·misses)`.
+- **Gridshot Arena UI, Results, Session Persistence & Test Injector** (`apps/desktop/src/components/arena/`, `apps/desktop/src/pages/`):
+  - [ArenaSession.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/ArenaSession.tsx) + [useArenaLoop.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/useArenaLoop.ts) + [useArenaKeyboard.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/useArenaKeyboard.ts) + [ArenaIdleOverlay.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/ArenaIdleOverlay.tsx) + [arenaAudio.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/arenaAudio.ts) (all `< 400` lines), [DebugOverlay.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/DebugOverlay.tsx) (`F3`), [ResultsScreen.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/ResultsScreen.tsx), and keyboard shortcuts (`Esc`, `R`, `Space`, `F3`, `F11`).
+  - Extended [appData.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/data/appData.ts) / [localStorageDataService.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/data/localStorageDataService.ts) with `saveTrainingSession`, `listRecentSessions`, `getPersonalBest`, wired into [TrainingPage.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/pages/TrainingPage.tsx) and [DashboardPage.tsx](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/pages/DashboardPage.tsx).
+  - Build-time-guarded test-only injector ([arenaTestInjector.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/src/components/arena/arenaTestInjector.ts), active only when `VITE_ENABLE_TEST_INJECTOR === 'true'`), verified absent from production `apps/desktop/dist/assets/*.js` by [productionBundle.test.ts](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/apps/desktop/tests/productionBundle.test.ts).
 
 ## How to run it
 
@@ -29,57 +27,55 @@
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
+pnpm build
 pnpm test
 pnpm test:e2e
-pnpm build
 pnpm tauri dev
 ```
 
 ## What to try by hand (unchecked in `docs/HUMAN_TESTS.md`)
 
-1. Run `pnpm tauri dev`, inspect the first-launch onboarding wizard (`"YOUR PERFECT SENSITIVITY IS WAITING."`), test `"Skip"` and profile editing, then restart the Tauri app and confirm profile + settings data persists in SQLite.
-2. Verify `"Valorant Tracker"` sidebar item shows `"Coming Soon"` with zero outbound network requests.
-3. Try Settings `"Export All Data (JSON)"` and `"Delete All Data"` in the real Tauri WebView2 window.
+1. Launch `pnpm tauri dev`, open **Aim Training -> Gridshot**, click **Start Gridshot**, and verify real Pointer Lock feel (`unadjustedMovement: true`, cursor hidden, smooth camera rotation, no OS acceleration curve, or fallback banner if unsupported).
+2. Test `Esc` pause (`"Click to resume"` overlay + 150 ms accidental-click guard on resume), `R` restart, `F3` debug overlay (counts/sec, event rate, refresh Hz), `F11` fullscreen, and confirm the completed Gridshot session and personal best persist in SQLite after closing and reopening the app.
 
 ## Independent verification results
 
-| Check                                                            | Result                                                                                                        |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `pnpm lint` (ESLint + Prettier)                                  | PASS (0 errors, 0 warnings, formatting clean)                                                                 |
-| `pnpm typecheck`                                                 | PASS (`core`, `engine`, `desktop`)                                                                            |
-| `pnpm test`                                                      | PASS (`19` files, `439` tests passed: `376` core, `2` engine, `61` desktop incl. `16` temp-SQLite repo tests) |
-| `pnpm --filter @valo-sens-lab/desktop build`                     | PASS (`696ms`, route-split lazy chunks)                                                                       |
-| `pnpm test:e2e`                                                  | PASS (`36/36` Playwright Chromium E2E tests in `31.9s`)                                                       |
-| `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` | PASS (`2/2` Rust tests passed: `migration_registration_is_valid`, `capability_config_sanity`)                 |
-| Red-flag scan (`apps/desktop/src/`)                              | PASS (`0` hits for `41563`, `fetch(`, `XMLHttpRequest`, `WebSocket`, remote URLs, `TODO`/`FIXME`, `any`)      |
+| Check                                                                      | Result                                                                                                                                  |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint` (ESLint + Prettier)                                            | PASS (0 errors, 0 warnings, formatting clean)                                                                                           |
+| `pnpm typecheck`                                                           | PASS (`core`, `engine`, `desktop`)                                                                                                      |
+| `pnpm --filter @valo-sens-lab/desktop build`                               | PASS (`566ms`; production bundle verified free of `__VALO_TEST_INJECTOR__`)                                                             |
+| `pnpm test`                                                                | PASS (`26` files, `518/518` tests: `376` core, `27` engine, `115` desktop incl. `productionBundle.test.ts`)                             |
+| `pnpm exec vitest run --coverage --project engine`                         | PASS (`engine/src`: Stmts `100%`, Branch `89.04%`, Funcs `100%`, Lines `100%`)                                                          |
+| `pnpm test:e2e`                                                            | PASS (`37/37` Playwright Chromium E2E tests in `34.4s`, incl. Gridshot pause/resume + scripted hits/miss + reload persistence)          |
+| Red-flag scan (`packages/engine/src`, `apps/desktop/src/components/arena`) | PASS (0 hits in `packages/engine`; 0 network calls, 0 `41563`, 0 `any`; 1 shell session-seed `Math.random()` in `ArenaSession.tsx:222`) |
 
-## Commits in Phase 2
+## Commits in Phase 3
 
-- `d87b98a` feat: implement Phase 2 Item 1 - Layout, sidebar, routes, design tokens, base components, settings page
-- `9cdcdc7` fix: wire dashboard nav buttons and update PROGRESS.md for Phase 2.1
-- `b0d8217` feat: add tauri-plugin-sql, initial SQLite migration, and Rust tests
-- `ae08454` docs: append Phase 2 Task 2a report to PROGRESS.md
-- `f10ba5a` feat: add SQLite repositories, valibot schemas, owner profile seed, and repo tests
-- `26f265d` feat: add onboarding wizard, profile CRUD UI, dashboard empty states, and storage actions
-- `1be7917` fix: fix onboarding skip/reload persistence and all E2E tests
+- `32fbf8a` feat: add Canvas 2D arena renderer with projection, DPR, crosshair, and HUD
+- `741d848` feat: add pointer-lock input shell with unadjusted fallback and pause handling
+- `3ee9362` feat: add pure session state machine and Gridshot mode in `packages/engine`
+- `dda04ca` feat: wire Gridshot arena UI, results screen, session save, F3 debug overlay, and E2E tests
+- `5d4dada` fix: split `ArenaSession` under 400 lines and fix `productionBundle` test path
 
-## Issues caught and repaired during Phase 2
+## Issues caught and repaired during Phase 3
 
-1. `d87b98a` left 3 Dashboard header buttons without `onClick` handlers and did not update `PROGRESS.md` -> wired and logged in `9cdcdc7`.
-2. Upstream `nvidia/nvidia/nemotron-3-ultra-550b-a55b` returned HTTP 400 DEGRADED -> human approved switching OpenCode to `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`.
-3. `26f265d` failed 5/36 Playwright E2E tests (`OnboardingModal` skip calling `setOnboardingCompleted(false)`, `addInitScript` clearing `localStorage` on every reload, stale button text, `54.31 cm` vs `54.43 cm` math in E2E assertion, delete-all onboarding reopen reactivity) and had 2 files over 400 lines -> repaired and split in `1be7917` (`36/36` E2E green).
+1. `productionBundle.test.ts` pointed to `apps/dist/assets` instead of `apps/desktop/dist/assets`, silently skipping the bundle check -> fixed path and added `files.length > 0` assertion in `5d4dada`.
+2. `ArenaSession.tsx` grew to `657` lines -> split into `ArenaSession.tsx` (`396`), `useArenaLoop.ts` (`249`), `useArenaKeyboard.ts` (`67`), `ArenaIdleOverlay.tsx` (`49`), and `arenaAudio.ts` (`50`) in `5d4dada`.
+3. `handlePause` failed to update `phaseRef.current = 'paused'`, blocking `handleResume` -> caught by adding pause/resume to `gridshot.spec.ts` and fixed in `5d4dada`.
+4. `PROGRESS.md` `Next:` line after `dda04ca` incorrectly pointed to Stage 2 -> corrected to Phase 4 in `5d4dada`.
 
 ## Known issues & risks
 
-- `apps/desktop/src/styles/index.css` (`638` lines), `apps/desktop/src/pages/DashboardPage.tsx` (`477` lines), and `apps/desktop/src/pages/SettingsPage.tsx` (`571` lines) exceed the ~400-line guideline; acceptable for now, consider splitting sub-sections if they grow in Phases 3–7.
-- Live Tauri SQLite runtime (`pnpm tauri dev`) persistence has not been manually launched/verified by a human yet (`docs/HUMAN_TESTS.md` Phase 2 checkboxes remain unchecked; automated SQLite tests ran via `node:sqlite`, and Playwright E2E tests exercised the `localStorage` browser adapter).
+- `GRIDSHOT_MODE` in `packages/engine/src/modes/gridshot.ts` holds mutable target-cell tracking in module scope (safe for single sequential sessions; refactor to per-session state factory in Phase 5).
+- `SessionEngine` `ttkMs` uses raw timestamp delta `t - visibleAtMs` rather than active-time delta across pauses (refine in Phase 5 for Flick/Headshot modes).
+- Real mouse pointer-lock feel, `unadjustedMovement` behavior in WebView2, and live SQLite persistence across Tauri restarts await human verification in [docs/HUMAN_TESTS.md](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/docs/HUMAN_TESTS.md).
 
 ## Decisions made
 
 - [docs/adr/001-resolved-decisions.md](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/docs/adr/001-resolved-decisions.md) (`D1`–`D13`).
-- Pinned `tauri-plugin-sql` `2.7.0` / `@tauri-apps/plugin-sql` `2.7.0` (avoiding `3.0.0-alpha.*`).
-- Added `"Valorant Tracker"` sidebar navigation item marked `"Coming Soon"` with zero network calls per user instruction.
+- Added workspace dependency `@valo-sens-lab/engine` to `apps/desktop/package.json` and [docs/dependencies.md](file:///C:/Users/jaimin/Downloads/Valo%20sense%20lab/docs/dependencies.md).
 
 ## Next step
 
-Begin **Phase 3 — Aim engine runtime + Gridshot**, starting with Task 3.1: **Canvas renderer with projection, DPR handling, crosshair, and HUD**.
+Begin **Phase 4 — Calibration and diagnostics**: Wizard (Section 8.1) and Diagnostics page (Section 8.2), `countScale` applied to input and persisted to profile, calibration/diagnostic history saved, unit tests for calibration math, and `docs/HUMAN_TESTS.md` entries.

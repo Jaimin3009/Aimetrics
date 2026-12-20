@@ -370,3 +370,63 @@
   - `PROGRESS.md`: Phase 2 (`3/3` checkboxes) checked `[x]` and `26 -> 16` repository test count typo corrected.
   - `docs/HUMAN_TESTS.md`: Phase 2 human tests (`Data persistence`, `Onboarding flow`) remain unchecked.
 - **Decision:** **PASS (Phase 2 complete).** Writing Phase 2 `REVIEW.md` and proceeding automatically to **Phase 3 (Aim engine runtime + Gridshot)**.
+
+## 2026-12-20 01:13 IST — Phase 3 Task 1 (`32fbf8a`) PASS
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 3.1 Canvas renderer and HUD"` -> commit `32fbf8a` (`5` files changed, `643` insertions, `1` deletion).
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`20` files, `457/457` tests passed, including `18` tests in `arenaRenderer.test.ts`).
+  - `pnpm --filter @valo-sens-lab/desktop build` -> EXIT 0 (`616ms`).
+  - Red-flag scan on `apps/desktop/src/render/*.ts` and `apps/desktop/src/components/arena/*.tsx`: `0` hits.
+  - File line counts: `arenaRenderer.ts` (`210` lines), `ArenaHud.tsx` (`54` lines).
+  - `PROGRESS.md`: Phase 3 Item 1 checked `[x]` with matching Section 22 report; `docs/HUMAN_TESTS.md` gained unchecked renderer/HUD checks.
+- **Decision:** **PASS (Phase 3 Item 1 complete).** Proceeding to Phase 3 Item 2 (Pointer-lock input shell with unadjusted-movement, fallback banner, and pause on lock loss/blur).
+
+## 2026-12-20 01:36 IST — Phase 3 Task 2 (`741d848`) PASS
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 3.2 Pointer lock input shell"` -> commit `741d848` (`4` files changed, `754` insertions, `1` deletion).
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`21` files, `478/478` tests passed, including `21` tests in `pointerLockShell.test.ts`).
+  - `pnpm --filter @valo-sens-lab/desktop build` -> EXIT 0 (`542ms`).
+  - Red-flag scan on `apps/desktop/src/input/*.ts` and `apps/desktop/src/components/arena/*.tsx`: `0` hits.
+  - File line counts: `pointerLockShell.ts` (`295` lines), `InputStatusOverlays.tsx` (`72` lines).
+  - `PROGRESS.md`: Phase 3 Item 2 checked `[x]` with matching Section 22 report.
+- **Decision:** **PASS (Phase 3 Item 2 complete).** Proceeding to Phase 3 Task 3 (Pure `packages/engine` session state machine + Gridshot mode + scripted-input tests).
+
+## 2026-12-20 02:03 IST — Phase 3 Task 3 (`3ee9362`) PASS
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 3.3 Pure engine and Gridshot"` -> commit `3ee9362` (`8` files changed, `1201` insertions, `1` deletion).
+- **Independent verification:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`23` files, `503/503` tests passed: `376` core, `27` engine incl. `18` `sessionEngine` + `7` `gridshot`, `100` desktop).
+  - `pnpm exec vitest run --coverage --project engine` -> EXIT 0 (`engine/src`: Stmts `100%`, Branches `89.04%`, Funcs `100%`, Lines `100%`; `gridshot.ts`: `100%` across all).
+  - Red-flag scan on `packages/engine/src/`: `0` hits (`41563`, `Math.random`, `Date.now`, `window`, `document`, `fetch(`, `TODO`, `FIXME`, `any`).
+  - File line counts: all `< 400` lines (`sessionEngine.ts` `377` lines, `types.ts` `151` lines, `gridshot.ts` `103` lines).
+  - Note for future Phase 5 refactor: `GRIDSHOT_MODE` currently keeps target-cell tracking in module-level state (fine for sequential sessions; move to per-session factory in Phase 5), and `ttkMs` uses raw timestamp difference (refine to active-time difference in Phase 5 Flick/Headshot).
+- **Decision:** **PASS (Phase 3 Task 3 complete).** Proceeding to Phase 3 Task 4 (Gridshot Arena UI, countdown/pause/restart/exit, F3 debug overlay, results screen, session + personal-best persistence, test-only injector guarded out of prod builds, and E2E tests).
+
+## 2026-12-20 16:40 IST — Phase 3 Task 4 (`dda04ca`, `5d4dada`) PASS & Phase 3 Complete
+
+- **OpenCode commands executed (no secrets):**
+  1. `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 3.4 Gridshot arena UI and E2E"` -> commit `dda04ca` (`21` files changed, `2066` insertions, `58` deletions).
+     - Independent verification caught: `productionBundle.test.ts` looking in `apps/dist/assets` instead of `apps/desktop/dist/assets` (skipping silently), `ArenaSession.tsx` at `657` lines (> 400 lines), `gridshot.spec.ts` missing pause/resume check, and `PROGRESS.md` `Next:` pointing to Stage 2 instead of Phase 4.
+  2. Cleanup follow-up (`Phase 3.4 Cleanup`) -> commit `5d4dada` (`8` files changed, `485` insertions, `320` deletions). Also caught and fixed a real `phaseRef.current = 'paused'` bug in `handlePause` so Resume works reliably.
+- **Independent verification of `5d4dada`:**
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm --filter @valo-sens-lab/desktop build` -> EXIT 0 (`566ms`).
+  - `pnpm test` -> EXIT 0 (`26` files, `518/518` tests passed: `376` core, `27` engine, `115` desktop incl. `productionBundle.test.ts` asserting `apps/desktop/dist/assets/*.js` has no `__VALO_TEST_INJECTOR__`).
+  - `pnpm test:e2e` -> EXIT 0 (`37/37` Playwright E2E tests passed in `34.4s`, including `gridshot.spec.ts` countdown -> running -> `Escape` pause/resume -> `F3` debug overlay -> scripted 3 hits / 1 miss -> score `250` -> persistence across `page.reload()`).
+  - File line counts in `apps/desktop/src/components/arena/`: all `< 400` lines (`ArenaSession.tsx` `396`, `useArenaLoop.ts` `249`, `ResultsScreen.tsx` `154`, `arenaTestInjector.ts` `134`, `DebugOverlay.tsx` `78`, `InputStatusOverlays.tsx` `72`, `useArenaKeyboard.ts` `67`, `ArenaHud.tsx` `54`, `arenaAudio.ts` `50`, `ArenaIdleOverlay.tsx` `49`).
+  - Red-flag scan on `apps/desktop/src/components/arena/`: only `Math.random() * 1000000` in `ArenaSession.tsx:222` to pick a session seed in the desktop shell (`packages/core` and `packages/engine` have 0 hits); 0 network calls, 0 `41563`, 0 `any`.
+  - `PROGRESS.md`: Phase 3 (`4/4` checkboxes) checked `[x]` and `Next:` fixed to Phase 4.
+  - `docs/HUMAN_TESTS.md`: Phase 3 items remain unchecked for human verification.
+- **Decision:** **PASS (Phase 3 complete).** Writing Phase 3 `REVIEW.md`, committing logs/review, and proceeding automatically to **Phase 4 (Calibration and diagnostics)**.
