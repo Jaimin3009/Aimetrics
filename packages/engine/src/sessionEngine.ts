@@ -1,13 +1,4 @@
-import {
-  createRng,
-  hitTest,
-  angularDistanceDeg,
-  wrapYawDeg,
-  clampPitchDeg,
-  quantile,
-  type Angles,
-  type SeededRng,
-} from '@valo-sens-lab/core';
+import { createRng, quantile, type Angles, type SeededRng } from '@valo-sens-lab/core';
 import {
   ENGINE_VERSION,
   DEFAULT_YAW_DEG_PER_COUNT,
@@ -17,20 +8,23 @@ import {
   type EngineDownEvent,
   type EngineInputEvent,
   type EngineMoveEvent,
-  type ModeTargetDelta,
   type SessionConfig,
   type SessionEngineState,
   type SessionPhase,
   type SessionSummary,
   type TrialOutcomeRecord,
-  type AimModeStats,
 } from './types.js';
 import type { AimModeFactory } from './modes/registry.js';
 import {
+  applyTargetDelta,
   computeActiveMs,
   countdownNumberFor,
   currentStats,
-  formatTrialRecord,
+  findHitTarget,
+  closestTarget,
+  handleMoveInput,
+  markTargetsRendered,
+  recordTrial,
   updateTargetKinematics,
 } from './sessionHelpers.js';
 
@@ -193,12 +187,22 @@ export class SessionEngine {
         const dtActiveMs = previousTickMs > 0 ? Math.max(0, tMs - previousTickMs) : 0;
         const dtSec = dtActiveMs / 1000;
 
-        const next = updateTargetKinematics([...this.targets.values()], dtSec);
-        this.targets = new Map(next.map(target => [target.targetId, target]));
+        this.targets = new Map(
+          updateTargetKinematics([...this.targets.values()], dtSec).map(target => [
+            target.targetId,
+            target,
+          ])
+        );
         this.processTimeouts(tMs, activeMs);
         this.applyOnTick(tMs, activeMs, this.yawDeg, this.pitchDeg, dtActiveMs);
 
-        if (this.mode.isComplete(activeMs, this.config.durationMs, this.currentStats())) {
+        if (
+          this.mode.isComplete(
+            activeMs,
+            this.config.durationMs,
+            currentStats(this.hits, this.misses, this.trials.length)
+          )
+        ) {
           this.phase = 'finished';
           this.runningStartMs = null;
           this.accumulatedRunningMs = activeMs;
@@ -230,18 +234,16 @@ export class SessionEngine {
     for (const target of timingOut) {
       this.misses++;
       const delta = this.mode.onTimeout(target.targetId, this.config, activeMs);
-      this.trials.push(
-        formatTrialRecord({
-          t: tMs,
-          outcome: 'timeout',
-          target,
-          shotAngles: { yawDeg: this.yawDeg, pitchDeg: this.pitchDeg },
-          nowActive: activeMs,
-          idx: this.trials.length,
-          trajectory: this.currentTrajectory,
-        })
+      recordTrial(
+        this.trials,
+        this.currentTrajectory,
+        tMs,
+        'timeout',
+        target,
+        { yawDeg: this.yawDeg, pitchDeg: this.pitchDeg },
+        activeMs
       );
-      this.applyDelta(delta);
+      this.targets = applyTargetDelta(this.targets, delta);
     }
     this.score = this.mode.computeScore(this.hits, this.misses);
     this.accuracy = this.hits + this.misses ? (this.hits / (this.hits + this.misses)) * 100 : 0;
@@ -271,17 +273,12 @@ export class SessionEngine {
     this.extraMetrics = result.extraMetrics ?? {};
   }
 
-  private currentStats(): AimModeStats {
-    return currentStats(this.hits, this.misses, this.trials.length);
-  }
-
   markRendered(tMs: number): void {
-    const activeMs = computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, tMs);
-    for (const [targetId, target] of this.targets) {
-      if (target.visibleAtMs === null) {
-        this.targets.set(targetId, { ...target, visibleAtMs: tMs, visibleAtActiveMs: activeMs });
-      }
-    }
+    this.targets = markTargetsRendered(
+      this.targets,
+      tMs,
+      computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, tMs)
+    );
   }
 
   handleInput(event: EngineInputEvent): void {
@@ -294,12 +291,20 @@ export class SessionEngine {
     this.handleDown(event);
   }
 
-  private handleMove(event: EngineMoveEvent): void {
-    const delta = this.yawDegPerCount * this.config.sens * this.config.countScale;
-    this.yawDeg = wrapYawDeg(this.yawDeg + event.dx * delta);
-    const pitchDelta = (this.config.invertY ? 1 : -1) * event.dy * delta;
-    this.pitchDeg = clampPitchDeg(this.pitchDeg + pitchDelta);
-    this.currentTrajectory.push(event.t - this.currentTrialStartMs, this.yawDeg, this.pitchDeg);
+  handleMove(event: EngineMoveEvent): void {
+    const result = handleMoveInput(
+      this.yawDeg,
+      this.pitchDeg,
+      event,
+      this.yawDegPerCount,
+      this.config.sens,
+      this.config.countScale,
+      this.config.invertY,
+      this.currentTrialStartMs
+    );
+    this.yawDeg = result.yawDeg;
+    this.pitchDeg = result.pitchDeg;
+    this.currentTrajectory.push(...result.trajectoryEntry);
   }
 
   private handleDown(event: EngineDownEvent): void {
@@ -307,92 +312,27 @@ export class SessionEngine {
     const shotAngles: Angles = { yawDeg: this.yawDeg, pitchDeg: this.pitchDeg };
     const nowActive = computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, t);
 
-    const hitTarget = this.findHitTarget(shotAngles);
+    const hitTarget = findHitTarget([...this.targets.values()], shotAngles);
     if (hitTarget) {
       this.hits++;
       const delta = this.mode.onHit(hitTarget.targetId, this.rng, this.config, nowActive);
-      this.applyDelta(delta);
-      this.trials.push(
-        formatTrialRecord({
-          t,
-          outcome: 'hit',
-          target: hitTarget,
-          shotAngles,
-          nowActive,
-          idx: this.trials.length,
-          trajectory: this.currentTrajectory,
-        })
-      );
+      this.targets = applyTargetDelta(this.targets, delta);
+      recordTrial(this.trials, this.currentTrajectory, t, 'hit', hitTarget, shotAngles, nowActive);
     } else {
       this.misses++;
-      const closest = this.closestTarget(shotAngles);
+      const closest = closestTarget([...this.targets.values()], shotAngles);
       let delta = this.mode.onMiss(this.config, nowActive);
       if (closest?.singleClickPerExposure) {
         delta = { remove: [...delta.remove, closest.targetId], add: delta.add };
       }
-      this.applyDelta(delta);
-      this.trials.push(
-        formatTrialRecord({
-          t,
-          outcome: 'miss',
-          target: closest,
-          shotAngles,
-          nowActive,
-          idx: this.trials.length,
-          trajectory: this.currentTrajectory,
-        })
-      );
+      this.targets = applyTargetDelta(this.targets, delta);
+      recordTrial(this.trials, this.currentTrajectory, t, 'miss', closest, shotAngles, nowActive);
     }
 
     this.currentTrajectory = [];
     this.currentTrialStartMs = t;
     this.score = this.mode.computeScore(this.hits, this.misses);
     this.accuracy = this.hits + this.misses ? (this.hits / (this.hits + this.misses)) * 100 : 0;
-  }
-
-  private findHitTarget(shotAngles: Angles): ActiveTarget | null {
-    let best: ActiveTarget | null = null;
-    let bestDist = Infinity;
-    for (const target of this.targets.values()) {
-      const d = angularDistanceDeg(shotAngles, {
-        yawDeg: target.yawDeg,
-        pitchDeg: target.pitchDeg,
-      });
-      if (hitTest(shotAngles, target, target.rDeg) && d < bestDist) {
-        bestDist = d;
-        best = target;
-      }
-    }
-    return best;
-  }
-
-  private closestTarget(shotAngles: Angles): ActiveTarget | null {
-    let best: ActiveTarget | null = null;
-    let bestDist = Infinity;
-    for (const target of this.targets.values()) {
-      const d = angularDistanceDeg(shotAngles, {
-        yawDeg: target.yawDeg,
-        pitchDeg: target.pitchDeg,
-      });
-      if (d < bestDist) {
-        bestDist = d;
-        best = target;
-      }
-    }
-    return best;
-  }
-
-  private applyDelta(delta: ModeTargetDelta): void {
-    for (const targetId of delta.remove) {
-      this.targets.delete(targetId);
-    }
-    for (const spawn of delta.add) {
-      this.targets.set(spawn.targetId, { ...spawn, visibleAtMs: null, visibleAtActiveMs: null });
-    }
-  }
-
-  private computeActiveMs(tMs: number): number {
-    return computeActiveMs(this.accumulatedRunningMs, this.runningStartMs, tMs);
   }
 
   getState(tMs: number): SessionEngineState {

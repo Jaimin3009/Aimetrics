@@ -1,7 +1,9 @@
-import { angularDistanceDeg, wrapYawDeg, type Angles } from '@valo-sens-lab/core';
+import { angularDistanceDeg, hitTest, wrapYawDeg, type Angles } from '@valo-sens-lab/core';
 import {
   type ActiveTarget,
   type AimModeStats,
+  type EngineMoveEvent,
+  type ModeTargetDelta,
   type TrialOutcomeMetrics,
   type TrialOutcomeRecord,
 } from './types.js';
@@ -92,4 +94,122 @@ export function formatTrialRecord(params: FormatTrialRecordParams): TrialOutcome
     metrics,
     trajectory: Float32Array.from(trajectory),
   };
+}
+
+export function findHitTarget(
+  targets: readonly ActiveTarget[],
+  shotAngles: Angles
+): ActiveTarget | null {
+  let best: ActiveTarget | null = null;
+  let bestDist = Infinity;
+  for (const target of targets) {
+    const d = angularDistanceDeg(shotAngles, {
+      yawDeg: target.yawDeg,
+      pitchDeg: target.pitchDeg,
+    });
+    if (hitTest(shotAngles, target, target.rDeg) && d < bestDist) {
+      bestDist = d;
+      best = target;
+    }
+  }
+  return best;
+}
+
+export function closestTarget(
+  targets: readonly ActiveTarget[],
+  shotAngles: Angles
+): ActiveTarget | null {
+  let best: ActiveTarget | null = null;
+  let bestDist = Infinity;
+  for (const target of targets) {
+    const d = angularDistanceDeg(shotAngles, {
+      yawDeg: target.yawDeg,
+      pitchDeg: target.pitchDeg,
+    });
+    if (d < bestDist) {
+      bestDist = d;
+      best = target;
+    }
+  }
+  return best;
+}
+
+export function applyTargetDelta(
+  targets: Map<string, ActiveTarget>,
+  delta: ModeTargetDelta
+): Map<string, ActiveTarget> {
+  const next = new Map(targets);
+  for (const targetId of delta.remove) {
+    next.delete(targetId);
+  }
+  for (const spawn of delta.add) {
+    next.set(spawn.targetId, { ...spawn, visibleAtMs: null, visibleAtActiveMs: null });
+  }
+  return next;
+}
+
+export function markTargetsRendered(
+  targets: Map<string, ActiveTarget>,
+  tMs: number,
+  activeMs: number
+): Map<string, ActiveTarget> {
+  const next = new Map(targets);
+  for (const [targetId, target] of next) {
+    if (target.visibleAtMs === null) {
+      next.set(targetId, { ...target, visibleAtMs: tMs, visibleAtActiveMs: activeMs });
+    }
+  }
+  return next;
+}
+
+export interface HandleMoveInputResult {
+  readonly yawDeg: number;
+  readonly pitchDeg: number;
+  readonly trajectoryEntry: number[];
+}
+
+export function handleMoveInput(
+  yawDeg: number,
+  pitchDeg: number,
+  event: EngineMoveEvent,
+  yawDegPerCount: number,
+  sens: number,
+  countScale: number,
+  invertY: boolean,
+  trialStartMs: number
+): HandleMoveInputResult {
+  const delta = yawDegPerCount * sens * countScale;
+  const nextYaw = wrapYawDeg(yawDeg + event.dx * delta);
+  const pitchDelta = (invertY ? 1 : -1) * event.dy * delta;
+  const nextPitch = Math.min(
+    Math.max(pitchDeg + pitchDelta, -TARGET_PITCH_CLAMP_DEG),
+    TARGET_PITCH_CLAMP_DEG
+  );
+  return {
+    yawDeg: nextYaw,
+    pitchDeg: nextPitch,
+    trajectoryEntry: [event.t - trialStartMs, nextYaw, nextPitch],
+  };
+}
+
+export function recordTrial(
+  trials: TrialOutcomeRecord[],
+  trajectory: number[],
+  t: number,
+  outcome: TrialOutcomeRecord['outcome'],
+  target: ActiveTarget | null,
+  shotAngles: Angles,
+  nowActive: number
+): void {
+  trials.push(
+    formatTrialRecord({
+      t,
+      outcome,
+      target,
+      shotAngles,
+      nowActive,
+      idx: trials.length,
+      trajectory,
+    })
+  );
 }
