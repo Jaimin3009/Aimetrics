@@ -23,8 +23,6 @@ const DIFFICULTY_PRESETS: Record<
   expert: { exposureMs: 450, simultaneous: 3, strafing: true },
 };
 
-const CLOSE_RANGE_WEIGHT = 0.4;
-const LONG_RANGE_WEIGHT = 0.75;
 const EDGE_YAW_DEG = 55;
 const BODY_PITCH_OFFSET_DEG = -7;
 const BODY_RADIUS_MULTIPLIER = 2.2;
@@ -37,10 +35,18 @@ export interface ValorantPracticeModeOptions {
   readonly strafing?: boolean;
 }
 
-function pickRange(rng: SeededRng): string {
+const DIFFICULTY_RANGE_WEIGHTS: Record<ValorantDifficulty, { close: number; long: number }> = {
+  easy: { close: 0.7, long: 0.85 },
+  medium: { close: 0.4, long: 0.75 },
+  hard: { close: 0.2, long: 0.6 },
+  expert: { close: 0.1, long: 0.4 },
+};
+
+function pickRange(rng: SeededRng, difficulty: ValorantDifficulty): string {
+  const weights = DIFFICULTY_RANGE_WEIGHTS[difficulty];
   const roll = rng.next();
-  if (roll < CLOSE_RANGE_WEIGHT) return '5m';
-  if (roll < LONG_RANGE_WEIGHT) return '15m';
+  if (roll < weights.close) return '5m';
+  if (roll < weights.long) return '15m';
   return '30m';
 }
 
@@ -65,7 +71,7 @@ export function createValorantPracticeMode(
 
   function spawnEnemy(rng: SeededRng): TargetSpawn[] {
     const groupId = `vp-${nextId++}`;
-    const range = pickRange(rng);
+    const range = pickRange(rng, difficulty);
     const headR = headRadiusFor(range);
     const side = rng.next() < 0.5 ? -1 : 1;
     const headYaw = wrapYawDeg(side * EDGE_YAW_DEG);

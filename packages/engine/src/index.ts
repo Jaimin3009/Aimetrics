@@ -23,6 +23,28 @@ export {
   type HoldTrajectory,
   type HoldTrajectoryPoint,
 } from './modes/crosshairStability.js';
+export { SIXSHOT_MODE, createSixshotMode, type SixshotModeOptions } from './modes/sixshot.js';
+export {
+  MOVING_TARGET_MODE,
+  createMovingTargetMode,
+  type MovingTargetModeOptions,
+} from './modes/movingTarget.js';
+export {
+  CLOSE_RANGE_FLICK_MODE,
+  createCloseRangeFlickMode,
+  type CloseRangeFlickModeOptions,
+} from './modes/closeRangeFlick.js';
+export {
+  TARGET_SWITCHING_MODE,
+  createTargetSwitchingMode,
+  type TargetSwitchingModeOptions,
+} from './modes/targetSwitching.js';
+export {
+  VALORANT_PRACTICE_MODE,
+  createValorantPracticeMode,
+  type ValorantPracticeModeOptions,
+  type ValorantDifficulty,
+} from './modes/valorantPractice.js';
 export { SessionEngine, createSessionEngine } from './sessionEngine.js';
 export {
   createAimMode,

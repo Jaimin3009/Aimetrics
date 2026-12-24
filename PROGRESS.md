@@ -776,34 +776,36 @@ Open issues: see BLOCKERS.md.
 
 ### 2026-12-24 — Phase 5.2 Batch B engine: Sixshot, Moving target, Close-range flick, Target switching, Valorant-style practice
 
-Changed: packages/engine/src/modes/closeRangeFlick.ts, packages/engine/src/modes/movingTarget.ts, packages/engine/src/modes/sixshot.ts, packages/engine/src/modes/targetSwitching.ts, packages/engine/src/modes/valorantPractice.ts, packages/engine/src/sessionEngine.ts, packages/engine/src/sessionHelpers.ts, packages/engine/src/types.ts, packages/engine/tests/modesBatchA2.test.ts, packages/engine/tests/modesBatchB.test.ts (new), PROGRESS.md
+Changed: packages/engine/src/index.ts, packages/engine/src/modes/closeRangeFlick.ts, packages/engine/src/modes/movingTarget.ts, packages/engine/src/modes/registry.ts, packages/engine/src/modes/sixshot.ts, packages/engine/src/modes/targetSwitching.ts, packages/engine/src/modes/valorantPractice.ts, packages/engine/src/sessionEngine.ts, packages/engine/src/sessionHelpers.ts, packages/engine/src/types.ts, packages/engine/tests/modesBatchA2.test.ts, packages/engine/tests/modesBatchBCloseRangeFlick.test.ts (new), packages/engine/tests/modesBatchBMovingTarget.test.ts (new), packages/engine/tests/modesBatchBRegistry.test.ts (new), packages/engine/tests/modesBatchBSixshot.test.ts (new), packages/engine/tests/modesBatchBTargetSwitching.test.ts (new), packages/engine/tests/modesBatchBValorantPractice.test.ts (new), PROGRESS.md
+
+Deleted: packages/engine/tests/modesBatchB.test.ts (split into per-mode files under 400 lines each)
 
 Commands run:
 - pnpm exec tsc --noEmit -p packages/engine/tsconfig.json
 - pnpm --filter @valo-sens-lab/core typecheck; pnpm --filter @valo-sens-lab/engine typecheck; pnpm --filter @valo-sens-lab/desktop typecheck
-- pnpm exec vitest run packages/engine/tests/modesBatchB.test.ts
+- pnpm exec vitest run packages/engine/tests/modesBatchB
 - pnpm test
 - pnpm lint
 
 Results:
 - pnpm exec tsc --noEmit -p packages/engine/tsconfig.json: clean (exit 0)
 - pnpm typecheck (all three packages): clean
-- modesBatchB.test.ts: 45/45 tests pass (Sixshot 8, Moving target 10, Close-range flick 9, Target switching 8, Valorant practice 10)
-- pnpm test: 657 tests pass across 32 files
+- Batch B tests (6 files): 51/51 tests pass (Sixshot 8, Moving target 12, Close-range flick 9, Target switching 8, Valorant practice 12, Registry 2)
+- pnpm test: 663 tests pass across 37 files
 - pnpm lint: ESLint + Prettier passes with 0 warnings
 
 Decisions:
 - Fixed onTimeout signature to include rng: SeededRng as 2nd parameter across all mode definitions (types.ts interface + all 10 mode implementations)
 - Fixed TrialOutcomeMetrics.isHeadshot to be optional (boolean | undefined) under exactOptionalPropertyTypes
-- Fixed processTimeouts to accept and pass rng to mode.onTimeout
+- Fixed processTimeouts to accept and pass rng to mode.onTimeout; sessionEngine passes this.rng
 - Fixed applyTargetDelta to preserve visibleAtMs/visibleAtActiveMs when re-adding an existing targetId (direction changes preserve moving target timeout)
-- Fixed movingTarget.ts: spawnTarget now uses closure timeoutMs instead of TIMEOUT_MS constant (custom timeoutMs option was ignored); removed double kinematics application in onTick (position now only updated by updateTargetKinematics); removed dead nextId variable
-- Fixed valorantPractice.ts: onTimeout no longer increments enemiesEliminated (timeout never counts as elimination); removed unused RANGE_KEYS and MAX_ENEMY_PLACEMENT_ATTEMPTS constants
-- Fixed sixshot.ts: removed unused makeSpawn function
-- Fixed targetSwitching.ts: removed unused timeoutMs variable
-- Fixed sessionHelpers.ts: isHeadshot optional typing, processTimeouts rng parameter, applyTargetDelta timeout preservation
-- Verified against Section 7.6 mode table: durations (Sixshot 60s, Moving target 60s/40 trials, Close-range flick 60s/30 trials, Target switching 60s, Valorant practice 300000ms/5min), respawns (Sixshot round-clear, Moving target hit/timeout respawn, Close-range flick 30-120deg respawn, Target switching pair-clear, Valorant practice head+body respawn), head/body (Valorant practice head circle + body silhouette at 2.2x radius), motion (Moving target strafing with direction changes, Valorant practice strafing on hard/expert)
-- Scripted session tests cover spawn behavior, hit/miss/timeout, score, completion, determinism per seed, and engine-level lifecycle for all five modes
+- Fixed closeRangeFlick.ts: placement is now a yaw-only signed step of 30..120 deg with pitch 0, so consecutive targets are strictly 30..120 deg apart (angularDistanceDeg), restoring the strict per-pair test with no tolerance
+- Fixed movingTarget.ts: spawnTarget now uses closure timeoutMs (custom option was ignored); removed double kinematics application in onTick; removed dead nextId; isComplete is trial-count gated (stats.trialCount >= 40) with no premature 60s cutoff
+- Fixed valorantPractice.ts: onTimeout never increments enemiesEliminated (timeout never counts as elimination); distance mix varies with difficulty (easy favors 5m, expert favors 30m); removed unused constants
+- Fixed sixshot.ts: removed unused makeSpawn; targetSwitching.ts: removed unused timeoutMs
+- Registered all 5 Batch B factories (sixshot, moving-target, close-range-flick, target-switching, valorant-practice) in registry.ts + TRAINING_MODE_IDS; exported from index.ts; added registry lookup tests
+- Verified against Section 7.6 mode table: durations (Sixshot 60s, Moving target 40 trials/no premature cutoff, Close-range flick 60s/30 trials, Target switching 60s, Valorant practice 300000ms/5min), respawns, head/body (Valorant head circle + body silhouette at 2.2x radius), motion (Moving target strafing w/ direction changes, Valorant strafing on hard/expert)
+- Scripted session tests cover spawn behavior, hit/miss/timeout, score, completion, determinism per seed, engine-level lifecycle for all five modes
 
 Next: Phase 5.2 Batch A integration check, then UI integration (mode menu cards) — checklist stays open until UI integration.
 

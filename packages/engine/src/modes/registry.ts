@@ -6,6 +6,11 @@ import { createHeadshotMode } from './headshot.js';
 import { createReflexMode } from './reflex.js';
 import { createTrackingMode } from './tracking.js';
 import { createCrosshairStabilityMode } from './crosshairStability.js';
+import { createSixshotMode } from './sixshot.js';
+import { createMovingTargetMode } from './movingTarget.js';
+import { createCloseRangeFlickMode } from './closeRangeFlick.js';
+import { createTargetSwitchingMode } from './targetSwitching.js';
+import { createValorantPracticeMode } from './valorantPractice.js';
 import type { AimModeDefinition } from '../types.js';
 
 export type AimModeFactory = (options?: Record<string, unknown>) => AimModeDefinition;
@@ -49,6 +54,11 @@ export const TRAINING_MODE_IDS: readonly string[] = [
   'reflex',
   'tracking',
   'crosshair-stability',
+  'sixshot',
+  'moving-target',
+  'close-range-flick',
+  'target-switching',
+  'valorant-practice',
 ];
 
 registerMode({
@@ -90,4 +100,29 @@ registerMode({
   modeId: 'crosshair-stability',
   defaultDurationMs: 60000,
   create: options => createCrosshairStabilityMode(options),
+});
+registerMode({
+  modeId: 'sixshot',
+  defaultDurationMs: 60000,
+  create: options => createSixshotMode(options),
+});
+registerMode({
+  modeId: 'moving-target',
+  defaultDurationMs: 60000,
+  create: options => createMovingTargetMode(options),
+});
+registerMode({
+  modeId: 'close-range-flick',
+  defaultDurationMs: 60000,
+  create: options => createCloseRangeFlickMode(options),
+});
+registerMode({
+  modeId: 'target-switching',
+  defaultDurationMs: 60000,
+  create: options => createTargetSwitchingMode(options),
+});
+registerMode({
+  modeId: 'valorant-practice',
+  defaultDurationMs: 300000,
+  create: options => createValorantPracticeMode(options),
 });

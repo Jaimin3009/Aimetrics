@@ -102,8 +102,8 @@ export function createMovingTargetMode(options?: MovingTargetModeOptions): AimMo
       modeMisses += 1;
       return { remove: [TARGET_ID], add: [spawnTarget(modeRng!, speed, timeoutMs, 0)] };
     },
-    isComplete(activeMs: number, _durationMs: number, _stats?: AimModeStats): boolean {
-      return trialCount >= TRIAL_LIMIT || activeMs >= DEFAULT_DURATION_MS;
+    isComplete(_activeMs: number, _durationMs: number, stats?: AimModeStats): boolean {
+      return (stats?.trialCount ?? 0) >= TRIAL_LIMIT;
     },
     computeScore(hits: number, misses: number): number {
       return Math.max(0, 100 * hits - 50 * misses);
