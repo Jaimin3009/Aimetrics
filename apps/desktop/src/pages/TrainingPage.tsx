@@ -5,7 +5,12 @@ import { ArenaSession } from '../components/arena/ArenaSession';
 import { getDataService, makeTrainingConfigHash } from '../data/appData';
 import type { PersonalBestRecord, SessionRecord } from '../data/schemas';
 import { createAimMode } from '@valo-sens-lab/engine';
-import { MENU_MODES, TRAINING_MODE_IDS, menuModeFor } from '../components/training/modeCatalog';
+import {
+  MENU_MODES,
+  TRAINING_MODE_IDS,
+  menuModeFor,
+  valorantPracticeDifficultyLabel,
+} from '../components/training/modeCatalog';
 import { ModePreview } from '../components/training/ModePreview';
 
 const DURATIONS: readonly number[] = [30000, 60000, 90000] as const;
@@ -19,10 +24,18 @@ export function TrainingPage() {
   const [showArena, setShowArena] = useState(false);
   const [selectedModeId, setSelectedModeId] = useState<string>('gridshot');
   const [selectedDuration, setSelectedDuration] = useState<number>(DURATIONS[1]!);
+  const [modeOptions, setModeOptions] = useState<Record<string, Record<string, unknown>>>({});
   const [modeData, setModeData] = useState<Record<string, ModeCardData>>({});
   const [loading, setLoading] = useState(true);
 
   const mounted = useRef(true);
+
+  /** Resolved options for a mode, falling back to its menu defaults. */
+  const getModeOptions = useCallback(
+    (modeId: string): Record<string, unknown> | null =>
+      modeOptions[modeId] ?? menuModeFor(modeId).defaultOptions ?? null,
+    [modeOptions]
+  );
 
   useEffect(() => {
     mounted.current = true;
@@ -60,7 +73,7 @@ export function TrainingPage() {
             modeId,
             durationMs,
             sens: profile.sens,
-            modeOptions: menuModeFor(modeId).defaultOptions ?? null,
+            modeOptions: getModeOptions(modeId),
           });
           const [personalBest] = await Promise.all([
             dataService.getPersonalBest(profile.id, modeId, configHash),
@@ -79,11 +92,16 @@ export function TrainingPage() {
     return () => {
       mounted.current = false;
     };
-  }, [selectedDuration]);
+  }, [selectedDuration, getModeOptions]);
 
   const handleStart = useCallback((modeId: string) => {
     setSelectedModeId(modeId);
     setShowArena(true);
+  }, []);
+
+  const handleExit = useCallback((modeId: string, options: Record<string, unknown>) => {
+    setModeOptions(prev => ({ ...prev, [modeId]: options }));
+    setShowArena(false);
   }, []);
 
   if (showArena) {
@@ -96,7 +114,8 @@ export function TrainingPage() {
         key={selectedModeId}
         modeId={selectedModeId}
         durationMs={duration}
-        onExit={() => setShowArena(false)}
+        modeOptions={getModeOptions(selectedModeId)}
+        onExit={options => handleExit(selectedModeId, options ?? {})}
       />
     );
   }
@@ -127,6 +146,13 @@ export function TrainingPage() {
                 const personalBest = data?.personalBest ?? null;
                 const lastResult = data?.lastResult ?? null;
                 const isGridshot = mode.modeId === 'gridshot';
+                const resolvedOptions = getModeOptions(mode.modeId);
+                // Display the actual selected difficulty for valorant-practice so the
+                // menu stays in sync with the arena selection (and its PB).
+                const displayedDifficulty =
+                  mode.modeId === 'valorant-practice' && resolvedOptions?.['difficulty']
+                    ? valorantPracticeDifficultyLabel(String(resolvedOptions['difficulty']))
+                    : mode.difficulty;
                 return (
                   <Card
                     key={mode.modeId}
@@ -137,9 +163,9 @@ export function TrainingPage() {
                         <div>
                           <div className="mb-2 flex items-center gap-2">
                             <span
-                              className={`difficulty-chip difficulty-chip--${mode.difficulty.toLowerCase()}`}
+                              className={`difficulty-chip difficulty-chip--${displayedDifficulty.toLowerCase()}`}
                             >
-                              {mode.difficulty}
+                              {displayedDifficulty}
                             </span>
                             <span className="ml-auto text-xs text-[var(--text-tertiary)]">
                               {mode.durationLabel}

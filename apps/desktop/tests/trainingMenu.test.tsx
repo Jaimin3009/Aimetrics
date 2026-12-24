@@ -94,6 +94,10 @@ describe('TrainingPage mode menu', () => {
     expect(screen.getByTestId('pb-flick')).toHaveTextContent('Unavailable');
     expect(screen.getByTestId('last-result-flick')).toHaveTextContent('Unavailable');
     expect(screen.getByTestId('pb-valorant-practice')).toHaveTextContent('Unavailable');
+
+    // valorant-practice defaults to Medium difficulty, not Expert
+    // (defaultOptions medium must match the displayed difficulty).
+    expect(screen.queryByText('Expert')).not.toBeInTheDocument();
   });
 
   it('shows real per-mode personal bests and last results, keyed by mode and config', async () => {

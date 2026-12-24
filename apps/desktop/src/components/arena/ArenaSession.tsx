@@ -30,8 +30,10 @@ const HUD_THROTTLE_MS = 100;
 export interface ArenaSessionProps {
   readonly modeId: string;
   readonly durationMs?: number;
-  readonly modeOptions?: Record<string, unknown>;
-  readonly onExit?: () => void;
+  readonly modeOptions?: Record<string, unknown> | null;
+  /** Called when leaving the arena, with the final mode options so the menu
+    can keep them in sync (and show matching personal bests). */
+  readonly onExit?: (modeOptions: Record<string, unknown>) => void;
 }
 
 export function ArenaSession({
@@ -147,8 +149,8 @@ export function ArenaSession({
     finalizingRef.current = false;
     setPhase('idle');
     setResults(null);
-    onExit?.();
-  }, [onExit]);
+    onExit?.(modeOptions ?? {});
+  }, [modeOptions, onExit]);
 
   const finalizeSession = useCallback(
     async (state: SessionEngineState) => {

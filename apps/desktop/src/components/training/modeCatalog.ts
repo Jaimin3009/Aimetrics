@@ -2,7 +2,7 @@ export interface MenuMode {
   readonly modeId: string;
   readonly name: string;
   readonly description: string;
-  readonly difficulty: 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
+  readonly difficulty: 'Beginner' | 'Intermediate' | 'Medium' | 'Advanced' | 'Expert';
   readonly durationLabel: string;
   readonly scoreLabel: string;
   /** Default engine options for this mode (e.g. valorant-practice difficulty). */
@@ -138,7 +138,7 @@ export const MENU_MODES: readonly MenuMode[] = [
     name: 'Valorant-style Practice',
     description:
       'Generic humanoid silhouettes (canvas shapes, no Riot assets) appear from cover edges. Head circle and body shape; head hits flagged. Simulated practice, not an official Valorant mode.',
-    difficulty: 'Expert',
+    difficulty: 'Medium',
     durationLabel: '5 min',
     scoreLabel: 'Headshot rate, TTK, accuracy',
     defaultOptions: { difficulty: 'medium' },

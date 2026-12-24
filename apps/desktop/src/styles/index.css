@@ -26,12 +26,12 @@
 }
 
 @theme {
-  --color-bg: #0e0f13;
-  --color-surface: #16181f;
-  --color-surface-2: #1e212b;
-  --color-border: #2a2e3a;
-  --color-text: #e8eaf0;
-  --color-muted: #9aa1b2;
+  --color-bg: var(--bg-base);
+  --color-surface: var(--bg-elevated);
+  --color-surface-2: var(--bg-tertiary);
+  --color-border: var(--border-opaque);
+  --color-text: var(--text-primary);
+  --color-muted: var(--text-secondary);
   --color-accent: var(--accent-blue);
   --color-danger: var(--color-red);
   --color-ok: var(--color-green);
