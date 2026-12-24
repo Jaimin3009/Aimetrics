@@ -553,3 +553,35 @@ Fourth run f4c2c5c passed. Checked the 29/30 boundary and SessionEngine trial co
 ```text
 opencode run --auto --session ses_d580965c6ffeZ1oKgulC6x5V2m --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b "Phase 5.2 second repair ONLY closeRangeFlick.ts and its test and PROGRESS.md. Spec section 7 requires 30 trials. Current return trialCount >= TRIAL_LIMIT || activeMs >= DEFAULT_DURATION_MS fails with 29 trials at 60000ms. Replace time-based test first: assert false at 60000ms after 29 timeouts then true on trial 30. Fix completion to count only. Preserve strict spacing tests. Run pnpm lint, pnpm typecheck, pnpm test and commit these 3 files. No git restore, no other edits. Keep response brief. Same restrictions."
 ```
+
+## 2026-12-24 13:44:35 UTC — Phase 5.2
+
+5.3a d516af8. Confirmed lint, typecheck, 674/674 tests (jsdom canvas warning), desktop build, Chromium 38/38, Clippy and 2 Rust tests. No new network or secrets. Test injector exclusion suite passed. Repair needed for legacy PB keys, incomplete CSS in built assets and inaccessible practice settings.
+
+```text
+opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 5.3a mode menu and session wiring" "Follow AGENTS.md, read PROGRESS.md. Only Phase 5.3a menu and session wiring (sections 7,12,13,20,22). Read exact CSS tokens and user direction in SUPERVISOR_LOG.md near end. Apply tokens, glass nav/floating controls, opaque fallback, reduced motion. Training menu cards for all 13 registered modes with distinct previews, descriptions, durations/trials, difficulty, real PB and last result (Unavailable if absent). Select and launch selected factory from menu through ArenaSession with correct mode settings, save real per-mode results, no Gridshot hardcoding including test-only injector. Preserve Gridshot tests. Unit tests first. Renderer and trajectory and full E2E separate next tasks. No checklist ticks. Stay in repo. No destructive commands, secrets, remote git, installs, network tools or subagents. Use Windows PowerShell. Run pnpm lint, pnpm typecheck, pnpm test. Commit only task files and Section 22 PROGRESS.md report. No supervisor edits."
+```
+
+## 2026-12-24 13:56:39 UTC — Phase 5.2
+
+5.3a 5308202. Confirmed all 19 variables in built CSS, clean bundle, 678/678 unit tests, lint, typecheck, clippy and 2 Rust tests passed. Gridshot key corrected. Repair remaining old theme references and Expert label vs Medium.
+
+```text
+opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d57d8fce1ffeD9zSZtV59lnPsq "5.3a review failed. Production CSS missing --accent-blue-hover and --color-indigo. Move all 19 exact palette tokens into :root outside @theme and map old theme colors to these variables. Existing gridshot:L:30000:1 differs from training: JSON so dashboard and prior PB records disagree. Return gridshotConfigHash for default Gridshot without options from makeTrainingConfigHash. Add backwards compatibility regression test. UI offers Expert label but no difficulty selector for valorant-practice. Provide Easy Medium Hard Expert selection, default Medium, pass options to actual factory, injector, PB lookup and save with correct difficulty. Add tests. No unrelated changes. Run lint/typecheck/test/build, update PROGRESS and commit only task files. Same restrictions. Do not edit supervisor files."
+```
+
+## 2026-12-24 14:08:06 UTC — Phase 5.2
+
+5.3a 137266b. Confirmed all 19 built tokens, theme aliases and practice label. Build/lint/typecheck/678 tests/clippy/2 Rust tests passed. Found return from arena converts null options to empty object, changing PB keys. Final focused repair.
+
+```text
+opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d57d8fce1ffeD9zSZtV59lnPsq "5.3a review still fails: index.css line 29 --color-bg: #0e0f13; remains and body uses that. Map --color-bg/surface/surface-2/border/text/muted to var(--bg-base/bg-elevated/bg-tertiary/border-opaque/text-primary/text-secondary) respectively. modeCatalog.ts line 141 difficulty Expert conflicts with defaultOptions medium. Display actual selected practice difficulty on menu, keep selected practice options when returning so matching PB shows. Add regression test. Commit focused changes and PROGRESS, run lint/typecheck/test. Same restrictions."
+```
+
+## 2026-12-24 14:13:51 UTC — Phase 5.2
+
+5.3a f2c711c PASS. Verified null, omitted and empty keys are equivalent. Production desktop build passed. pnpm lint, typecheck and test passed (678/678). Chromium 38/38 in 39.3s. Rust Clippy and 2 tests passed. Renderer and end-to-end checks still required.
+
+```text
+opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d57d8fce1ffeD9zSZtV59lnPsq "5.3a final focused repair. ArenaSession onExit(modeOptions ?? {}) converts null to empty object so makeTrainingConfigHash changes on menu return, breaking PB for default modes incl Gridshot. Add regression tests for null vs empty vs omitted then normalize empty object to null before Gridshot special case AND general hashing in appData.ts. No other product changes. Update PROGRESS.md, run lint/typecheck/test and commit. Same restrictions."
+```
