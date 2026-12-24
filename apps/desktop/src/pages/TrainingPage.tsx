@@ -5,7 +5,7 @@ import { ArenaSession } from '../components/arena/ArenaSession';
 import { getDataService, makeTrainingConfigHash } from '../data/appData';
 import type { PersonalBestRecord, SessionRecord } from '../data/schemas';
 import { createAimMode } from '@valo-sens-lab/engine';
-import { MENU_MODES, TRAINING_MODE_IDS } from '../components/training/modeCatalog';
+import { MENU_MODES, TRAINING_MODE_IDS, menuModeFor } from '../components/training/modeCatalog';
 import { ModePreview } from '../components/training/ModePreview';
 
 const DURATIONS: readonly number[] = [30000, 60000, 90000] as const;
@@ -60,6 +60,7 @@ export function TrainingPage() {
             modeId,
             durationMs,
             sens: profile.sens,
+            modeOptions: menuModeFor(modeId).defaultOptions ?? null,
           });
           const [personalBest] = await Promise.all([
             dataService.getPersonalBest(profile.id, modeId, configHash),

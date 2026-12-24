@@ -91,6 +91,12 @@ export function makeTrainingConfigHash(input: {
   readonly sens: number;
   readonly modeOptions?: Record<string, unknown> | null;
 }): string {
+  // Default Gridshot (no mode options) keeps the historic
+  // `gridshot:L:<durationMs>:<sens>` hash so dashboard and pre-existing
+  // personal-best records stay compatible with the new per-mode scheme.
+  if (input.modeId === 'gridshot' && !input.modeOptions) {
+    return gridshotConfigHash(input.durationMs, input.sens);
+  }
   // `null` (no options) serializes identically whether the caller omits the
   // property or passes `undefined`, so menu lookups and session saves agree.
   const options = sortedValue(input.modeOptions ?? null);

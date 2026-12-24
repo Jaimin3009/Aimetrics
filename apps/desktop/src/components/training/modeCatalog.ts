@@ -5,6 +5,19 @@ export interface MenuMode {
   readonly difficulty: 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
   readonly durationLabel: string;
   readonly scoreLabel: string;
+  /** Default engine options for this mode (e.g. valorant-practice difficulty). */
+  readonly defaultOptions?: Record<string, unknown>;
+}
+
+export const VALORANT_PRACTICE_DIFFICULTIES: readonly string[] = [
+  'easy',
+  'medium',
+  'hard',
+  'expert',
+] as const;
+
+export function valorantPracticeDifficultyLabel(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 /**
@@ -128,6 +141,7 @@ export const MENU_MODES: readonly MenuMode[] = [
     difficulty: 'Expert',
     durationLabel: '5 min',
     scoreLabel: 'Headshot rate, TTK, accuracy',
+    defaultOptions: { difficulty: 'medium' },
   },
 ] as const;
 

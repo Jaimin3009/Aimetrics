@@ -52,11 +52,12 @@ export function maybeAttachTestInjector(deps: TestInjectorDeps): void {
       sens = 0.17,
       durationMs = 30000,
       hfovDeg = 103,
+      modeOptions?: Record<string, unknown>,
       nowMs = performance.now()
     ): void => {
       let eng = engineRef.current;
       if (!eng || eng.getState(nowMs).phase === 'finished') {
-        const mode = createAimMode(modeId);
+        const mode = createAimMode(modeId, modeOptions);
         const config: SessionConfig = {
           modeId,
           seed,
@@ -67,6 +68,7 @@ export function maybeAttachTestInjector(deps: TestInjectorDeps): void {
           durationMs: mode.defaultDurationMs ?? durationMs,
           refreshHz: 60,
           inputMode: shellRef.current?.inputMode ?? 'unadjusted',
+          ...(modeOptions !== undefined ? { modeOptions } : {}),
         };
         eng = new SessionEngine(config, mode);
         engineRef.current = eng;

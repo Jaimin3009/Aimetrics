@@ -2,12 +2,12 @@ import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   createSessionEngine,
+  createAimMode,
   ENGINE_VERSION,
   type SessionConfig,
   type SessionEngineState,
   type SessionPhase,
 } from '@valo-sens-lab/engine';
-import { createAimMode, type AimModeDefinition } from '@valo-sens-lab/engine';
 import type { PointerLockShell } from '../../input/pointerLockShell';
 import { createArenaScratch, type ArenaScratch } from '../../render/arenaRenderer';
 import { useSettingsStore } from '../../state/useSettingsStore';
@@ -37,7 +37,7 @@ export interface ArenaSessionProps {
 export function ArenaSession({
   modeId,
   durationMs: durationMsProp,
-  modeOptions,
+  modeOptions: initialModeOptions,
   onExit,
 }: ArenaSessionProps) {
   const {
@@ -50,9 +50,12 @@ export function ArenaSession({
   const { activeProfile } = useProfileStore();
   const navigate = useNavigate();
 
-  const modeDef: AimModeDefinition = createAimMode(modeId, modeOptions);
-  const durationMs = durationMsProp ?? modeDef.defaultDurationMs;
   const menu = menuModeFor(modeId);
+  const durationMs = durationMsProp ?? createAimMode(modeId).defaultDurationMs;
+
+  const [modeOptions, setModeOptions] = useState<Record<string, unknown> | null>(
+    initialModeOptions ?? menu.defaultOptions ?? null
+  );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const scratchRef = useRef<ArenaScratch>(createArenaScratch());
@@ -234,7 +237,11 @@ export function ArenaSession({
       }
       const now = performance.now();
       let eng = engineRef.current;
-      if (!eng || configRef.current?.modeId !== modeId) {
+      if (
+        !eng ||
+        configRef.current?.modeId !== modeId ||
+        configRef.current?.modeOptions !== modeOptions
+      ) {
         const profile = activeProfile;
         if (!profile) {
           shell.exitLock();
@@ -251,9 +258,9 @@ export function ArenaSession({
           durationMs,
           refreshHz: refreshHz || 60,
           inputMode: shell.inputMode,
-          ...(modeOptions !== undefined ? { modeOptions } : {}),
+          ...(modeOptions !== null && modeOptions !== undefined ? { modeOptions } : {}),
         };
-        eng = createSessionEngine(config, modeDef);
+        eng = createSessionEngine(config, createAimMode(modeId, modeOptions ?? undefined));
         engineRef.current = eng;
         configRef.current = config;
         setInputMode(shell.inputMode);
@@ -269,7 +276,7 @@ export function ArenaSession({
       phaseRef.current = 'countdown';
       setPhase('countdown');
     },
-    [activeProfile, modeId, durationMs, invertY, refreshHz, modeOptions, modeDef]
+    [activeProfile, modeId, durationMs, invertY, refreshHz, modeOptions]
   );
 
   const handleStart = useCallback(() => {
@@ -339,6 +346,8 @@ export function ArenaSession({
           description={menu.description}
           difficulty={menu.difficulty}
           durationLabel={durationLabel}
+          modeOptions={modeOptions}
+          onModeOptionsChange={setModeOptions}
           onStart={handleStart}
         />
       )}

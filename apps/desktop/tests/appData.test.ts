@@ -383,7 +383,30 @@ describe('saveTrainingSession (localStorage)', () => {
     const a = makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 60000, sens: 0.17 });
     const b = makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 60000, sens: 0.17 });
     expect(a).toBe(b);
-    expect(a).toMatch(/^training:/);
+    expect(a).toBe(gridshotConfigHash(60000, 0.17));
+  });
+
+  it('makeTrainingConfigHash returns gridshotConfigHash for default Gridshot (backwards compat)', () => {
+    expect(makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 30000, sens: 1 })).toBe(
+      gridshotConfigHash(30000, 1)
+    );
+    expect(makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 60000, sens: 0.17 })).toBe(
+      gridshotConfigHash(60000, 0.17)
+    );
+    expect(gridshotConfigHash(30000, 1)).toBe('gridshot:L:30000:1');
+    expect(gridshotConfigHash(60000, 0.17)).toBe('gridshot:L:60000:0.17');
+  });
+
+  it('makeTrainingConfigHash keys personal bests by valorant-practice difficulty', () => {
+    const base = { modeId: 'valorant-practice', durationMs: 300000, sens: 0.17 };
+    const medium = makeTrainingConfigHash({ ...base, modeOptions: { difficulty: 'medium' } });
+    const easy = makeTrainingConfigHash({ ...base, modeOptions: { difficulty: 'easy' } });
+    const expert = makeTrainingConfigHash({ ...base, modeOptions: { difficulty: 'expert' } });
+    expect(medium).not.toBe(easy);
+    expect(easy).not.toBe(expert);
+    expect(expert).not.toBe(medium);
+    expect(medium).toMatch(/^training:.*"difficulty":"medium"/);
+    expect(makeTrainingConfigHash({ ...base })).not.toBe(medium);
   });
 
   it('makeTrainingConfigHash separates modes, durations and sensitivity', () => {

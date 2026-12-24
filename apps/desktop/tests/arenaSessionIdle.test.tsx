@@ -81,8 +81,35 @@ describe('ArenaSession idle panel (mode wiring)', () => {
     );
     await flushMockedRefreshRate();
     expect(screen.getByTestId('btn-start-valorant-practice')).toBeInTheDocument();
-    expect(screen.getByText('Expert')).toBeInTheDocument();
     expect(screen.getByText(/5 min/)).toBeInTheDocument();
+    unmount();
+  });
+
+  it('valorant-practice shows difficulty selector defaulting to Medium', async () => {
+    const { unmount } = render(
+      <BrowserRouter>
+        <ArenaSession modeId="valorant-practice" />
+      </BrowserRouter>
+    );
+    await flushMockedRefreshRate();
+    expect(screen.getByTestId('difficulty-medium')).toBeInTheDocument();
+    expect(screen.getByTestId('difficulty-medium')).toHaveClass(/bg-\[var\(--accent-blue\)\]/);
+    expect(screen.getByTestId('difficulty-easy')).toBeInTheDocument();
+    expect(screen.getByTestId('difficulty-hard')).toBeInTheDocument();
+    expect(screen.getByTestId('difficulty-expert')).toBeInTheDocument();
+    unmount();
+  });
+
+  it('valorant-practice difficulty selection changes the selected chip', async () => {
+    const { unmount } = render(
+      <BrowserRouter>
+        <ArenaSession modeId="valorant-practice" />
+      </BrowserRouter>
+    );
+    await flushMockedRefreshRate();
+    fireEvent.click(screen.getByTestId('difficulty-easy'));
+    expect(screen.getByTestId('difficulty-easy')).toHaveClass(/bg-\[var\(--accent-blue\)\]/);
+    expect(screen.getByTestId('difficulty-medium')).not.toHaveClass(/bg-\[var\(--accent-blue\)\]/);
     unmount();
   });
 

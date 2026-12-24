@@ -1,18 +1,9 @@
 @import 'tailwindcss';
 
-@theme {
-  --color-bg: #0e0f13;
-  --color-surface: #16181f;
-  --color-surface-2: #1e212b;
-  --color-border: #2a2e3a;
-  --color-text: #e8eaf0;
-  --color-muted: #9aa1b2;
-  --color-accent: #8b5cf6;
-  --color-danger: #ef4444;
-  --color-ok: #22c55e;
-  --color-warn: #f59e0b;
-
-  /* Phase 5.3a design tokens (liquid glass theme, SUPERVISOR_LOG.md) */
+/* Phase 5.3a design tokens (liquid glass theme, SUPERVISOR_LOG.md)
+   All 19 exact palette tokens live in :root so they are available to
+   production CSS outside Tailwind's @theme layer. */
+:root {
   --bg-base: #000000;
   --bg-elevated: #1c1c1e;
   --bg-tertiary: #2c2c2e;
@@ -32,6 +23,19 @@
   --color-teal: #64d2ff;
   --color-indigo: #5e5ce6;
   --color-purple: #bf5af2;
+}
+
+@theme {
+  --color-bg: #0e0f13;
+  --color-surface: #16181f;
+  --color-surface-2: #1e212b;
+  --color-border: #2a2e3a;
+  --color-text: #e8eaf0;
+  --color-muted: #9aa1b2;
+  --color-accent: var(--accent-blue);
+  --color-danger: var(--color-red);
+  --color-ok: var(--color-green);
+  --color-warn: var(--color-orange);
 
   --radius-base: 10px;
   --spacing-1: 4px;
