@@ -931,3 +931,35 @@ pnpm build
 **Next** — Phase 6.1c desktop planner.
 
 **Open issues** — No runner or analysis yet. Native checks remain open.
+
+## 2026-12-24 23:33 IST — Phase 6.1c interactive planner
+
+**Completed** — Replaced the placeholder with profile-based presets, 2–10 editable sensitivities, six weights, validation and a blind or numeric schedule preview. Added desktop styles and eight Chromium tests in labPlanner.spec.ts.
+
+**Checks**
+
+```text
+Before UI: getByRole('spinbutton', { name: 'Candidate 1' }) — Error: element(s) not found
+pnpm lint
+All matched files use Prettier code style!
+pnpm typecheck
+types=0
+pnpm test
+Test Files  42 passed (42)
+Tests  739 passed (739)
+pnpm build
+✓ built in 1.61s
+pnpm test:e2e --reporter=line --workers=2 --timeout=90000
+59 passed (1.8m)
+Candidate bounds, hundredth validation and blind page passed
+cargo clippy -- -D warnings
+Finished `dev` profile [optimized + debuginfo] target(s) in 18.88s
+cargo test
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+**Decisions** — Default to Quick with blind preview. Generate the schedule on Preview and reset the editor on profile or sensitivity change. Extended the Chromium timeout for cold startup.
+
+**Next** — Phase 6 block runner, rest and saved progress.
+
+**Open issues** — Preview may require scrolling. At 1280×820 its bottom edge starts about 6 px below the viewport. Native checks remain open. jsdom Canvas warnings persist. No run execution or results yet.

@@ -656,3 +656,51 @@ PASS. 49 focused tests. ESLint automatic fix for 4:6 Use an `interface` instead 
 ```text
 opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d571dca0dffeR58o6XW416joth "Tests 36 failed | 13 passed (49). TypeError: createLabPlan is not a function. Implement now. No further exploration, no shell. Use edit on packages/core/src/labPlanner.ts to append implementation as specified. Import and re-export DEFAULT_WEIGHTS from ./scoring.js, type LabWeights=Record<keyof typeof DEFAULT_WEIGHTS, number>. Validate exact keys, nonnegative finite total 100, candidate hundredths via tolerance and distinct integer steps. RangeError. Use generateBlockSchedule from ./protocol.js, labelMap {} when off, roundSeeds from seed plus round index unsigned. Export type LabPlan. Append export * from './labPlanner.js' to packages/core/src/index.ts. Correct ONLY mistaken sort order in packages/core/tests/labPlanner.test.ts expected keys (roundSeeds before rounds per JS sort). Stop."
 ```
+
+## 2026-12-24 23:09 +05:30 — Phase 6.1c browser tests
+
+Git 2.53.0.windows.2, Node v26.15.1, pnpm 12.30.1, rustc and cargo 1.100.1. opencode --version v2.6.7, opencode models confirmed approved model and opencode run "Reply with the single word: ready" returned ready. Temporary exact allowlist for two UI files and one browser test. Initial test run failed during page.goto before assertions. Review identified three erroneous assumptions. Repair in same session.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 6.1c browser tests" "Supervisor handled AGENTS, progress, git, runs checks. No reads or shell. One write only then stop. Write apps/desktop/tests/e2e/labPlanner.spec.ts concise Playwright tests with @playwright/test. beforeEach page.goto('/') click getByTestId onboarding-skip then nav-sensitivity-lab. Default Quick 4 numeric spinbuttons named Candidate 1 through Candidate 4, Standard button 5, Full button 8. Button Add candidate, button Remove candidate 1. Checkbox Blind mode checked. Button Preview schedule. Blind preview getByTestId lab-schedule eight exact Setting [A-D] chips and no decimals. Edit plan button returns. Uncheck blind and verify first candidate input value appears as fixed two decimals in preview. Duplicate candidate or change Flick weight spinbutton from 20 to 19 disables preview with role alert. No other files or calls."
+```
+
+## 2026-12-24 23:10 +05:30 — Phase 6.1c test correction
+
+Two corrections passed review, but line 31 still asserts the first candidate disappears after renumbering. Remove stale assertion in UI run.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d56e01e2bffew7xF2vtu72kvUn "Error: page.goto: Test timeout of 30000ms exceeded. Supervisor retries with longer timeout. Fix three incorrect assumptions ONLY via edits to apps/desktop/tests/e2e/labPlanner.spec.ts. No reads or shell. 1 after Remove candidate 1 assert 4 candidate spinbuttons via regex /^Candidate [0-9]+$/ since numbering updates. 2 read input value BEFORE clicking Preview schedule in unblinded test as editor unmounts. 3 no Duplicate candidate button, instead fill Candidate 2 with Candidate 1 inputValue. Stop after those test edits."
+```
+
+## 2026-12-24 23:22 +05:30 — Phase 6.1c planner UI
+
+Navigation passed (34.0s). Quick failed before implementation as expected, Candidate 1 not found. After edits TypeScript failed TS2345 seed, TS2339 block.map, TS7006 ci/k, TS2322 outline. ESLint unused Card and set-state-in-effect. CSS overrides palette and lacks opaque fallback. Same-session repair.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d56e01e2bffew7xF2vtu72kvUn "Phase 6.1c implement planner now. No shell, no exploration. First DELETE obsolete line 31 containing not.toBeVisible() from apps/desktop/tests/e2e/labPlanner.spec.ts since candidates renumber. Then rewrite apps/desktop/src/pages/SensitivityLabPage.tsx (read only this file if required) and write apps/desktop/src/styles/lab.css imported from page. Named export SensitivityLabPage, data-testid sensitivity-lab-page with h1 Sensitivity Lab always. useProfileStore from ../state/useProfileStore selector s=>s.activeProfile; unavailable if missing or invalid, key editor by profile.id and profile.sens. Import presetCandidates(preset,currentSens), createLabPlan(preset,candidates:number[],seed:number,blind:boolean,weights), DEFAULT_WEIGHTS, types Preset, LabPlan, LabWeights from @valo-sens-lab/core. Preset lowercase quick standard full. Meet all 8 tests. Quick default, preset buttons with approximate times. Editable numeric inputs as strings step .01, add unique/remove 2 to 10, blind checked, weights flick micro stability tracking firstShot consistency total 100. Validation via createLabPlan with seed 0 catching errors incl empty inputs, one accessible role alert. Generate random uint32 seed via crypto.getRandomValues on Preview schedule click. Preview replaces editor. LabPlan.schedule number[][] zero-based candidate indices, labelMap Record<string,number> maps letters to sensitivity: reverse lookup by candidate VALUE for blind Setting A etc, hide all values when blind. Show rounds, blocks, Edit plan. No fake start. Compact polished responsive two-column cards and glass floating action bar via scoped CSS variables --bg-base --bg-elevated --bg-tertiary --bg-glass --accent-blue --border-subtle --text-primary --text-secondary --color-red --color-teal with opaque fallback and reduced motion. Strict TS noUncheckedIndexedAccess. Under 350 lines. Stop after writes."
+```
+
+## 2026-12-24 23:25 +05:30 — Planner UI repair 1
+
+Typecheck and 8 Chromium tests passed (28.0s), ESLint react-hooks/preserve-manual-memoization failed. Key on inner div does not reset component state on profile change. Same-session repair.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d56e01e2bffew7xF2vtu72kvUn "Repair 1. Only edit SensitivityLabPage.tsx and lab.css. No shell. Do NOT change tests. TS2345 Argument of type 'number | undefined' is not assignable to parameter of type 'number': seed use crypto.getRandomValues(new Uint32Array(1))[0] ?? 0. TS2339 Property 'map' does not exist on type 'number' and TS7006 ci/k: replace entire block.map with ONE span className lab-chip containing labelFor(plan.candidates[block]!) because block is candidate index. TS2322 outline use secondary. ESLint 'Card' is defined but never used remove import. Avoid calling setState() directly within an effect: remove useEffect, setError state and all setError calls. Derive error with useMemo returning string or null from validation, reject blank weight. Simplify. Parent SensitivityLabPage conditionally render keyed Editor with valid profile.sens >= 0.005 and key profile id and sens. NO hardcoded fallback candidates. Full time must say Multiple sittings. Remove Seed display. Add aria-label Remove candidate N per button with actual index+1. role group instead of radiogroup and aria-pressed on presets. CSS delete ALL local token declarations in .lab-page to inherit exact global palette. Use grid wrapper around candidate & weight cards for two columns responsive. Sticky action bar in flow, opaque bg-elevated fallback then @supports backdrop-filter bg-glass. Scope reduced motion. Stop."
+```
+
+## 2026-12-24 23:29 +05:30 — Planner UI repair 2
+
+PASS logic. pnpm lint/typecheck/build passed, 739 unit tests passed. Chromium separately verified 2–10 candidates, step validation and no decimals on blind preview. Visual review at 1280x820 showed Preview partly below viewport. Sticky bar uses top and lacks blur declaration. CSS repair requested.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d56e01e2bffew7xF2vtu72kvUn "Small targeted edits to apps/desktop/src/pages/SensitivityLabPage.tsx only. Read current formatted file first. No shell. ESLint 145:20 error Compilation Skipped: Existing memoization could not be preserved react-hooks/preserve-manual-memoization. Replace ONLY labelFor useMemo with plain function labelFor(v: number): string using plan?.blind, return Unavailable instead of decimals for missing blind mapping. Keep validation useMemo. Fix stale profile state: before first useState end SensitivityLabPage by returning unavailable message and same h1/testid if !profile else return <Editor key={profile.id + '-' + profile.sens} profile={profile} />. Move all useState and rendering into function Editor({profile}: {profile: {id:number; sens:number}}) and remove later redundant missing profile and div key. Show live weight sum out of 100 instead of repeating list; firstShot label First shot. Fix hundredths step errors with friendly wording rather than showing createLabPlan prefix. No other changes, stop."
+```
+
+## 2026-12-24 23:33 +05:30 — Planner UI repair 3
+
+Functional acceptance passed for planner only. Rechecked after Prettier. Lint, typecheck and build passed, 739 Vitest tests and 59 Chromium tests passed. Clippy and 2 Rust tests passed. Red flag scan clean, project configuration restored byte-for-byte. Six runs reached for this subtask. At 1280×820 the initial button bottom is 826.16px. Verified scrolling to Preview at 1280×820, 1024×720 and 960×600 with pixel rounding. No further attempts. Phase checkbox stays open.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d56e01e2bffew7xF2vtu72kvUn "Last CSS repair only. At 1280x820 Preview schedule is partly below viewport because .lab-action-bar has top: 1rem and no blur. Edit ONLY apps/desktop/src/styles/lab.css. In .lab-action-bar replace top: 1rem with bottom: 0.75rem; and add display:flex; justify-content:flex-end; border:1px solid var(--border-subtle); border-radius:1rem; box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 8px 24px rgba(0,0,0,0.22); padding:0.75rem; instead of old padding. Keep opaque fallback and add backdrop-filter:blur(18px) saturate(150%); inside existing @supports with glass. No other changes. Stop."
+```
