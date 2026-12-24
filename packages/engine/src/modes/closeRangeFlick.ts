@@ -24,7 +24,6 @@ export function createCloseRangeFlickMode(options?: CloseRangeFlickModeOptions):
   const timeoutMs = options?.timeoutMs ?? TIMEOUT_MS;
   let modeRng: SeededRng | null = null;
   let currentYaw = 0;
-  let trialCount = 0;
   let nextId = 0;
 
   function spawnTarget(rng: SeededRng): TargetSpawn {
@@ -53,7 +52,6 @@ export function createCloseRangeFlickMode(options?: CloseRangeFlickModeOptions):
     ): readonly TargetSpawn[] {
       modeRng = rng;
       currentYaw = 0;
-      trialCount = 0;
       nextId = 0;
       return [spawnTarget(rng)];
     },
@@ -64,7 +62,6 @@ export function createCloseRangeFlickMode(options?: CloseRangeFlickModeOptions):
       _nowActiveMs: number
     ): ModeTargetDelta {
       modeRng = rng;
-      trialCount += 1;
       return { remove: [_targetId], add: [spawnTarget(modeRng!)] };
     },
     onMiss(_config: SessionConfig, _nowActiveMs: number): ModeTargetDelta {
@@ -77,11 +74,10 @@ export function createCloseRangeFlickMode(options?: CloseRangeFlickModeOptions):
       _nowActiveMs: number
     ): ModeTargetDelta {
       modeRng = rng;
-      trialCount += 1;
       return { remove: [targetId], add: [spawnTarget(modeRng!)] };
     },
-    isComplete(activeMs: number, _durationMs: number, _stats?: AimModeStats): boolean {
-      return trialCount >= TRIAL_LIMIT || activeMs >= DEFAULT_DURATION_MS;
+    isComplete(_activeMs: number, _durationMs: number, stats?: AimModeStats): boolean {
+      return (stats?.trialCount ?? 0) >= TRIAL_LIMIT;
     },
     computeScore(hits: number, misses: number): number {
       return Math.max(0, 100 * hits - 50 * misses);

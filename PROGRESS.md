@@ -799,12 +799,12 @@ Decisions:
 - Fixed TrialOutcomeMetrics.isHeadshot to be optional (boolean | undefined) under exactOptionalPropertyTypes
 - Fixed processTimeouts to accept and pass rng to mode.onTimeout; sessionEngine passes this.rng
 - Fixed applyTargetDelta to preserve visibleAtMs/visibleAtActiveMs when re-adding an existing targetId (direction changes preserve moving target timeout)
-- Fixed closeRangeFlick.ts: placement is now a yaw-only signed step of 30..120 deg with pitch 0, so consecutive targets are strictly 30..120 deg apart (angularDistanceDeg), restoring the strict per-pair test with no tolerance
+- Fixed closeRangeFlick.ts: placement is a yaw-only signed step of 30..120 deg with pitch 0, so consecutive targets are strictly 30..120 deg apart (angularDistanceDeg), strict per-pair test with no tolerance; isComplete is trial-count gated (stats.trialCount >= 30) with no 60s time-based completion, so 29 trials at 60000ms is not complete and trial 30 is complete
 - Fixed movingTarget.ts: spawnTarget now uses closure timeoutMs (custom option was ignored); removed double kinematics application in onTick; removed dead nextId; isComplete is trial-count gated (stats.trialCount >= 40) with no premature 60s cutoff
 - Fixed valorantPractice.ts: onTimeout never increments enemiesEliminated (timeout never counts as elimination); distance mix varies with difficulty (easy favors 5m, expert favors 30m); removed unused constants
 - Fixed sixshot.ts: removed unused makeSpawn; targetSwitching.ts: removed unused timeoutMs
 - Registered all 5 Batch B factories (sixshot, moving-target, close-range-flick, target-switching, valorant-practice) in registry.ts + TRAINING_MODE_IDS; exported from index.ts; added registry lookup tests
-- Verified against Section 7.6 mode table: durations (Sixshot 60s, Moving target 40 trials/no premature cutoff, Close-range flick 60s/30 trials, Target switching 60s, Valorant practice 300000ms/5min), respawns, head/body (Valorant head circle + body silhouette at 2.2x radius), motion (Moving target strafing w/ direction changes, Valorant strafing on hard/expert)
+- Verified against Section 7.6 mode table: durations (Sixshot 60s, Moving target 40 trials/no premature cutoff, Close-range flick 30 trials trial-count gated/no 60s completion, Target switching 60s, Valorant practice 300000ms/5min), respawns, head/body (Valorant head circle + body silhouette at 2.2x radius), motion (Moving target strafing w/ direction changes, Valorant strafing on hard/expert)
 - Scripted session tests cover spawn behavior, hit/miss/timeout, score, completion, determinism per seed, engine-level lifecycle for all five modes
 
 Next: Phase 5.2 Batch A integration check, then UI integration (mode menu cards) — checklist stays open until UI integration.

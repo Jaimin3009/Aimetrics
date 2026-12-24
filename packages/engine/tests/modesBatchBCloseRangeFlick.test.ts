@@ -111,9 +111,19 @@ describe('close-range flick mode', () => {
     expect(CLOSE_RANGE_FLICK_MODE.computeScore(0, 0)).toBe(0);
   });
 
-  it('is complete at 60s (time-based)', () => {
-    expect(CLOSE_RANGE_FLICK_MODE.isComplete(60000, 60000)).toBe(true);
-    expect(CLOSE_RANGE_FLICK_MODE.isComplete(1000, 60000)).toBe(false);
+  it('is complete at trial 30 only, not at 60000ms after 29 timeouts', () => {
+    const mode = CLOSE_RANGE_FLICK_MODE;
+    // 29 trials at 60000ms is not complete
+    expect(mode.isComplete(60000, 60000, { hits: 0, misses: 29, shots: 29, trialCount: 29 })).toBe(
+      false
+    );
+    // trial 30 is complete regardless of elapsed time
+    expect(mode.isComplete(0, 60000, { hits: 0, misses: 30, shots: 30, trialCount: 30 })).toBe(
+      true
+    );
+    expect(mode.isComplete(1000, 60000, { hits: 30, misses: 0, shots: 30, trialCount: 30 })).toBe(
+      true
+    );
   });
 
   it('engine: hit then timeout cycles through trials', () => {
