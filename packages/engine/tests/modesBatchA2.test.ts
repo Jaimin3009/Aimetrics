@@ -445,6 +445,7 @@ describe('crosshair-stability mode', () => {
     expect(engine.getState(t).extraMetrics.holdsCompleted).toBe(6);
     const trajs = engine.getState(t).extraMetrics.holdTrajectories as unknown[];
     expect(trajs.length).toBe(6);
+    expect(trajs.map(h => (h as { holdIdx: number }).holdIdx)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(engine.getSummary().score).toBeGreaterThanOrEqual(0);
   });
 });

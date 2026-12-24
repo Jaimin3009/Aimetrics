@@ -7,6 +7,7 @@ import {
   type SessionConfig,
   type SessionEngineState,
   type SessionPhase,
+  type HoldTrajectory,
 } from '@valo-sens-lab/engine';
 import type { PointerLockShell } from '../../input/pointerLockShell';
 import { createArenaScratch, type ArenaScratch } from '../../render/arenaRenderer';
@@ -111,6 +112,7 @@ export function ArenaSession({
     saveStatus: 'saved' | 'error' | null;
     personalBest: PersonalBestRecord | null;
     personalBestUpdated: boolean;
+    holdTrajectories?: readonly HoldTrajectory[];
   } | null>(null);
 
   const handlePause = useCallback(() => {
@@ -158,6 +160,8 @@ export function ArenaSession({
       finalizingRef.current = true;
       const profile = activeProfile;
       const config = configRef.current;
+      const holdTrajectories = state.extraMetrics['holdTrajectories'] as
+        readonly HoldTrajectory[] | undefined;
       if (!profile || !config) {
         setPhase('results');
         return;
@@ -179,7 +183,7 @@ export function ArenaSession({
           inputMode: config.inputMode,
           refreshHz: config.refreshHz,
           seed: config.seed,
-          durationMs: config.durationMs,
+          durationMs: Math.round(state.activeMs),
           pausedMs: state.pausedMs,
           lowFps: state.lowFps,
           engineVersion: ENGINE_VERSION,
@@ -199,10 +203,11 @@ export function ArenaSession({
           accuracy: state.accuracy,
           hits: state.hits,
           misses: state.misses,
-          durationMs: config.durationMs,
+          durationMs: Math.round(state.activeMs),
           inputMode: config.inputMode,
           refreshHz: config.refreshHz,
           lowFps: state.lowFps,
+          ...(holdTrajectories !== undefined ? { holdTrajectories } : {}),
           saveStatus: 'saved',
           personalBest: result.personalBest,
           personalBestUpdated: result.personalBestUpdated,
@@ -214,10 +219,11 @@ export function ArenaSession({
           accuracy: state.accuracy,
           hits: state.hits,
           misses: state.misses,
-          durationMs: config.durationMs,
+          durationMs: Math.round(state.activeMs),
           inputMode: config.inputMode,
           refreshHz: config.refreshHz,
           lowFps: state.lowFps,
+          ...(holdTrajectories !== undefined ? { holdTrajectories } : {}),
           saveStatus: 'error',
           personalBest: null,
           personalBestUpdated: false,
@@ -367,6 +373,11 @@ export function ArenaSession({
 
       {(phase === 'running' || phase === 'paused') && (
         <>
+          {modeId === 'valorant-practice' && (
+            <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-[var(--text-secondary)]">
+              Simulated practice, not an official Valorant mode.
+            </p>
+          )}
           <ArenaHud
             visible={phase === 'running'}
             remainingMs={hud.remainingMs}
@@ -412,18 +423,7 @@ export function ArenaSession({
 
       {phase === 'results' && results && (
         <ResultsScreen
-          mode={results.mode}
-          score={results.score}
-          accuracy={results.accuracy}
-          hits={results.hits}
-          misses={results.misses}
-          durationMs={results.durationMs}
-          inputMode={results.inputMode}
-          refreshHz={results.refreshHz}
-          lowFps={results.lowFps}
-          saveStatus={results.saveStatus}
-          personalBest={results.personalBest}
-          personalBestUpdated={results.personalBestUpdated}
+          {...results}
           onPlayAgain={handlePlayAgain}
           onBackToTraining={handleExit}
           onViewDashboard={handleViewDashboard}

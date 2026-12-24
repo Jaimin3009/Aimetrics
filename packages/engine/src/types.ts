@@ -63,6 +63,7 @@ export interface TargetMetadata extends TargetMotion {
   readonly colorHint?: TargetColorHint;
   readonly shape?: TargetShape;
   readonly groupId?: string;
+  readonly coverYawDeg?: number;
   readonly singleClickPerExposure?: boolean;
 }
 
@@ -95,6 +96,7 @@ export interface ActiveTarget {
   readonly colorHint?: TargetColorHint;
   readonly shape?: TargetShape;
   readonly groupId?: string;
+  readonly coverYawDeg?: number;
   readonly singleClickPerExposure?: boolean;
 }
 
@@ -110,6 +112,7 @@ export interface TargetSpawn {
   readonly colorHint?: TargetColorHint;
   readonly shape?: TargetShape;
   readonly groupId?: string;
+  readonly coverYawDeg?: number;
   readonly singleClickPerExposure?: boolean;
 }
 

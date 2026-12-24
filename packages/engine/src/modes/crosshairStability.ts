@@ -58,7 +58,6 @@ export function createCrosshairStabilityMode(
   let phase: 'waiting' | 'holding' | 'awaitingShoot' = 'waiting';
   let holdTimerMs = 0;
   let holdStartMs = 0;
-  let holdIdx = 0;
   const trajectories: HoldTrajectory[] = [];
   let currentPoints: HoldTrajectoryPoint[] = [];
   let lastScore = 0;
@@ -76,7 +75,7 @@ export function createCrosshairStabilityMode(
       : 0;
     const maxDev = currentPoints.length ? Math.max(...currentPoints.map(p => p.deviationDeg)) : 0;
     trajectories.push({
-      holdIdx,
+      holdIdx: holdsCompleted,
       targetYawDeg: targetYaw,
       targetPitchDeg: targetPitch,
       targetRDeg: rDeg,
@@ -102,7 +101,6 @@ export function createCrosshairStabilityMode(
       holdsCompleted = 0;
       phase = 'waiting';
       holdTimerMs = 0;
-      holdIdx = 0;
       trajectories.length = 0;
       currentPoints = [];
       lastScore = 0;

@@ -1,3 +1,4 @@
+import { resolveTargetColor } from './targetColors';
 import type { CameraView } from '@valo-sens-lab/core';
 import {
   anglesToUnitVec,
@@ -13,12 +14,15 @@ export interface ArenaCamera {
 }
 
 export interface ArenaTarget {
-  id: string | number;
+  id?: string | number;
+  coverYawDeg?: number;
   yawDeg: number;
   pitchDeg: number;
   rDeg: number;
   color?: string;
-  kind?: string;
+  variant?: 'standard' | 'decoy' | 'head' | 'body';
+  colorHint?: 'primary' | 'decoy' | 'head' | 'body';
+  shape?: 'circle' | 'diamond' | 'humanoid';
 }
 
 export interface ArenaCrosshair {
@@ -52,30 +56,18 @@ export function createArenaScratch(segments = 24): ArenaScratch {
   };
 }
 
-const TARGET_COLORS: Record<string, string> = {
-  red: '#EF4444',
-  green: '#22C55E',
-  blue: '#3B82F6',
-  yellow: '#EAB308',
-  purple: '#8B5CF6',
-  orange: '#F97316',
-  cyan: '#06B6D4',
-  white: '#FFFFFF',
-};
+/** UI palette constants mirroring the CSS design tokens (kept in sync with
+ *  styles/index.css so canvas rendering never drifts from the UI palette). */
+export const COLOR_RED = '#ff453a';
+export const COLOR_ORANGE = '#ff9f0a';
+export const COLOR_GREEN = '#30d158';
 
-const COLORBLIND_SAFE_COLORS: Record<string, string> = {
-  red: '#EF4444',
-  green: '#22C55E',
-  blue: '#3B82F6',
-  yellow: '#EAB308',
-  purple: '#A855F7',
-  orange: '#F97316',
-  cyan: '#06B6D4',
-  white: '#FFFFFF',
-};
+const BG_COLOR = '#000000';
 
-const DEFAULT_TARGET_COLOR = '#EF4444';
-const BG_COLOR = '#0E0F13';
+/** Valorant-style practice body silhouette: semi-transparent fill with a
+ *  subtle stroke. Matches the body hit zone angular radius (2.2x head). */
+export const BODY_FILL = 'rgba(235, 235, 247, 0.10)';
+export const BODY_STROKE = 'rgba(235, 235, 247, 0.55)';
 
 export function syncCanvasDpr(
   canvas: HTMLCanvasElement,
@@ -90,12 +82,6 @@ export function syncCanvasDpr(
   canvas.style.width = `${cssWidth}px`;
   canvas.style.height = `${cssHeight}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-
-function resolveTargetColor(targetColor: string, colorblindSafe: boolean): string {
-  const palette = colorblindSafe ? COLORBLIND_SAFE_COLORS : TARGET_COLORS;
-  const color = palette[targetColor];
-  return color !== undefined ? color : DEFAULT_TARGET_COLOR;
 }
 
 function drawPitchReference(
@@ -143,6 +129,34 @@ function drawCrosshair(
   }
 }
 
+function angularRadiusToPx(view: CameraView, rDeg: number): number {
+  const f = focalLengthPx(view.width, view.hfovDeg);
+  const tanR = Math.tan((rDeg * Math.PI) / 180);
+  return f * tanR;
+}
+
+function drawDiamondTarget(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rDeg: number,
+  view: CameraView,
+  fillStyle: string
+): void {
+  const rPx = angularRadiusToPx(view, rDeg);
+  ctx.fillStyle = fillStyle;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - rPx);
+  ctx.lineTo(cx + rPx, cy);
+  ctx.lineTo(cx, cy + rPx);
+  ctx.lineTo(cx - rPx, cy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = fillStyle;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
 export function renderArena(
   ctx: CanvasRenderingContext2D,
   props: ArenaRenderProps,
@@ -160,11 +174,29 @@ export function renderArena(
 
   const baseColor = resolveTargetColor(props.targetColor, props.colorblindSafe);
 
+  // Cover is scenery. Draw it behind all hit zones, anchored at spawn.
+  for (const target of props.targets) {
+    if (target.coverYawDeg === undefined) continue;
+    const edge = projectVector(
+      anglesToUnitVec({ yawDeg: target.coverYawDeg, pitchDeg: target.pitchDeg }),
+      view
+    );
+    if (!edge) continue;
+    const side = Math.sign(target.coverYawDeg);
+    ctx.fillStyle = '#1c1c1e';
+    ctx.fillRect(edge.x, 0, side * width * 0.045, height);
+    ctx.fillStyle = '#38383a';
+    ctx.fillRect(edge.x, 0, side * 2, height);
+  }
   for (const target of props.targets) {
     const centerVec = anglesToUnitVec({ yawDeg: target.yawDeg, pitchDeg: target.pitchDeg });
     const center = projectVector(centerVec, view);
     if (!center) continue;
 
+    if (target.shape === 'diamond') {
+      drawDiamondTarget(ctx, center.x, center.y, target.rDeg, view, target.color ?? COLOR_ORANGE);
+      continue;
+    }
     const boundary = targetBoundaryVectors(
       { yawDeg: target.yawDeg, pitchDeg: target.pitchDeg },
       target.rDeg,
@@ -202,8 +234,21 @@ export function renderArena(
       ctx.lineTo(pt.x, pt.y);
     }
     ctx.closePath();
-    ctx.fillStyle = target.color !== undefined ? target.color : baseColor;
+    const body = target.variant === 'body';
+    ctx.fillStyle = target.color ?? (body ? BODY_FILL : baseColor);
     ctx.fill();
+    if (body) {
+      // Trace the actual hit boundary. The matching head has its own target.
+      ctx.strokeStyle = BODY_STROKE;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const r = angularRadiusToPx(view, target.rDeg);
+      ctx.beginPath();
+      ctx.moveTo(center.x - r * 0.8, center.y - r * 0.42);
+      ctx.lineTo(center.x, center.y + r * 0.12);
+      ctx.lineTo(center.x + r * 0.8, center.y - r * 0.42);
+      ctx.stroke();
+    }
   }
 
   drawCrosshair(ctx, width / 2, height / 2, props.crosshair);

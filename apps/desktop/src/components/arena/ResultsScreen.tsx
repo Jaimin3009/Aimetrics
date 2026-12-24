@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import type { PersonalBestRecord } from '../../data/schemas';
+import type { HoldTrajectory } from '@valo-sens-lab/engine';
+import { StabilityTrajectoryPlot } from './StabilityTrajectoryPlot';
 
 export interface ResultsScreenProps {
   readonly mode: string;
@@ -13,6 +16,7 @@ export interface ResultsScreenProps {
   readonly saveStatus: 'saved' | 'error' | null;
   readonly personalBest: PersonalBestRecord | null;
   readonly personalBestUpdated: boolean;
+  readonly holdTrajectories?: readonly HoldTrajectory[];
   readonly onPlayAgain: () => void;
   readonly onBackToTraining: () => void;
   readonly onViewDashboard: () => void;
@@ -38,10 +42,13 @@ export function ResultsScreen({
   saveStatus,
   personalBest,
   personalBestUpdated,
+  holdTrajectories,
   onPlayAgain,
   onBackToTraining,
   onViewDashboard,
 }: ResultsScreenProps) {
+  const [selected, setSelected] = useState(0);
+  const hold = holdTrajectories?.[selected];
   return (
     <div
       role="dialog"
@@ -55,7 +62,11 @@ export function ResultsScreen({
           className="mb-2 text-xl font-semibold text-[var(--color-text)]"
           data-testid="results-title"
         >
-          {mode} — Results
+          {mode
+            .split('-')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ')}{' '}
+          — Results
         </h2>
 
         <div
@@ -121,6 +132,32 @@ export function ResultsScreen({
             <p className="text-xs text-[var(--color-danger)]">Failed to save session</p>
           ) : null}
         </div>
+
+        {mode === 'crosshair-stability' && holdTrajectories && hold ? (
+          <div className="mb-6" data-testid="results-stability-trajectory">
+            <h3 className="mb-3 text-sm font-semibold text-[var(--color-text)]">Hold trajectory</h3>
+            <div className="mb-3 flex justify-center gap-2" role="group" aria-label="Select hold">
+              {holdTrajectories.map((item, i) => (
+                <button
+                  type="button"
+                  key={item.holdIdx}
+                  aria-pressed={selected === i}
+                  onClick={() => setSelected(i)}
+                  className="rounded-md bg-[var(--bg-tertiary)] px-3 py-1 aria-pressed:bg-[var(--accent-blue)] aria-pressed:text-black"
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            <StabilityTrajectoryPlot hold={hold} />
+          </div>
+        ) : mode === 'crosshair-stability' ? (
+          <div className="mb-6" data-testid="results-stability-empty">
+            <p className="text-xs text-[var(--color-muted)]">
+              Trajectory unavailable. No completed holds.
+            </p>
+          </div>
+        ) : null}
 
         <div className="flex flex-col justify-center gap-3 sm:flex-row">
           <button

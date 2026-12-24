@@ -135,6 +135,12 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
 
     const step = (nowMs: number) => {
       if (stopped) return;
+      // Keep the scheduler alive for Play Again without ticking or drawing behind results.
+      if (finishedRef.current) {
+        lastMs = nowMs;
+        rafId = requestAnimationFrame(step);
+        return;
+      }
       const eng = engineRef.current;
       const ctx = canvas.getContext('2d');
       if (eng && ctx && shellNonNull) {
@@ -155,12 +161,7 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
               pitchDeg: state.pitchDeg,
               hfovDeg: configRef.current?.hfovDeg ?? defaultHfovDeg,
             },
-            targets: state.activeTargets.map(t => ({
-              id: t.targetId,
-              yawDeg: t.yawDeg,
-              pitchDeg: t.pitchDeg,
-              rDeg: t.rDeg,
-            })),
+            targets: state.activeTargets,
             crosshair: {
               style: crosshair.style,
               size: crosshair.size,
@@ -206,13 +207,10 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
 
         if (state.phase === 'finished' && !finishedRef.current) {
           finishedRef.current = true;
-          stopped = true;
+          phaseRef.current = 'results';
           shellNonNull.exitLock();
-          if (rafId !== null) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-          }
           void finalizeSession(state);
+          rafId = requestAnimationFrame(step);
           return;
         }
 

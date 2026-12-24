@@ -70,7 +70,8 @@ describe('valorant practice mode', () => {
     const body = spawnEasy.find(s => s.variant === 'body')!;
     expect(head.groupId).toBe(body.groupId);
     expect(body.shape).toBe('humanoid');
-    expect(body.pitchDeg).toBe(head.pitchDeg - 7);
+    expect(head.pitchDeg - body.pitchDeg).toBeCloseTo(head.rDeg + body.rDeg);
+    expect(Math.abs(head.yawDeg) + body.rDeg).toBeLessThan(103 / 2);
     expect(body.rDeg).toBeCloseTo(head.rDeg * 2.2, 6);
   });
 

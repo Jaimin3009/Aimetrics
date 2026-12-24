@@ -167,7 +167,7 @@ describe('renderArena target visibility', () => {
       crosshair: { style: 'cross', size: 2, color: '#FFFFFF' },
     });
     const fillStyleCalls = ctx.calls.filter(
-      c => c.method === 'fillStyle' && c.args[0] === '#EF4444'
+      c => c.method === 'fillStyle' && c.args[0] === '#ff453a'
     );
     expect(fillStyleCalls).toHaveLength(1);
     expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(1);
@@ -178,7 +178,7 @@ describe('renderArena target visibility', () => {
       targets: [target(2, 180, 0, 1.4)],
       crosshair: { style: 'dot', size: 2, color: '#FFFFFF' },
     });
-    expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#EF4444')).toHaveLength(
+    expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#ff453a')).toHaveLength(
       0
     );
     expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(1);
@@ -189,7 +189,7 @@ describe('renderArena target visibility', () => {
       targets: [target(1, 0, 0, 1.4), target(2, 180, 0, 1.4)],
       crosshair: { style: 'cross', size: 2, color: '#FFFFFF' },
     });
-    expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#EF4444')).toHaveLength(
+    expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#ff453a')).toHaveLength(
       1
     );
     expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(1);
@@ -212,7 +212,7 @@ describe('renderArena target visibility', () => {
       colorblindSafe: true,
       crosshair: { style: 'cross', size: 2, color: '#FFFFFF' },
     });
-    expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#A855F7')).toHaveLength(
+    expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#bf5af2')).toHaveLength(
       1
     );
   });
@@ -222,7 +222,7 @@ describe('renderArena target visibility', () => {
       targets: [target(1, 5, -3, 1.4)],
       crosshair: { style: 'cross', size: 2, color: '#FFFFFF' },
     });
-    expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#EF4444')).toHaveLength(
+    expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#ff453a')).toHaveLength(
       1
     );
     expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(1);

@@ -1,3 +1,4 @@
+import { resolveTargetColor } from '../render/targetColors';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { DataService } from '../data/appData';
@@ -51,28 +52,6 @@ const DEFAULT_SETTINGS = {
   soundEnabled: true,
   debugOverlay: false,
   theme: 'dark' as Theme,
-};
-
-const TARGET_COLORS: Record<TargetColor, string> = {
-  red: '#EF4444',
-  green: '#22C55E',
-  blue: '#3B82F6',
-  yellow: '#EAB308',
-  purple: '#8B5CF6',
-  orange: '#F97316',
-  cyan: '#06B6D4',
-  white: '#FFFFFF',
-};
-
-const COLORBLIND_SAFE_COLORS: Record<TargetColor, string> = {
-  red: '#EF4444',
-  green: '#22C55E',
-  blue: '#3B82F6',
-  yellow: '#EAB308',
-  purple: '#A855F7',
-  orange: '#F97316',
-  cyan: '#06B6D4',
-  white: '#FFFFFF',
 };
 
 let audioContext: AudioContext | null = null;
@@ -240,7 +219,7 @@ useSettingsStore.subscribe((state, prevState) => {
 
 export function getTargetColor(settings: Pick<SettingsState, 'target'>): string {
   const { color, colorblindSafe } = settings.target;
-  return colorblindSafe ? COLORBLIND_SAFE_COLORS[color] : TARGET_COLORS[color];
+  return resolveTargetColor(color, colorblindSafe);
 }
 
 export function getCrosshairColor(settings: Pick<SettingsState, 'crosshair'>): string {

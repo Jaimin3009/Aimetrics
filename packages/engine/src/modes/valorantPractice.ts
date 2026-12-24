@@ -23,8 +23,8 @@ const DIFFICULTY_PRESETS: Record<
   expert: { exposureMs: 450, simultaneous: 3, strafing: true },
 };
 
-const EDGE_YAW_DEG = 55;
-const BODY_PITCH_OFFSET_DEG = -7;
+const EDGE_YAW_DEG = 32;
+
 const BODY_RADIUS_MULTIPLIER = 2.2;
 const STRAFE_VX_DEG_PER_SEC = 3;
 
@@ -63,7 +63,7 @@ export function createValorantPracticeMode(
   const simultaneous = options?.simultaneous ?? preset.simultaneous;
   const strafing = options?.strafing ?? preset.strafing;
   let modeRng: SeededRng | null = null;
-  let enemies = new Map<string, { headId: string; bodyId: string }>();
+  let enemies = new Map<string, { headId: string; bodyId: string; lane: number }>();
   let headshots = 0;
   let bodyHits = 0;
   let enemiesEliminated = 0;
@@ -73,10 +73,14 @@ export function createValorantPracticeMode(
     const groupId = `vp-${nextId++}`;
     const range = pickRange(rng, difficulty);
     const headR = headRadiusFor(range);
-    const side = rng.next() < 0.5 ? -1 : 1;
-    const headYaw = wrapYawDeg(side * EDGE_YAW_DEG);
+    // Keep simultaneous silhouettes in separate lanes within the initial field of view.
+    const occupied = new Set([...enemies.values()].map(enemy => enemy.lane));
+    const lanes = [-1, 1, -0.42, 0.42].filter(lane => !occupied.has(lane));
+    const lane = lanes[Math.floor(rng.next() * lanes.length)] ?? 1;
+    const side = Math.sign(lane);
+    const headYaw = wrapYawDeg(lane * EDGE_YAW_DEG);
     const headPitch = rng.range(-5, 5);
-    const vx = strafing ? side * STRAFE_VX_DEG_PER_SEC : 0;
+    const vx = strafing ? -side * STRAFE_VX_DEG_PER_SEC : 0;
     const headSpawn: TargetSpawn = {
       targetId: `${groupId}-head`,
       yawDeg: headYaw,
@@ -92,19 +96,22 @@ export function createValorantPracticeMode(
     const bodySpawn: TargetSpawn = {
       targetId: `${groupId}-body`,
       yawDeg: headYaw,
-      pitchDeg: headPitch + BODY_PITCH_OFFSET_DEG,
+      pitchDeg: headPitch - headR * (1 + BODY_RADIUS_MULTIPLIER),
       rDeg: headR * BODY_RADIUS_MULTIPLIER,
       variant: 'body',
+      coverYawDeg: headYaw + side * headR * (BODY_RADIUS_MULTIPLIER + 0.3),
       colorHint: 'body',
       shape: 'humanoid',
       groupId,
       ...(vx !== 0 ? { vxDegPerSec: vx } : {}),
     };
-    enemies.set(groupId, { headId: headSpawn.targetId, bodyId: bodySpawn.targetId });
+    enemies.set(groupId, { headId: headSpawn.targetId, bodyId: bodySpawn.targetId, lane });
     return [headSpawn, bodySpawn];
   }
 
-  function eliminateEnemy(targetId: string): { headId: string; bodyId: string } | null {
+  function eliminateEnemy(
+    targetId: string
+  ): { headId: string; bodyId: string; lane: number } | null {
     for (const [groupId, enemy] of enemies) {
       if (enemy.headId === targetId || enemy.bodyId === targetId) {
         enemies.delete(groupId);

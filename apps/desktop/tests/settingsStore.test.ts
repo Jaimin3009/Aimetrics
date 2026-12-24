@@ -152,12 +152,12 @@ describe('useSettingsStore', () => {
 describe('getTargetColor', () => {
   it('should return standard color when colorblindSafe is false', () => {
     const color = getTargetColor({ target: { color: 'red', colorblindSafe: false } });
-    expect(color).toBe('#EF4444');
+    expect(color).toBe('#ff453a');
   });
 
   it('should return colorblind-safe color when colorblindSafe is true', () => {
     const color = getTargetColor({ target: { color: 'red', colorblindSafe: true } });
-    expect(color).toBe('#EF4444');
+    expect(color).toBe('#64d2ff');
   });
 
   it('should return different colors for different target colors', () => {

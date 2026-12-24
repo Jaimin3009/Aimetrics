@@ -79,4 +79,40 @@ describe('ResultsScreen', () => {
     expect(onBackToTraining).toHaveBeenCalledTimes(1);
     expect(onViewDashboard).toHaveBeenCalledTimes(1);
   });
+
+  it('renders the stability trajectory plot when holdTrajectories are provided', () => {
+    renderResults({
+      mode: 'crosshair-stability',
+      holdTrajectories: [
+        {
+          holdIdx: 0,
+          targetYawDeg: 0,
+          targetPitchDeg: 0,
+          targetRDeg: 0.46,
+          holdDurationMs: 5000,
+          meanDeviationDeg: 0.12,
+          maxDeviationDeg: 0.34,
+          points: [
+            { tMs: 0, yawDeg: 0.05, pitchDeg: -0.02, deviationDeg: 0.054 },
+            { tMs: 5000, yawDeg: 0.08, pitchDeg: 0.06, deviationDeg: 0.1 },
+          ],
+        },
+      ],
+    });
+    expect(screen.getByTestId('results-stability-trajectory')).toBeInTheDocument();
+  });
+
+  it('does not render the stability trajectory plot for non-stability modes', () => {
+    renderResults({ mode: 'Gridshot' });
+    expect(screen.queryByTestId('results-stability-trajectory')).not.toBeInTheDocument();
+  });
+
+  it('shows an empty trajectory fallback when holdTrajectories is empty', () => {
+    renderResults({
+      mode: 'crosshair-stability',
+      holdTrajectories: [],
+    });
+    expect(screen.getByTestId('results-stability-empty')).toBeInTheDocument();
+    expect(screen.queryByTestId('results-stability-trajectory')).not.toBeInTheDocument();
+  });
 });
