@@ -40,9 +40,9 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 ### Phase 5 — All training modes
 
-- [ ] Batch A: Microshot, Flick, Precision, Headshot, Reflex, Tracking, Crosshair Stability (with trajectory plot).
-- [ ] Batch B: Sixshot, Moving target, Close-range flick, Target switching, Valorant-style practice.
-- [ ] Mode menu with cards (preview, description, difficulty, duration, personal best, last result). Acceptance: each mode has an engine test with scripted input; every mode launches from the menu and saves results.
+- [x] Batch A: Microshot, Flick, Precision, Headshot, Reflex, Tracking, Crosshair Stability (with trajectory plot).
+- [x] Batch B: Sixshot, Moving target, Close-range flick, Target switching, Valorant-style practice.
+- [x] Mode menu with cards (preview, description, difficulty, duration, personal best, last result). Acceptance: each mode has an engine test with scripted input; every mode launches from the menu and saves results.
 
 ### Phase 6 — Sensitivity Lab
 
@@ -843,3 +843,37 @@ Decisions: stop under SUPERVISOR_PROMPT.md. OpenCode attempted out-of-project cl
 Next: human review of BLOCKERS.md before further OpenCode runs.
 
 Open issues: renderer, Canvas results plot and all-mode launch/save verification.
+
+### 2026-12-24 — Phase 5.3b and 5.3c
+
+**Changed** — 5cfeeea completed the mode renderer, stability Canvas and replay flow. 2926983 added one Chromium test per mode. All three Phase 5 checkboxes now have automated evidence.
+
+**Commands run and results**
+
+```text
+pnpm lint
+All matched files use Prettier code style!
+lint exit 0
+pnpm typecheck
+typecheck exit 0
+pnpm test
+Test Files  41 passed (41)
+Tests  690 passed (690)
+pnpm --filter @valo-sens-lab/engine build
+Tests  130 passed (130)
+Type Errors  no errors
+pnpm build
+✓ built in 668ms
+pnpm test:e2e --reporter=line --workers=2
+51 passed (1.3m)
+cargo clippy -- -D warnings
+Finished `dev` profile [optimized + debuginfo] target(s) in 1.30s
+cargo test
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+**Decisions** — Direct Codex completion authorized by the user. Preserve target-relative degrees, draw the trajectory after the session, and select one recorded hold at a time. Practice lanes keep paired hit zones visible in the initial 103° view. Results use elapsed active time.
+
+**Next** — Phase 6 run planner.
+
+**Open issues** — Physical input and native WebView checks remain in docs/HUMAN_TESTS.md. jsdom warned about Canvas support. Chromium verified actual pixels and replay.

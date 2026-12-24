@@ -54,7 +54,7 @@ fatal: adding files failed
 ```
 A `.gitignore` (ignoring `.vs/`) in Phase 0 will prevent snapshot failures once OpenCode can run.
 
-## Open — 2026-12-24 Phase 5.3b supervisor safety stop
+## Resolved — 2026-12-24 Phase 5.3b supervisor safety stop
 
 OpenCode attempted the following cache deletion during renderer debugging. The path outside the project violates the project boundary. PowerShell rejected the command before deletion.
 
@@ -70,3 +70,5 @@ AssertionError: expected [ Array(7) ] to have a length of 1 but got 7
 ```
 
 Stopped the run and its background service. Keep the 11 pending files for inspection. Last verified product commit f2c711c. Human decision required before resuming. Recommend restricting OpenCode shell permissions to reviewed project commands with deletion and outside paths denied. Review renderer hit zones, use Canvas for the results trajectory, verify real samples and rerun all checks before accepting 5.3b. All-mode browser acceptance remains pending.
+
+The user authorized direct Codex completion after the stop. OpenCode stayed off. Commits 5cfeeea and 2926983 replace the incomplete renderer and verify all 13 modes. This resolves the project blocker. The prior OpenCode permission risk remains relevant if that workflow is used again.

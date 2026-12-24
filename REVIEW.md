@@ -1,3 +1,27 @@
+# Phase 5 review — Training modes
+
+All 13 training modes passed the menu, completion and persistence checks in Chromium. The renderer is in `5cfeeea` and the all-mode browser tests are in `2926983`.
+
+## What to try
+
+Run `pnpm tauri dev` and open Training. Try a Reflex round to compare diamond decoys with regular targets. In simulated practice, compare Medium with Expert and check the paired head and body zones near cover. In Crosshair Stability, finish six holds and use the numbered controls on the results screen. The blue ring marks the start and the white dot marks the end.
+
+Check real mouse capture, pause, replay and monitor scaling using [the human checklist](docs/HUMAN_TESTS.md#phase-5--all-training-modes). Those checks remain open.
+
+## Evidence and limits
+
+- Lint, typecheck, engine build, desktop production build and Rust Clippy passed. Vitest passed 690 tests across 41 files. The separate engine build ran 130 tests, counted within the engine coverage of that suite. Rust passed 2 tests.
+- Chromium passed 51 tests, including 13 that start a mode from the menu, use test-only input, finish and verify the saved result and personal best after reload. The stability case also changes holds, reads Canvas pixels and checks Play Again.
+- All 19 design tokens were present in built CSS. Neither test injector symbol appeared in production JavaScript.
+- jsdom lacks a native Canvas implementation. The plot tests use a recording context for coordinates and Chromium for rendering. Browser persistence does not establish native SQLite behavior.
+- The plot uses recorded angular offsets and deviation colors. Practice targets use original shapes and separate engine hit zones. See [project decisions](docs/adr/001-resolved-decisions.md).
+
+## Handoff
+
+Phase 6 starts with the Sensitivity Lab run planner. OpenCode remains stopped after the earlier safety incident. The user approved direct Codex work on the renderer.
+
+---
+
 # Phase 4 Review — Mouse Calibration & Diagnostics
 
 **Milestone:** Phase 4 — Calibration Wizard, Mouse Diagnostics, and `count_scale` Persistence  

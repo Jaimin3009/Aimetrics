@@ -593,3 +593,9 @@ opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --sess
 ```text
 opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 5.3b renderer and stability trajectory" "Follow AGENTS.md and PROGRESS.md. Only Phase 5.3b, NEMOTRON_PROMPT sections 7,9,14,22. Implement Canvas per-mode rendering (distinct Reflex decoys, Headshot peeks, tracking, original simulated practice head/body silhouettes at cover edges matching hit zones, no Riot assets). Show Crosshair Stability real trajectory on results canvas with target circle, start/end markers, deviation color gradient, labels/units, accessible text, empty fallback. No synthetic data or per-frame React updates. Keep new UI palette. Unit tests first. Run lint/typecheck/test/build and commit only task files + Section 22 PROGRESS.md. Leave checklist open for 5.3c E2E. Stay in repo; Windows PowerShell; no destructive commands, secrets, installs, network tools, remote git, subagents, supervisor edits or other tasks."
 ```
+
+## 2026-12-24 21:01 IST — Phase 5.3b and 5.3c PASS
+
+The user authorized direct Codex work after the safety stop. No new OpenCode session was started. Six focused tests first reproduced plotting, indexing and practice geometry failures. Chromium then exposed a stopped replay loop and missing in-game disclaimer. Both were repaired.
+
+Verified 5cfeeea and 2926983. Lint, typecheck, desktop build and Clippy passed. Vitest passed 690/690, engine build passed 130/130, Chromium passed 51/51, and Rust passed 2/2. No production injector symbols, new network calls, secrets or engine purity violations found in the changed code. Native human checks remain open.
