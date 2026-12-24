@@ -1,6 +1,6 @@
 # BLOCKERS
 
-## Open — 2026-12-24 OpenCode preflight
+## Resolved — 2026-12-24 OpenCode preflight
 
 `opencode run "Reply with the single word: ready"` exited 1 with the default NVIDIA Nemotron Ultra model.
 
@@ -8,7 +8,7 @@
 Error: Function '8c5526a6-7ce6-4d65-b5d6-62c72144cf15': Not found for account '[redacted]'
 ```
 
-Restore a working default model and confirm the approved Super model. The specified 3 Super ID is absent. Previous runs used `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`. Retry the smoke test before resuming Phase 5.2.
+The specified 3 Super ID is absent. Switched to the previously approved `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`. Explicit and default smoke tests returned `ready`. Reconfirmed with OpenCode v2.6.7 before resuming Phase 5.2.
 
 ## Resolved (2026-12-19 22:47 IST)
 

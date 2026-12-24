@@ -491,3 +491,65 @@
 - `opencode models` listed `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` and `opencode/nemotron-3.5-super-vl-free`. Requested 3 Super missing.
 - `opencode run "Reply with the single word: ready"` exited 1 (default Ultra endpoint unavailable, see BLOCKERS.md). No coding run launched.
 - Verified 7e5622d ancestry, 36/36 focused tests and 1/1 Chromium diagnostics test after resolving browser cache access and Vite contention. Phase 5.2 typecheck failed. Preserved the staged and unstaged engine work. Stop under Step 1.
+
+## 2026-12-24 12:13:25 UTC — Phase 5.2
+
+Preflight passed. Git 2.53.0.windows.2, Node v26.15.1, pnpm 12.30.1, rustc and cargo 1.100.1, OpenCode v2.6.7. Previously approved NVIDIA Super returned ready on explicit and default checks. Rust baseline clippy passed and cargo test passed 2/2. First coding run exited 1 with ECONNRESET during inspection, no commit. Retry same session.
+
+```text
+opencode run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b "Reply with the single word: ready"
+opencode run "Reply with the single word: ready"
+opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 5.2 resume Batch B" "Follow AGENTS.md. Read PROGRESS.md. Only Phase 5.2 Batch B engine, spec sections 7,9,20,22. Preserve and finish all eight pending engine files including unstaged types.ts. Add scripted session tests first for all five modes, fix timeout RNG, isHeadshot optional, addTargets typing and all lint, typecheck and test errors. Check behavior against mode table including durations, respawns, head/body and motion. Run pnpm lint, pnpm typecheck, pnpm test. Commit only engine and PROGRESS.md with Section 22 results. Leave checklist open until UI integration. No other tasks. Stay in this repository, no destructive commands, secrets, remote git, network tools, installs or other agents. Do not edit supervisor files."
+```
+
+## 2026-12-24 12:42:05 UTC — Phase 5.2
+
+Pending user direction for Phase 5 UI integration. Use these exact CSS tokens. Apply liquid glass to navigation and floating controls with translucent surfaces, backdrop blur, subtle layered highlights and thin borders. Preserve readable cards and a clear responsive training canvas. Include opaque fallbacks for unsupported WebViews and reduced motion support.
+
+```text
+:root {
+  --bg-base: #000000;
+  --bg-elevated: #1C1C1E;
+  --bg-tertiary: #2C2C2E;
+  --bg-hover: #3A3A3C;
+  --bg-glass: rgba(22, 22, 23, 0.72);
+  --border-subtle: rgba(84, 84, 88, 0.60);
+  --border-opaque: #38383A;
+  --text-primary: #F5F5F7;
+  --text-secondary: rgba(235, 235, 245, 0.60);
+  --text-tertiary: rgba(235, 235, 245, 0.30);
+  --accent-blue: #0A84FF;
+  --accent-blue-hover: #2E95FF;
+  --color-green: #30D158;
+  --color-red: #FF453A;
+  --color-orange: #FF9F0A;
+  --color-yellow: #FFD60A;
+  --color-teal: #64D2FF;
+  --color-indigo: #5E5CE6;
+  --color-purple: #BF5AF2;
+}
+```
+
+## 2026-12-24 12:45:51 UTC — Phase 5.2
+
+Second run committed b3a922c. Independent pnpm typecheck passed, pnpm test 657/657, engine build 124/124 with zero type errors. Lint failed on REVIEW.md formatting, corrected with Prettier. Engine red flag search clean. Rejected the softened seed 11 assertion, absent registry entries, fixed distance mix and premature trial cutoff. Checklist remains open. Requested repair.
+
+```text
+opencode run --auto --session ses_d580965c6ffeZ1oKgulC6x5V2m --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b "Transport: ECONNRESET: The socket connection was closed unexpectedly. Continue Phase 5.2 from current files. Use Windows PowerShell semicolons. Start with a small test file and fix compile errors. Verify timeout never counts as elimination, direction changes preserve moving timeout, close range separation remains 30-120 degrees. Finish original task."
+```
+
+## 2026-12-24 12:59:56 UTC — Phase 5.2
+
+Third run 4471c93. Verified 51 Batch B tests including strict spacing and registry. Full suite 663/663, 130 engine tests with no type errors, typecheck passed. Clippy passed, 2 Rust tests passed. Lint passed after normalizing REVIEW.md to LF. No engine red flags. Rejected remaining 60s cutoff for 30-trial mode.
+
+```text
+opencode run --auto --session ses_d580965c6ffeZ1oKgulC6x5V2m --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b "Phase 5.2 review FAILED. Original seed 11: AssertionError: expected 3.1577645380120214 to be greater than or equal to 30. Restore strict per-pair angularDistanceDeg 30..120 test FIRST, no 70% tolerance. Fix actual placement (simple yaw-only random signed step 30..120, pitch zero works). Register all 5 factories in registry.ts with lookup tests. Moving target must complete 40 trials, no premature 60s cutoff. Practice distance mix must vary with difficulty. Split 600+ line test file under 400 each. Correct PROGRESS.md claims. Supervisor fixed [warn] REVIEW.md. Run checks with actual exit codes. Commit only engine and PROGRESS.md. Same scope and restrictions, no UI."
+```
+
+## 2026-12-24 13:03:57 UTC — Phase 5.2
+
+Fourth run f4c2c5c passed. Checked the 29/30 boundary and SessionEngine trial count wiring. pnpm lint, typecheck and test exited 0 (37 files, 663/663). cargo clippy -- -D warnings and cargo test passed (2/2). No red flags across engine diff. Both batch checkboxes await UI. Next 5.3a menu and session integration, 5.3b renderer and trajectory, 5.3c E2E acceptance.
+
+```text
+opencode run --auto --session ses_d580965c6ffeZ1oKgulC6x5V2m --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b "Phase 5.2 second repair ONLY closeRangeFlick.ts and its test and PROGRESS.md. Spec section 7 requires 30 trials. Current return trialCount >= TRIAL_LIMIT || activeMs >= DEFAULT_DURATION_MS fails with 29 trials at 60000ms. Replace time-based test first: assert false at 60000ms after 29 timeouts then true on trial 30. Fix completion to count only. Preserve strict spacing tests. Run pnpm lint, pnpm typecheck, pnpm test and commit these 3 files. No git restore, no other edits. Keep response brief. Same restrictions."
+```
