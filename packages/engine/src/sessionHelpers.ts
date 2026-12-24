@@ -1,4 +1,10 @@
-import { angularDistanceDeg, hitTest, wrapYawDeg, type Angles } from '@valo-sens-lab/core';
+import {
+  angularDistanceDeg,
+  hitTest,
+  wrapYawDeg,
+  type Angles,
+  type SeededRng,
+} from '@valo-sens-lab/core';
 import {
   type ActiveTarget,
   type AimModeDefinition,
@@ -6,6 +12,7 @@ import {
   type EngineMoveEvent,
   type ModeTargetDelta,
   type SessionConfig,
+  type SessionSummary,
   type TrialOutcomeMetrics,
   type TrialOutcomeRecord,
 } from './types.js';
@@ -69,10 +76,11 @@ export interface FormatTrialRecordParams {
   readonly nowActive: number;
   readonly idx: number;
   readonly trajectory: number[];
+  readonly isHeadshot?: boolean | undefined;
 }
 
 export function formatTrialRecord(params: FormatTrialRecordParams): TrialOutcomeRecord {
-  const { t, outcome, target, shotAngles, nowActive, idx, trajectory } = params;
+  const { t, outcome, target, shotAngles, nowActive, idx, trajectory, isHeadshot } = params;
   const visibleAtMs = target?.visibleAtMs ?? 0;
   const visibleAtActiveMs = target?.visibleAtActiveMs ?? null;
   const ttkMs = visibleAtActiveMs !== null ? nowActive - visibleAtActiveMs : null;
@@ -82,6 +90,7 @@ export function formatTrialRecord(params: FormatTrialRecordParams): TrialOutcome
       ? angularDistanceDeg(shotAngles, { yawDeg: target.yawDeg, pitchDeg: target.pitchDeg })
       : null,
     isAnticipation: ttkMs !== null && ttkMs < ANTICIPATION_RT_MS,
+    ...(isHeadshot !== undefined ? { isHeadshot } : {}),
   };
   return {
     idx,
@@ -145,7 +154,12 @@ export function applyTargetDelta(
     next.delete(targetId);
   }
   for (const spawn of delta.add) {
-    next.set(spawn.targetId, { ...spawn, visibleAtMs: null, visibleAtActiveMs: null });
+    const existing = next.get(spawn.targetId);
+    next.set(spawn.targetId, {
+      ...spawn,
+      visibleAtMs: existing?.visibleAtMs ?? null,
+      visibleAtActiveMs: existing?.visibleAtActiveMs ?? null,
+    });
   }
   return next;
 }
@@ -201,7 +215,8 @@ export function recordTrial(
   outcome: TrialOutcomeRecord['outcome'],
   target: ActiveTarget | null,
   shotAngles: Angles,
-  nowActive: number
+  nowActive: number,
+  isHeadshot?: boolean
 ): void {
   trials.push(
     formatTrialRecord({
@@ -212,6 +227,7 @@ export function recordTrial(
       nowActive,
       idx: trials.length,
       trajectory,
+      isHeadshot,
     })
   );
 }
@@ -225,6 +241,7 @@ export interface TimeoutProcessingResult {
 export function processTimeouts(
   targets: Map<string, ActiveTarget>,
   mode: AimModeDefinition,
+  rng: SeededRng,
   config: SessionConfig,
   activeMs: number,
   tMs: number,
@@ -248,7 +265,7 @@ export function processTimeouts(
   for (const target of timingOut) {
     const isDecoy = target.variant === 'decoy';
     if (!isDecoy) additionalMisses++;
-    const delta = mode.onTimeout(target.targetId, config, activeMs);
+    const delta = mode.onTimeout(target.targetId, rng, config, activeMs);
     const idx = baseIdx + added.length;
     added.push(
       formatTrialRecord({
@@ -264,4 +281,52 @@ export function processTimeouts(
     next = applyTargetDelta(next, delta);
   }
   return { targets: next, additionalMisses, newTrials: added };
+}
+
+export interface BuildSessionSummaryParams {
+  readonly score: number;
+  readonly hits: number;
+  readonly misses: number;
+  readonly durationMs: number;
+  readonly pausedMs: number;
+  readonly trials: readonly TrialOutcomeRecord[];
+  readonly lowFps: boolean;
+  readonly engineVersion: string;
+  readonly seed: number;
+  readonly sensUsed: number;
+  readonly trackingTimeOnTargetMs: number;
+  readonly stabilityProgressMs: number;
+  readonly stabilitySamples: number;
+  readonly extraMetrics: Readonly<Record<string, unknown>>;
+  readonly lastTickMs: number;
+  readonly accumulatedRunningMs: number;
+  readonly runningStartMs: number | null;
+}
+
+export function buildSessionSummary(params: BuildSessionSummaryParams): SessionSummary {
+  const shots = params.hits + params.misses;
+  const activeMs = computeActiveMs(
+    params.accumulatedRunningMs,
+    params.runningStartMs,
+    params.lastTickMs
+  );
+  return {
+    score: params.score,
+    accuracy: shots ? (params.hits / shots) * 100 : 0,
+    hits: params.hits,
+    misses: params.misses,
+    shots,
+    durationMs: params.durationMs,
+    activeMs,
+    pausedMs: params.pausedMs,
+    trials: [...params.trials],
+    lowFps: params.lowFps,
+    engineVersion: params.engineVersion,
+    seed: params.seed,
+    sensUsed: params.sensUsed,
+    trackingTimeOnTargetMs: params.trackingTimeOnTargetMs,
+    stabilityProgressMs: params.stabilityProgressMs,
+    stabilitySamples: params.stabilitySamples,
+    extraMetrics: params.extraMetrics,
+  };
 }

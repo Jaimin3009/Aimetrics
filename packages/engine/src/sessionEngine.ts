@@ -17,6 +17,7 @@ import {
 import type { AimModeFactory } from './modes/registry.js';
 import {
   applyTargetDelta,
+  buildSessionSummary,
   computeActiveMs,
   countdownNumberFor,
   currentStats,
@@ -210,6 +211,7 @@ export class SessionEngine {
     const result = processTimeouts(
       this.targets,
       this.mode,
+      this.rng,
       this.config,
       activeMs,
       tMs,
@@ -317,7 +319,8 @@ export class SessionEngine {
           'hit',
           hitTarget,
           shotAngles,
-          nowActive
+          nowActive,
+          hitTarget.variant === 'head'
         );
       }
     } else {
@@ -360,23 +363,14 @@ export class SessionEngine {
       extraMetrics: this.extraMetrics,
     };
   }
-  private buildSummary(): SessionSummary {
-    const activeMs = computeActiveMs(
-      this.accumulatedRunningMs,
-      this.runningStartMs,
-      this.lastTickMs
-    );
-    const shots = this.hits + this.misses;
-    return {
+  getSummary(): SessionSummary {
+    return buildSessionSummary({
       score: this.score,
-      accuracy: shots ? (this.hits / shots) * 100 : 0,
       hits: this.hits,
       misses: this.misses,
-      shots,
       durationMs: this.config.durationMs,
-      activeMs,
       pausedMs: this.pausedMs,
-      trials: [...this.trials],
+      trials: this.trials,
       lowFps: this.lowFps,
       engineVersion: ENGINE_VERSION,
       seed: this.config.seed,
@@ -385,10 +379,10 @@ export class SessionEngine {
       stabilityProgressMs: this.stabilityProgressMs,
       stabilitySamples: this.stabilitySamples,
       extraMetrics: this.extraMetrics,
-    };
-  }
-  getSummary(): SessionSummary {
-    return this.buildSummary();
+      lastTickMs: this.lastTickMs,
+      accumulatedRunningMs: this.accumulatedRunningMs,
+      runningStartMs: this.runningStartMs,
+    });
   }
 }
 export function createSessionEngine(

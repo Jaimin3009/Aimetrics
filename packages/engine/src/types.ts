@@ -158,7 +158,12 @@ export interface AimModeDefinition {
     nowActiveMs: number
   ): ModeTargetDelta;
   onMiss(config: SessionConfig, nowActiveMs: number): ModeTargetDelta;
-  onTimeout(targetId: string, config: SessionConfig, nowActiveMs: number): ModeTargetDelta;
+  onTimeout(
+    targetId: string,
+    rng: SeededRng,
+    config: SessionConfig,
+    nowActiveMs: number
+  ): ModeTargetDelta;
   onDecoyClick?(targetId: string, config: SessionConfig, nowActiveMs: number): ModeTargetDelta;
   isComplete(activeMs: number, durationMs: number, stats?: AimModeStats): boolean;
   computeScore(hits: number, misses: number): number;
@@ -169,6 +174,7 @@ export interface TrialOutcomeMetrics {
   readonly ttkMs: number | null;
   readonly angularDistanceDeg: number | null;
   readonly isAnticipation?: boolean;
+  readonly isHeadshot?: boolean | undefined;
 }
 
 export interface TrialOutcomeRecord {

@@ -112,7 +112,12 @@ export function createFlickMode(options?: FlickModeOptions): AimModeDefinition {
     onMiss(_config: SessionConfig, _nowActiveMs: number): ModeTargetDelta {
       return { remove: [], add: [] };
     },
-    onTimeout(targetId: string, _config: SessionConfig, _nowActiveMs: number): ModeTargetDelta {
+    onTimeout(
+      targetId: string,
+      _rng: SeededRng,
+      _config: SessionConfig,
+      _nowActiveMs: number
+    ): ModeTargetDelta {
       trialCount++;
       return { remove: [targetId], add: [spawnTarget(modeRng!)] };
     },

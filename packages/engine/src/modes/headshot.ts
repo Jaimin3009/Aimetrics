@@ -142,7 +142,12 @@ export function createHeadshotMode(options?: HeadshotModeOptions): AimModeDefini
       if (!rng) return { remove: [], add: [] };
       return advanceExposure(rng);
     },
-    onTimeout(targetId: string, _config: SessionConfig, _nowActiveMs: number): ModeTargetDelta {
+    onTimeout(
+      targetId: string,
+      _rng: SeededRng,
+      _config: SessionConfig,
+      _nowActiveMs: number
+    ): ModeTargetDelta {
       if (!currentGroupIds.includes(targetId)) {
         return { remove: [], add: [] };
       }

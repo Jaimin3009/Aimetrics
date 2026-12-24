@@ -3,7 +3,6 @@ import {
   createSessionEngine,
   REFLEX_MODE,
   TRACKING_MODE,
-  CROSSHAIR_STABILITY_MODE,
   createReflexMode,
   createTrackingMode,
   createCrosshairStabilityMode,

@@ -135,7 +135,12 @@ export function createReflexMode(options?: ReflexModeOptions): AimModeDefinition
       nextWait(modeRng!, nowActiveMs);
       return { remove: [targetId], add: [] };
     },
-    onTimeout(targetId: string, _config: SessionConfig, nowActiveMs: number): ModeTargetDelta {
+    onTimeout(
+      targetId: string,
+      _rng: SeededRng,
+      _config: SessionConfig,
+      nowActiveMs: number
+    ): ModeTargetDelta {
       trialIndex++;
       spawnedAt.delete(targetId);
       nextWait(modeRng!, nowActiveMs);

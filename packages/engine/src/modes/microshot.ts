@@ -103,7 +103,12 @@ export function createMicroshotMode(options?: MicroshotModeOptions): AimModeDefi
     onMiss(_config: SessionConfig, _nowActiveMs: number): ModeTargetDelta {
       return { remove: [], add: [] };
     },
-    onTimeout(targetId: string, _config: SessionConfig, _nowActiveMs: number): ModeTargetDelta {
+    onTimeout(
+      targetId: string,
+      _rng: SeededRng,
+      _config: SessionConfig,
+      _nowActiveMs: number
+    ): ModeTargetDelta {
       return {
         remove: [targetId],
         add: spawnInCluster(modeRng!).slice(0, 1),
