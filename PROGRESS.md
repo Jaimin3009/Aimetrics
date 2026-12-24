@@ -749,3 +749,25 @@ Decisions: Fixed wrong relative import paths (`../../ui/` -> `../ui/` in diagnos
 Next: Phase 5 — All training modes (not started; wait for user direction).
 
 Open issues: none.
+
+### 2026-12-24 — Phase 4.4b recheck
+
+Changed: documentation only. Commit `7e5622d` is an ancestor of HEAD. The pending engine changes belong to Phase 5.2.
+
+Commands run and results:
+
+```text
+pnpm exec vitest run calibration diagnosticsPage
+Test Files  3 passed (3)
+Tests  36 passed (36)
+pnpm test:e2e diagnostics.spec.ts --reporter=line
+1 passed (27.5s)
+pnpm typecheck
+src/sessionHelpers.ts(256,24): error TS2554: Expected 4 arguments, but got 3.
+```
+
+Decisions: retain the Phase 4 checkmark. Physical mouse checks remain open. The workspace typecheck failed in the Phase 5 engine, including TS2353 in valorantPractice.ts and TS2375 in sessionHelpers.ts.
+
+Next: restore OpenCode preflight, resume the existing Phase 5.2 Batch B changes and verify Batch A integration before checking off either batch.
+
+Open issues: see BLOCKERS.md.

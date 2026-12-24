@@ -68,13 +68,15 @@ For Phase 4 human-only desktop/hardware verification items (physical mouse/ruler
 
 - **Resolved in Phase 4b:** Uncommitted half-finished wizard/diagnostics state was cleaned up, finished, wired with production bundle exclusion checks (`__VALO_CALIBRATION_TEST_INJECTOR__`), and verified end-to-end.
 - **Known operational constraint:** Running `pnpm test:e2e` simultaneously with heavy `vite build` / `vitest` runs can hit Playwright CPU contention timeouts; always run `pnpm test:e2e` standalone.
-- **Technical debt carried into Phase 5:**
+- **Handoff at Phase 4 completion (historical):**
   1. Refactor `GRIDSHOT_MODE` module-level state in `packages/engine/src/modes/gridshot.ts` to per-session state before adding all Phase 5 training modes.
   2. Update `SessionEngine` `ttkMs` calculation in `packages/engine/src/sessionEngine.ts` to track active elapsed time (excluding paused intervals).
   3. Extend `arenaRenderer.ts` / engine target types for Reflex decoys, Headshot distance/peek targets, Crosshair Stability trajectory plots, and original generic humanoid silhouettes for Valorant-style practice.
 
 ---
 
-## 5. Next Step
+## 5. Recheck on 2026-12-24
 
-Proceed automatically to **Phase 5 — All training modes** (Batch A + Engine Refactor, Batch B, and Mode Menu / Renderer / Crosshair Stability Trajectory Plot / UI + E2E integration).
+Phase 4.4b shipped in local commit `7e5622d`. On the current working tree, 36/36 calibration and diagnostics tests passed. Chromium passed 1/1 wizard tests in 27.5s, including opt-in countScale persistence across reload and dashboard status. Physical mouse checks remain open. The full-suite and build counts above are historical.
+
+Phase 5 has since started. Engine refactoring and Batch A modes are committed through `6b9b03b`. Batch B remains unfinished and workspace typechecking fails in the engine. After the OpenCode smoke test is restored, resume Phase 5.2 with the existing edits, then verify renderer, trajectory plot and menu integration.

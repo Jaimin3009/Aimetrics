@@ -457,3 +457,37 @@
   - File size & red-flag scan: all `14` files in `apps/desktop/src/components/diagnostics/` are `<= 257` lines; `0` red-flag violations.
   - `PROGRESS.md` Phase 4 `[x]` checked with Section 22 report; `docs/HUMAN_TESTS.md` Phase 4 entries verified intact and unchecked.
 - **Decision:** **PASS (Phase 4 complete).** Writing Phase 4 `REVIEW.md` and advancing automatically to Phase 5 (All training modes).
+
+## 2026-12-20 22:41 IST — Phase 5 Task 5.1-refactor + Task 5.1a (`7dce877`, `33953ee`, `3ee68d0`) PASS
+
+- **OpenCode commands executed (no secrets):**
+  - Refactor (`7dce877`): per-session mode factory/registry (`createGridshotMode`, `createAimMode`), pause-safe active-ms `ttkMs`, `timeoutMs`, target kinematics, variant/colorHint/shape metadata, and `onTick` support.
+  - Batch A1 (`33953ee`, `3ee68d0`): extracted `sessionHelpers.ts` (`sessionEngine.ts` kept at `398` lines), added `yawDeg`/`pitchDeg`/`dtActiveMs` to `AimModeTickContext`, and implemented `microshot` (`122` lines), `flick` (`129` lines), `precision` (`92` lines), and `headshot` (`161` lines) with `28` scripted tests in `modesBatchA1.test.ts`.
+- **Independent verification:**
+  - `pnpm --filter @valo-sens-lab/engine build` -> EXIT 0 (`4` test files, `61/61` tests passed, `tsc` + `vitest --typecheck` 0 errors).
+  - `pnpm lint` -> EXIT 0 (ESLint 0 warnings + Prettier clean).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (all `core`, `desktop`, and `engine` suites passed).
+  - `pnpm exec vitest run --coverage --project engine` -> EXIT 0 (`engine/src` `98.78%` stmts / `99.15%` lines; `engine/src/modes` `94.25%` stmts / `94.48%` lines).
+  - Red-flag scan on `packages/engine/src`: `0` violations (`Date.now`, `Math.random`, `41563.2`, `fetch`, `__TAURI__`, `window`, `document`).
+- **Decision:** **PASS (Phase 5.1a complete).** Proceeding to Phase 5 Task 5.1b (`reflex`, `tracking`, `crosshair-stability`).
+
+## 2026-12-20 23:32 IST — Phase 5 Task 5.1b (`6b9b03b`) PASS
+
+- **OpenCode command executed (no secrets):**
+  `C:\Users\jaimin\AppData\Local\opencode\opencode-cli.exe run --dangerously-skip-permissions -m "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" --title "Phase 5.1b Reflex, Tracking, Crosshair Stability"` -> commit `6b9b03b` (`9` files changed, `1077` insertions, `56` deletions).
+- **Independent verification:**
+  - `pnpm --filter @valo-sens-lab/engine build` -> EXIT 0 (`5` test files, `79/79` tests passed, `tsc` + `vitest --typecheck` 0 errors).
+  - `pnpm typecheck` -> EXIT 0 (`core`, `engine`, `desktop`).
+  - `pnpm test` -> EXIT 0 (`31` test files, all `core`, `desktop`, and `engine` suites passed).
+  - `pnpm exec vitest run --coverage --project engine` -> EXIT 0 (`engine/src` `99.62%` stmts / `99.61%` lines; `engine/src/modes` `94.01%` stmts / `94.46%` lines).
+  - File size & red-flag scan: all files `<= 399` lines; `0` purity violations on `packages/engine/src`.
+  - Note carried to Task 5.2: `prettier --check` flags `sessionEngine.ts` because method blank lines were compacted to keep `399` lines; extract `buildSummary` / `handleDown` helper into `sessionHelpers.ts` in Task 5.2 so `sessionEngine.ts` is ~340 lines and `pnpm lint` exits `0`.
+- **Decision:** **PASS (Phase 5.1b complete).** Proceeding to Phase 5 Task 5.2 (Batch B modes: `sixshot`, `moving-target`, `close-range-flick`, `target-switching`, `valorant-practice` + `sessionEngine.ts` Prettier fix).
+
+## 2026-12-24 17:37 IST — Phase 4.4b recheck and Phase 5.2 preflight STOP
+
+- git --version 2.53.0.windows.2, node -v v26.15.1, pnpm -v 12.30.1, rustc -V 1.100.1, cargo -V 1.100.1, opencode --version v2.6.4.
+- `opencode models` listed `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` and `opencode/nemotron-3.5-super-vl-free`. Requested 3 Super missing.
+- `opencode run "Reply with the single word: ready"` exited 1 (default Ultra endpoint unavailable, see BLOCKERS.md). No coding run launched.
+- Verified 7e5622d ancestry, 36/36 focused tests and 1/1 Chromium diagnostics test after resolving browser cache access and Vite contention. Phase 5.2 typecheck failed. Preserved the staged and unstaged engine work. Stop under Step 1.
