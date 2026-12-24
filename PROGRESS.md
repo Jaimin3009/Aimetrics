@@ -904,3 +904,30 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 **Next** — Planner validation, schedule and UI.
 
 **Open issues** — Phase 6 remains unchecked. jsdom Canvas warnings persist.
+
+## 2026-12-24 22:21 IST — Phase 6.1b planner logic
+
+**Completed** — OpenCode added createLabPlan and tests in packages/core, with public exports. Validates candidates and weights, snapshots settings, saves randomized labels and generates the Williams schedule with one shared seed per round.
+
+**Checks**
+
+```text
+Before implementation: Tests  36 failed | 13 passed (49)
+After implementation: Tests  49 passed (49)
+900 plans passed
+pnpm lint
+All matched files use Prettier code style!
+pnpm typecheck
+types=0
+pnpm test
+Test Files  42 passed (42)
+Tests  739 passed (739)
+pnpm build
+✓ built in 857ms
+```
+
+**Decisions** — Use existing protocol and scoring defaults. Verify round wrapping, blind mapping and JSON round-trip over 2–10 candidates and 100 seeds.
+
+**Next** — Phase 6.1c desktop planner.
+
+**Open issues** — No runner or analysis yet. Native checks remain open.

@@ -640,3 +640,19 @@ PASS after repair. Supervisor assertion for 100 Quick and Standard pairs passed.
 ```text
 opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d5723ad52ffe6LuDOm4g8TTZaW "Repair 1. ERR_ASSERTION actual: [ 0.01, 0.02, 0.08, 0.09 ], expected: [ 0.02, 0.03, 0.04, 0.05 ] for Quick 0.01. Quick MUST INCLUDE ±1 and ±2 hundredth steps. Quick is Standard filtered to remove ONLY rounded current. At .10 expect [.08,.09,.11,.12]. First rewrite test with corrected expectations incl .01 .02 .10, preserve Standard Full invalid checks. THEN rewrite source simply generate Standard with Array.from starting Math.max(1,rounded-2), filter for Quick. No currency terms. No shell, no reading, no other files. Stop."
 ```
+
+## 2026-12-24 22:15 +05:30 — Phase 6.1b plan tests
+
+Expected red. Vitest Tests 36 failed | 13 passed (49). Missing planner export and incorrect sort expectation for roundSeeds. Continue implementation in same session.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 6.1b plan tests" "Supervisor handled git, AGENTS and progress. No shell. Exactly one edit in packages/core/tests/labPlanner.test.ts then stop. Add Vitest tests for new named import createLabPlan from ../src/labPlanner.js. API createLabPlan(preset:Preset,candidates:number[],seed:number,blind=true,weights=DEFAULT_WEIGHTS) returns {preset,candidates,seed,blind,weights,rounds:number,schedule:number[][],labelMap:Record<string,number>,roundSeeds:number[]}. Verify deterministic Quick 2 rounds, Standard and Full 3, blind default and off, saved mapping, unique seeds per round, independent snapshot, rejects duplicates, NaN, zero, .001 steps, <2 >10 and bad weights (keys flick micro stability tracking firstShot consistency default 20 20 25 15 15 5, nonnegative total 100). Only tests. No other files."
+```
+
+## 2026-12-24 22:21 +05:30 — Phase 6.1b implementation
+
+PASS. 49 focused tests. ESLint automatic fix for 4:6 Use an `interface` instead of a `type` and Prettier. Supervisor corrected independent comparison to wrap the two-row design for three rounds. Built core public exports including DEFAULT_WEIGHTS verified on 900 plans. Lint/typecheck green, Vitest 739/739, pnpm build passed. No Rust changes since Clippy and 2 tests passed. Red flag scan clean. No phase checkbox changed.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d571dca0dffeR58o6XW416joth "Tests 36 failed | 13 passed (49). TypeError: createLabPlan is not a function. Implement now. No further exploration, no shell. Use edit on packages/core/src/labPlanner.ts to append implementation as specified. Import and re-export DEFAULT_WEIGHTS from ./scoring.js, type LabWeights=Record<keyof typeof DEFAULT_WEIGHTS, number>. Validate exact keys, nonnegative finite total 100, candidate hundredths via tolerance and distinct integer steps. RangeError. Use generateBlockSchedule from ./protocol.js, labelMap {} when off, roundSeeds from seed plus round index unsigned. Export type LabPlan. Append export * from './labPlanner.js' to packages/core/src/index.ts. Correct ONLY mistaken sort order in packages/core/tests/labPlanner.test.ts expected keys (roundSeeds before rounds per JS sort). Stop."
+```

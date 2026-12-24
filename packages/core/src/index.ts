@@ -9,5 +9,6 @@ export * from './calibration.js';
 export * from './metrics/index.js';
 export * from './protocol.js';
 export * from './scoring.js';
+export * from './labPlanner.js';
 
 export const CORE_NAME = '@valo-sens-lab/core';
