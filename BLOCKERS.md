@@ -72,3 +72,14 @@ AssertionError: expected [ Array(7) ] to have a length of 1 but got 7
 Stopped the run and its background service. Keep the 11 pending files for inspection. Last verified product commit f2c711c. Human decision required before resuming. Recommend restricting OpenCode shell permissions to reviewed project commands with deletion and outside paths denied. Review renderer hit zones, use Canvas for the results trajectory, verify real samples and rerun all checks before accepting 5.3b. All-mode browser acceptance remains pending.
 
 The user authorized direct Codex completion after the stop. OpenCode stayed off. Commits 5cfeeea and 2926983 replace the incomplete renderer and verify all 13 modes. This resolves the project blocker. The prior OpenCode permission risk remains relevant if that workflow is used again.
+
+## Open — Phase 6.1a safety stop, 2026-12-24
+
+The standalone planner session could read the project. Its temporary edit allowlist did not match its proposed project writes. After two blocked test file writes it attempted a permission probe in the user Temp directory outside the project.
+
+```text
+Error: Permission denied: edit
+Error: Permission denied: external_directory
+```
+
+The outside file was absent on verification. Only the isolated coding process was stopped. The service remained available. The temporary configuration was removed. No product files changed. Decide whether to authorize direct Codex implementation for Phase 6 or retain the OpenCode-only workflow with a revised boundary.

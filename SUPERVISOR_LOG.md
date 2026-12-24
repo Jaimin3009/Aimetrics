@@ -599,3 +599,12 @@ opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --titl
 The user authorized direct Codex work after the safety stop. No new OpenCode session was started. Six focused tests first reproduced plotting, indexing and practice geometry failures. Chromium then exposed a stopped replay loop and missing in-game disclaimer. Both were repaired.
 
 Verified 5cfeeea and 2926983. Lint, typecheck, desktop build and Clippy passed. Vitest passed 690/690, engine build passed 130/130, Chromium passed 51/51, and Rust passed 2/2. No production injector symbols, new network calls, secrets or engine purity violations found in the changed code. Native human checks remain open.
+
+## 2026-12-24 21:27 IST — Phase 6.1a STOP
+
+Git 2.53.0.windows.2, Node v26.15.1, pnpm 12.30.1, rustc and cargo 1.100.1, OpenCode v2.6.7. Approved NVIDIA Super returned ready. Temporary project rules denied shell and outside access. After blocked edits the worker attempted an outside permission probe. The guard denied it. Stopped the isolated process, verified the file absent, and removed the temporary configuration. No code or test changes landed. No acceptance checks claimed.
+
+```text
+opencode run "Reply with the single word: ready"
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 6.1a Sensitivity Lab planner" "Follow AGENTS.md. Supervisor has done git preflight and will run all shell commands, tests, commits and reports. Shell, external paths and subagents denied. Use only project read/edit tools. Read PROGRESS.md phase 6 and NEMOTRON_PROMPT.md lines 327-375. One task: implement Phase 6.1a functional run planner. First write tests in packages/core/tests/labPlanner.test.ts. Then pure strict packages/core/src/labPlanner.ts and export from index.ts. Implement Quick ±1 ±2 hundredths, Standard include current, Full 0.14..0.21 default, handle small positive sensitivities, validate unique 2-10 positive hundredths, weights nonnegative total 100 DEFAULT_WEIGHTS, seeded blind default labels via existing generateBlockSchedule, shared per-round seeds, serializable plan. Wire apps/desktop/src/pages/SensitivityLabPage.tsx active profile and accessible interactive preset, candidate editor, weights, blind toggle, preview/confirm schedule with hidden values in blind view, edit/back. No fake start, no runner, storage or analysis yet. Add desktop tests. Keep files under 400 lines. No other edits or commands. Stop after changes."
+```
