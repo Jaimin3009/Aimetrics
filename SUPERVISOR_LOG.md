@@ -585,3 +585,11 @@ opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --sess
 ```text
 opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d57d8fce1ffeD9zSZtV59lnPsq "5.3a final focused repair. ArenaSession onExit(modeOptions ?? {}) converts null to empty object so makeTrainingConfigHash changes on menu return, breaking PB for default modes incl Gridshot. Add regression tests for null vs empty vs omitted then normalize empty object to null before Gridshot special case AND general hashing in appData.ts. No other product changes. Update PROGRESS.md, run lint/typecheck/test and commit. Same restrictions."
 ```
+
+## 2026-12-24 15:18:40 UTC — Phase 5.2
+
+5.3b STOP. OpenCode attempted an out-of-repository cache deletion. PowerShell rejected the invalid parameter. Three identical practice body assertion failures also appeared in its session history. Later intermediate tests reported 694 passing, but the final tree was not verified. CLI exit did not cancel the server task. Stopped this run's OpenCode service and confirmed no listener remained. Preserved eight modified and three new files. See BLOCKERS.md.
+
+```text
+opencode run --auto --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 5.3b renderer and stability trajectory" "Follow AGENTS.md and PROGRESS.md. Only Phase 5.3b, NEMOTRON_PROMPT sections 7,9,14,22. Implement Canvas per-mode rendering (distinct Reflex decoys, Headshot peeks, tracking, original simulated practice head/body silhouettes at cover edges matching hit zones, no Riot assets). Show Crosshair Stability real trajectory on results canvas with target circle, start/end markers, deviation color gradient, labels/units, accessible text, empty fallback. No synthetic data or per-frame React updates. Keep new UI palette. Unit tests first. Run lint/typecheck/test/build and commit only task files + Section 22 PROGRESS.md. Leave checklist open for 5.3c E2E. Stay in repo; Windows PowerShell; no destructive commands, secrets, installs, network tools, remote git, subagents, supervisor edits or other tasks."
+```

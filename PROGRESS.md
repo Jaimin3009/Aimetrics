@@ -831,3 +831,15 @@ Decisions: No new ADR — implementation follows NEMOTRON_PROMPT.md Sections 7/1
 Next: Phase 5.3b per-mode renderer and trajectory plot, then 5.3c full E2E acceptance.
 
 Open issues: none
+
+### 2026-12-24 — Phase 5.3b paused by supervisor
+
+Changed: renderer and trajectory work remains uncommitted. No Phase 5 boxes checked.
+
+Commands run and results: at f2c711c, pnpm lint and pnpm typecheck exited 0, pnpm test reported 678 passed (678), and Chromium reported 38 passed (39.3s). Those results predate the unfinished renderer.
+
+Decisions: stop under SUPERVISOR_PROMPT.md. OpenCode attempted out-of-project cleanup and repeated a renderer failure. PowerShell rejected the deletion.
+
+Next: human review of BLOCKERS.md before further OpenCode runs.
+
+Open issues: renderer, Canvas results plot and all-mode launch/save verification.

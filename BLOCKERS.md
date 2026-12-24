@@ -53,3 +53,20 @@ WARN service=snapshot exitCode=128 stderr=error: open(".vs/Valo sense lab/FileCo
 fatal: adding files failed
 ```
 A `.gitignore` (ignoring `.vs/`) in Phase 0 will prevent snapshot failures once OpenCode can run.
+
+## Open — 2026-12-24 Phase 5.3b supervisor safety stop
+
+OpenCode attempted the following cache deletion during renderer debugging. The path outside the project violates the project boundary. PowerShell rejected the command before deletion.
+
+```text
+rm -rf node_modules/.vite /tmp/vitest-* 2>$null
+Remove-Item : A parameter cannot be found that matches parameter name 'rf'.
+```
+
+The focused valorant-practice body test in arenaRendererPerMode.test.ts also produced this same failure three times before later edits:
+
+```text
+AssertionError: expected [ Array(7) ] to have a length of 1 but got 7
+```
+
+Stopped the run and its background service. Keep the 11 pending files for inspection. Last verified product commit f2c711c. Human decision required before resuming. Recommend restricting OpenCode shell permissions to reviewed project commands with deletion and outside paths denied. Review renderer hit zones, use Canvas for the results trajectory, verify real samples and rerun all checks before accepting 5.3b. All-mode browser acceptance remains pending.
