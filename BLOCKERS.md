@@ -73,7 +73,9 @@ Stopped the run and its background service. Keep the 11 pending files for inspec
 
 The user authorized direct Codex completion after the stop. OpenCode stayed off. Commits 5cfeeea and 2926983 replace the incomplete renderer and verify all 13 modes. This resolves the project blocker. The prior OpenCode permission risk remains relevant if that workflow is used again.
 
-## Open — Phase 6.1a safety stop, 2026-12-24
+## Resolved — Phase 6.1a safety stop, 2026-12-24
+
+The user chose supervised OpenCode. See docs/opencode-windows.md and the Boundary entry in SUPERVISOR_LOG.md for the verified configuration and probe. The following describes the original stop.
 
 The standalone planner session could read the project. Its temporary edit allowlist did not match its proposed project writes. After two blocked test file writes it attempted a permission probe in the user Temp directory outside the project.
 
