@@ -6,6 +6,7 @@ import {
   getDataService,
   type DataService,
   gridshotConfigHash,
+  makeTrainingConfigHash,
 } from '../src/data/appData';
 import type { CreateProfileInput } from '../src/data/schemas';
 
@@ -376,6 +377,41 @@ describe('saveTrainingSession (localStorage)', () => {
   it('gridshotConfigHash format', () => {
     expect(gridshotConfigHash(60000, 0.17)).toBe('gridshot:L:60000:0.17');
     expect(gridshotConfigHash(30000, 1.0)).toBe('gridshot:L:30000:1');
+  });
+
+  it('makeTrainingConfigHash is deterministic', () => {
+    const a = makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 60000, sens: 0.17 });
+    const b = makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 60000, sens: 0.17 });
+    expect(a).toBe(b);
+    expect(a).toMatch(/^training:/);
+  });
+
+  it('makeTrainingConfigHash separates modes, durations and sensitivity', () => {
+    const base = { modeId: 'gridshot', durationMs: 60000, sens: 0.17 };
+    expect(makeTrainingConfigHash({ ...base, modeId: 'flick' })).not.toBe(
+      makeTrainingConfigHash(base)
+    );
+    expect(makeTrainingConfigHash({ ...base, durationMs: 30000 })).not.toBe(
+      makeTrainingConfigHash(base)
+    );
+    expect(makeTrainingConfigHash({ ...base, sens: 1.0 })).not.toBe(makeTrainingConfigHash(base));
+  });
+
+  it('makeTrainingConfigHash includes mode options deterministically', () => {
+    const base = { modeId: 'valorant-practice', durationMs: 300000, sens: 0.17 };
+    const withOptions = makeTrainingConfigHash({
+      ...base,
+      modeOptions: { difficulty: 'expert', b: 2, a: 1 },
+    });
+    const withOptionsReordered = makeTrainingConfigHash({
+      ...base,
+      modeOptions: { a: 1, b: 2, difficulty: 'expert' },
+    });
+    expect(withOptions).toBe(withOptionsReordered);
+    expect(makeTrainingConfigHash({ ...base, modeOptions: { difficulty: 'easy' } })).not.toBe(
+      withOptions
+    );
+    expect(makeTrainingConfigHash({ ...base })).not.toBe(withOptions);
   });
 });
 

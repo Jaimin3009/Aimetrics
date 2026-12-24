@@ -64,6 +64,45 @@ export function gridshotConfigHash(durationMs: number, sens: number): string {
   return `gridshot:L:${durationMs}:${sens}`;
 }
 
+/**
+ * Deterministic config hash for per-mode personal-best keys.
+ * `personal_bests(profile_id, mode, config_hash)` compares only like with like,
+ * so the hash must separate modes and every setting that changes scoring
+ * (duration, sensitivity, mode-specific options). Key order is fixed so the
+ * string is stable across runs and between Tauri/localStorage implementations.
+ */
+/** Recursively sort object keys so key order never affects the hash. */
+function sortedValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortedValue);
+  if (value !== null && typeof value === 'object') {
+    const sorted: Record<string, unknown> = {};
+    const record = value as Record<string, unknown>;
+    for (const key of Object.keys(record).sort()) {
+      sorted[key] = sortedValue(record[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+export function makeTrainingConfigHash(input: {
+  readonly modeId: string;
+  readonly durationMs: number;
+  readonly sens: number;
+  readonly modeOptions?: Record<string, unknown> | null;
+}): string {
+  // `null` (no options) serializes identically whether the caller omits the
+  // property or passes `undefined`, so menu lookups and session saves agree.
+  const options = sortedValue(input.modeOptions ?? null);
+  const canonical: Record<string, unknown> = {
+    modeId: input.modeId,
+    durationMs: input.durationMs,
+    sens: input.sens,
+    modeOptions: options,
+  };
+  return `training:${JSON.stringify(canonical)}`;
+}
+
 export interface DataService {
   listProfiles(): Promise<Profile[]>;
   getActiveProfile(): Promise<Profile | null>;

@@ -1,7 +1,7 @@
 import type { MutableRefObject } from 'react';
 import {
   SessionEngine,
-  GRIDSHOT_MODE,
+  createAimMode,
   type SessionConfig,
   type SessionEngineState,
   type SessionPhase,
@@ -33,7 +33,7 @@ function aimDelta(
 }
 
 /**
- * Test-only input injector for E2E / vitest scripting of Gridshot sessions.
+ * Test-only input injector for E2E / vitest scripting of aim training sessions.
  *
  * This is ONLY attached when `import.meta.env.VITE_ENABLE_TEST_INJECTOR === 'true'`.
  * Vite replaces that env check with `false` in production builds, so the entire
@@ -47,6 +47,7 @@ export function maybeAttachTestInjector(deps: TestInjectorDeps): void {
 
   const injector = {
     start: (
+      modeId = 'gridshot',
       seed = 1,
       sens = 0.17,
       durationMs = 30000,
@@ -54,19 +55,20 @@ export function maybeAttachTestInjector(deps: TestInjectorDeps): void {
       nowMs = performance.now()
     ): void => {
       let eng = engineRef.current;
-      if (!eng) {
+      if (!eng || eng.getState(nowMs).phase === 'finished') {
+        const mode = createAimMode(modeId);
         const config: SessionConfig = {
-          modeId: 'gridshot',
+          modeId,
           seed,
           sens,
           countScale: 1,
           hfovDeg,
           invertY: false,
-          durationMs,
+          durationMs: mode.defaultDurationMs ?? durationMs,
           refreshHz: 60,
           inputMode: shellRef.current?.inputMode ?? 'unadjusted',
         };
-        eng = new SessionEngine(config, GRIDSHOT_MODE);
+        eng = new SessionEngine(config, mode);
         engineRef.current = eng;
         configRef.current = config;
       }

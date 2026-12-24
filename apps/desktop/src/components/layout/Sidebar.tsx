@@ -228,7 +228,7 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`sidebar ${collapsed ? 'collapsed' : ''}`}
+      className={`sidebar glass-nav ${collapsed ? 'collapsed' : ''}`}
       role="navigation"
       aria-label="Main navigation"
       data-testid="sidebar"
@@ -236,13 +236,13 @@ export function Sidebar() {
       <div className="sidebar-header">
         {!collapsed && (
           <h1 className="logo" data-testid="logo">
-            <span className="text-[var(--color-accent)]">Valo</span>
-            <span className="text-[var(--color-text)]"> Sens </span>
-            <span className="text-[var(--color-accent)]">Lab</span>
+            <span className="text-[var(--accent-blue)]">Valo</span>
+            <span className="text-[var(--text-primary)]"> Sens </span>
+            <span className="text-[var(--accent-blue)]">Lab</span>
           </h1>
         )}
         <button
-          className="collapse-toggle"
+          className={`collapse-toggle border-color-[var(--border-subtle)] border`}
           onClick={() => setCollapsed(!collapsed)}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}

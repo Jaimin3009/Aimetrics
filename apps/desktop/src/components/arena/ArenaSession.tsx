@@ -2,23 +2,24 @@ import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   createSessionEngine,
-  GRIDSHOT_MODE,
   ENGINE_VERSION,
   type SessionConfig,
   type SessionEngineState,
   type SessionPhase,
 } from '@valo-sens-lab/engine';
+import { createAimMode, type AimModeDefinition } from '@valo-sens-lab/engine';
 import type { PointerLockShell } from '../../input/pointerLockShell';
 import { createArenaScratch, type ArenaScratch } from '../../render/arenaRenderer';
 import { useSettingsStore } from '../../state/useSettingsStore';
 import { useProfileStore } from '../../state/useProfileStore';
-import { getDataService, gridshotConfigHash } from '../../data/appData';
+import { getDataService, makeTrainingConfigHash } from '../../data/appData';
 import type { PersonalBestRecord } from '../../data/schemas';
+import { menuModeFor } from '../training/modeCatalog';
 import { ArenaHud } from './ArenaHud';
+import { ArenaIdlePanel } from './ArenaIdlePanel';
 import { InputStatusBanner, PauseOverlay } from './InputStatusOverlays';
 import { DebugOverlay } from './DebugOverlay';
 import { ResultsScreen } from './ResultsScreen';
-import { ArenaIdleOverlay, IDLE_DURATIONS } from './ArenaIdleOverlay';
 import { useArenaKeyboard } from './useArenaKeyboard';
 import { useArenaLoop, type DebugStats, type HudSnapshot } from './useArenaLoop';
 
@@ -27,10 +28,18 @@ const DEFAULT_HFOV_DEG = 103;
 const HUD_THROTTLE_MS = 100;
 
 export interface ArenaSessionProps {
+  readonly modeId: string;
+  readonly durationMs?: number;
+  readonly modeOptions?: Record<string, unknown>;
   readonly onExit?: () => void;
 }
 
-export function ArenaSession({ onExit }: ArenaSessionProps) {
+export function ArenaSession({
+  modeId,
+  durationMs: durationMsProp,
+  modeOptions,
+  onExit,
+}: ArenaSessionProps) {
   const {
     crosshair,
     target,
@@ -40,6 +49,10 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
   } = useSettingsStore();
   const { activeProfile } = useProfileStore();
   const navigate = useNavigate();
+
+  const modeDef: AimModeDefinition = createAimMode(modeId, modeOptions);
+  const durationMs = durationMsProp ?? modeDef.defaultDurationMs;
+  const menu = menuModeFor(modeId);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const scratchRef = useRef<ArenaScratch>(createArenaScratch());
@@ -60,7 +73,6 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
   });
 
   const [phase, setPhase] = useState<SessionPhase>('idle');
-  const [durationMs, setDurationMs] = useState<number>(IDLE_DURATIONS[0]!);
   const [refreshHz, setRefreshHz] = useState(0);
   const [debugVisible, setDebugVisible] = useState(debugOverlayEnabled);
   const [inputMode, setInputMode] = useState<'unadjusted' | 'adjusted'>('unadjusted');
@@ -148,6 +160,12 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
       try {
         const dataService = getDataService();
         const trials = engineRef.current!.getSummary().trials;
+        const configHash = makeTrainingConfigHash({
+          modeId: config.modeId,
+          durationMs: config.durationMs,
+          sens: config.sens,
+          modeOptions: config.modeOptions ?? null,
+        });
         const result = await dataService.saveTrainingSession({
           profileId: profile.id,
           mode: config.modeId,
@@ -168,7 +186,7 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
             metricsJson: t.metrics,
             trajectory: t.trajectory,
           })),
-          configHash: gridshotConfigHash(config.durationMs, config.sens),
+          configHash,
         });
         setResults({
           mode: config.modeId,
@@ -216,12 +234,15 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
       }
       const now = performance.now();
       let eng = engineRef.current;
-      if (!eng) {
+      if (!eng || configRef.current?.modeId !== modeId) {
         const profile = activeProfile;
-        if (!profile) return;
+        if (!profile) {
+          shell.exitLock();
+          return;
+        }
         const seed = Math.floor(Math.random() * 1000000);
         const config: SessionConfig = {
-          modeId: 'gridshot',
+          modeId,
           seed,
           sens: profile.sens,
           countScale: profile.count_scale,
@@ -230,8 +251,9 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
           durationMs,
           refreshHz: refreshHz || 60,
           inputMode: shell.inputMode,
+          ...(modeOptions !== undefined ? { modeOptions } : {}),
         };
-        eng = createSessionEngine(config, GRIDSHOT_MODE);
+        eng = createSessionEngine(config, modeDef);
         engineRef.current = eng;
         configRef.current = config;
         setInputMode(shell.inputMode);
@@ -247,7 +269,7 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
       phaseRef.current = 'countdown';
       setPhase('countdown');
     },
-    [activeProfile, durationMs, invertY, refreshHz]
+    [activeProfile, modeId, durationMs, invertY, refreshHz, modeOptions, modeDef]
   );
 
   const handleStart = useCallback(() => {
@@ -298,20 +320,25 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
     hudThrottleMs: HUD_THROTTLE_MS,
   });
 
+  const durationLabel = modeId === 'gridshot' ? `${durationMs / 1000}s` : menu.durationLabel;
+
   return (
     <div
       data-testid="arena-session"
       tabIndex={-1}
-      className="fixed inset-0 z-[60] bg-[#0E0F13] text-[var(--color-text)] outline-none"
+      className="fixed inset-0 z-[60] bg-[var(--bg-base)] text-[var(--text-primary)] outline-none"
       style={{ touchAction: 'none' }}
       onKeyDown={e => handleKeyDown(e.nativeEvent)}
     >
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
 
       {phase === 'idle' && (
-        <ArenaIdleOverlay
-          durationMs={durationMs}
-          setDurationMs={setDurationMs}
+        <ArenaIdlePanel
+          modeId={modeId}
+          name={menu.name}
+          description={menu.description}
+          difficulty={menu.difficulty}
+          durationLabel={durationLabel}
           onStart={handleStart}
         />
       )}
@@ -320,7 +347,7 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
         <div className="absolute inset-0 flex items-center justify-center">
           <div
             data-testid="countdown-overlay"
-            className="font-mono text-9xl font-bold text-[var(--color-accent)]"
+            className="font-mono text-9xl font-bold text-[var(--accent-blue)]"
           >
             {countdownNumber > 0 ? countdownNumber : 3}
           </div>
@@ -356,7 +383,7 @@ export function ArenaSession({ onExit }: ArenaSessionProps) {
               role="status"
               aria-label="Low FPS warning"
               data-testid="low-fps-warning"
-              className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[var(--color-warn)] bg-[var(--color-warn)]/10 px-3 py-2 text-sm text-[var(--color-warn)] shadow-md"
+              className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[var(--color-red)] bg-[var(--color-red)]/10 px-3 py-2 text-sm text-[var(--color-red)] shadow-md"
             >
               Low FPS &mdash; results may be less precise (p95 frame time &gt; 12 ms)
             </div>

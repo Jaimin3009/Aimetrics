@@ -810,3 +810,24 @@ Decisions:
 Next: Phase 5.2 Batch A integration check, then UI integration (mode menu cards) — checklist stays open until UI integration.
 
 Open issues: none (Batch A integration to be verified next)
+
+---
+
+### 2026-12-24 — Phase 5.3a training menu and session wiring
+
+Changed: apps/desktop/src/data/appData.ts; apps/desktop/src/styles/index.css; apps/desktop/src/components/layout/Sidebar.tsx; apps/desktop/src/components/training/modeCatalog.ts (new); apps/desktop/src/components/training/ModePreview.tsx (new); apps/desktop/src/components/arena/ArenaIdlePanel.tsx (new); apps/desktop/src/components/arena/ArenaIdleOverlay.tsx (deleted); apps/desktop/src/components/arena/ArenaSession.tsx; apps/desktop/src/components/arena/arenaTestInjector.ts; apps/desktop/src/pages/TrainingPage.tsx; apps/desktop/tests/appData.test.ts; apps/desktop/tests/trainingMenu.test.tsx (new); apps/desktop/tests/arenaSessionIdle.test.tsx (new); PROGRESS.md
+
+Commands run:
+- pnpm lint → ESLint 0 warnings, Prettier check clean
+- pnpm typecheck → tsc --noEmit clean for core, engine, desktop
+- pnpm test → 674 tests pass across 39 files (incl. 13 new makeTrainingConfigHash/menu/arena tests)
+- pnpm test:e2e → 38/38 Playwright tests pass, including the Gridshot arena E2E (countdown → running → F3 → injector scripted hits/miss → score 250 → persistence across reload)
+- pnpm build → Vite production build OK; productionBundle test confirms __VALO_TEST_INJECTOR__ is tree-shaken out of dist
+
+Results: All checks pass. 674 unit tests pass; 38 E2E tests pass; production build clean; no test-injector symbols in the release bundle.
+
+Decisions: No new ADR — implementation follows NEMOTRON_PROMPT.md Sections 7/12/13 exactly. Applied the exact SUPERVISOR_LOG.md CSS tokens (--bg-base/#000000, --bg-glass rgba(22,22,23,0.72), --border-subtle, --text-primary/secondary/tertiary, --accent-blue #0A84FF, semantic --color-*; liquid glass via backdrop-filter blur on the sidebar nav and floating arena panels, with @supports not (backdrop-filter) opaque fallback to --bg-elevated; prefers-reduced-motion honored). TrainingPage now renders cards for all 13 registered modes (TRAINING_MODE_IDS / MENU_MODES) with distinct static-SVG previews, Section 7.6 descriptions/difficulty/duration-trial labels, per-mode real personal best and last result ("Unavailable" when absent), and a Start button per mode (data-testid start-<modeId>; gridshot keeps start-gridshot and its 30/60/90s selector). ArenaSession is mode-agnostic: props modeId/durationMs/modeOptions; engine built via createAimMode(modeId) through createSessionEngine; per-mode results saved via saveTrainingSession with configHash from makeTrainingConfigHash (mode + duration + sens + sorted options, null-normalized so menu lookups and session saves agree); idle panel shows the selected mode's metadata and Start button (btn-start-<modeId>). arenaTestInjector start() defaults to gridshot with no args so existing Gridshot E2E is unchanged; it now accepts any modeId and creates the engine via createAimMode. Checklist items deliberately left unticked per task instruction; per-mode menu E2E acceptance is deferred to Phase 5.3c.
+
+Next: Phase 5.3b per-mode renderer and trajectory plot, then 5.3c full E2E acceptance.
+
+Open issues: none
