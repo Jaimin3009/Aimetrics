@@ -91,15 +91,28 @@ export function makeTrainingConfigHash(input: {
   readonly sens: number;
   readonly modeOptions?: Record<string, unknown> | null;
 }): string {
+  // Normalize an empty options object to null so an omitted, null, or
+  // empty-object options value all hash identically. `ArenaSession` passes
+  // `modeOptions ?? {}` back through `onExit`, so without this normalization
+  // the same default mode (e.g. Gridshot) would hash differently when
+  // returning to the menu, breaking personal-best lookup.
+  const optionsInput: Record<string, unknown> | undefined | null =
+    input.modeOptions !== undefined &&
+    input.modeOptions !== null &&
+    typeof input.modeOptions === 'object' &&
+    Object.keys(input.modeOptions).length === 0
+      ? null
+      : input.modeOptions;
+
   // Default Gridshot (no mode options) keeps the historic
   // `gridshot:L:<durationMs>:<sens>` hash so dashboard and pre-existing
   // personal-best records stay compatible with the new per-mode scheme.
-  if (input.modeId === 'gridshot' && !input.modeOptions) {
+  if (input.modeId === 'gridshot' && !optionsInput) {
     return gridshotConfigHash(input.durationMs, input.sens);
   }
   // `null` (no options) serializes identically whether the caller omits the
   // property or passes `undefined`, so menu lookups and session saves agree.
-  const options = sortedValue(input.modeOptions ?? null);
+  const options = sortedValue(optionsInput ?? null);
   const canonical: Record<string, unknown> = {
     modeId: input.modeId,
     durationMs: input.durationMs,

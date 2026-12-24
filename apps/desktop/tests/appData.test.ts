@@ -387,12 +387,28 @@ describe('saveTrainingSession (localStorage)', () => {
   });
 
   it('makeTrainingConfigHash returns gridshotConfigHash for default Gridshot (backwards compat)', () => {
+    // Omitted, null, and empty-object options all hash identically so PB
+    // lookup stays stable when returning to the menu.
     expect(makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 30000, sens: 1 })).toBe(
       gridshotConfigHash(30000, 1)
     );
+    expect(
+      makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 30000, sens: 1, modeOptions: null })
+    ).toBe(gridshotConfigHash(30000, 1));
+    expect(
+      makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 30000, sens: 1, modeOptions: {} })
+    ).toBe(gridshotConfigHash(30000, 1));
     expect(makeTrainingConfigHash({ modeId: 'gridshot', durationMs: 60000, sens: 0.17 })).toBe(
       gridshotConfigHash(60000, 0.17)
     );
+    expect(
+      makeTrainingConfigHash({
+        modeId: 'gridshot',
+        durationMs: 60000,
+        sens: 0.17,
+        modeOptions: {},
+      })
+    ).toBe(gridshotConfigHash(60000, 0.17));
     expect(gridshotConfigHash(30000, 1)).toBe('gridshot:L:30000:1');
     expect(gridshotConfigHash(60000, 0.17)).toBe('gridshot:L:60000:0.17');
   });
