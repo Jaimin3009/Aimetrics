@@ -1,0 +1,99 @@
+{
+  "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "deny",
+    },
+    {
+      "action": "read",
+      "resource": "*",
+      "effect": "allow",
+    },
+    {
+      "action": "glob",
+      "resource": "*",
+      "effect": "allow",
+    },
+    {
+      "action": "grep",
+      "resource": "*",
+      "effect": "allow",
+    },
+    {
+      "action": "list",
+      "resource": "*",
+      "effect": "allow",
+    },
+    {
+      "action": "read",
+      "resource": "*.env*",
+      "effect": "deny",
+    },
+    {
+      "action": "edit",
+      "resource": "packages/core/tests/labPlanner.test.ts",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/packages/core/tests/labPlanner.test.ts",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "packages/core/src/labPlanner.ts",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/packages/core/src/labPlanner.ts",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "packages/core/src/index.ts",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/packages/core/src/index.ts",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "apps/desktop/src/pages/SensitivityLabPage.tsx",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/apps/desktop/src/pages/SensitivityLabPage.tsx",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "apps/desktop/src/pages/SensitivityLabPage.test.tsx",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/apps/desktop/src/pages/SensitivityLabPage.test.tsx",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "apps/desktop/src/styles/lab.css",
+      "effect": "allow",
+    },
+    {
+      "action": "edit",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/apps/desktop/src/styles/lab.css",
+      "effect": "allow",
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "deny",
+    },
+  ],
+}
