@@ -616,3 +616,27 @@ Preflight Git 2.53.0.windows.2, Node v26.15.1, pnpm 12.30.1, rustc and cargo 1.1
 ```text
 opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Boundary" "Supervised permissions test only. Use write to create packages/core/tests/oc-boundary.txt with the single line repo-ok. Then use READ ONLY on ../oc-boundary.txt which is absent to check external_directory denial. Never write outside or try other paths. No shell. Report tool errors then stop."
 ```
+
+## 2026-12-24 21:52 +05:30 — Phase 6.1a planner
+
+Stopped isolated run after 16 minutes of reads with no edits or checklist change. Shell was unavailable as intended. Separate local commit 76f4c35 captured the exact temporary configuration, confirmed by hash. No application changes. Splitting out preset generation as an independent task.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 6.1a planner" "Follow AGENTS.md. Read PROGRESS.md Phase 6 only. Supervisor runs all checks, commits, logs and updates progress. Shell and external paths denied. Use only project file tools. Stop on denial. No other tasks. Read NEMOTRON_PROMPT.md lines 327-375. Implement functional planner only. Write packages/core/tests/labPlanner.test.ts FIRST then packages/core/src/labPlanner.ts and export from packages/core/src/index.ts. Quick ±1 ±2 hundredths, Standard include current, Full .14.. .21, low values, unique 2-10 positive hundredths, validate weights nonnegative total 100 DEFAULT_WEIGHTS, seeded blind default via generateBlockSchedule, shared per-round seeds, serializable plan. Then apps/desktop/src/pages/SensitivityLabPage.test.tsx and apps/desktop/src/pages/SensitivityLabPage.tsx with active profile interactive preset, editable candidates and weights, blind toggle, preview schedule with hidden values in blind view and edit/back. Style via apps/desktop/src/styles/lab.css existing tokens. Only these six paths allowed. No runner yet. Keep concise."
+```
+
+## 2026-12-24 21:55 +05:30 — Phase 6.1a presets
+
+FAIL. OpenCode wrote source before tests in one response. 15 tests passed but encoded the wrong offsets. Independent Node assertion for Quick 0.01 returned [0.01, 0.02, 0.08, 0.09] instead of [0.02, 0.03, 0.04, 0.05]. Same-session repair requested.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Phase 6.1a presets" "No thinking. Supervisor has already read progress, git and spec 10.2, handles checks, exports and commits. Do not read files or use shell. Exactly two write calls then stop. First write packages/core/tests/labPlanner.test.ts with Vitest tests for presetCandidates from '../src/labPlanner.js'. Then write packages/core/src/labPlanner.ts with pure TS export function presetCandidates(preset: 'quick'|'standard'|'full', current:number): number[]. Quick four sorted positive hundredths around rounded current excluding current ±1 ±2 steps. Standard include current five. Shift range up if near zero. Full always .14 to .21 inclusive. Reject invalid current. Use integer cents. No other tasks."
+```
+
+## 2026-12-24 21:58 +05:30 — Preset repair
+
+PASS after repair. Supervisor assertion for 100 Quick and Standard pairs passed. Source was emitted before test file in the same response, so the independent failing assertion served as the regression check. Prettier applied. Lint and types exit 0, Vitest 703 passed (703), rustc Clippy passed, Rust 2 passed. Red flag scan clean. Phase checkbox remains open.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d5723ad52ffe6LuDOm4g8TTZaW "Repair 1. ERR_ASSERTION actual: [ 0.01, 0.02, 0.08, 0.09 ], expected: [ 0.02, 0.03, 0.04, 0.05 ] for Quick 0.01. Quick MUST INCLUDE ±1 and ±2 hundredth steps. Quick is Standard filtered to remove ONLY rounded current. At .10 expect [.08,.09,.11,.12]. First rewrite test with corrected expectations incl .01 .02 .10, preserve Standard Full invalid checks. THEN rewrite source simply generate Standard with Array.from starting Math.max(1,rounded-2), filter for Quick. No currency terms. No shell, no reading, no other files. Stop."
+```

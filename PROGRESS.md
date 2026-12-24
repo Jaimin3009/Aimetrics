@@ -877,3 +877,30 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 **Next** — Phase 6 run planner.
 
 **Open issues** — Physical input and native WebView checks remain in docs/HUMAN_TESTS.md. jsdom warned about Canvas support. Chromium verified actual pixels and replay.
+
+## 2026-12-24 21:58 IST — Phase 6.1a presets
+
+**Completed** — OpenCode implemented and repaired Quick, Standard and Full in packages/core/src/labPlanner.ts and added packages/core/tests/labPlanner.test.ts. Supervisor verified independently.
+
+**Checks**
+
+```text
+100 Quick and Standard pairs passed
+pnpm lint
+All matched files use Prettier code style!
+pnpm typecheck
+types=0
+pnpm test
+Test Files  42 passed (42)
+Tests  703 passed (703)
+cargo clippy -- -D warnings
+Finished `dev` profile [optimized + debuginfo] target(s) in 1.83s
+cargo test
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+**Decisions** — Shift the five-setting range up near zero before excluding the rounded profile value for Quick.
+
+**Next** — Planner validation, schedule and UI.
+
+**Open issues** — Phase 6 remains unchecked. jsdom Canvas warnings persist.
