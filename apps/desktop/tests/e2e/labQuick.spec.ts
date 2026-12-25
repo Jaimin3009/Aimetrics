@@ -86,5 +86,12 @@ test.describe('Sensitivity Lab quick run', () => {
     }
 
     await expect(page.getByText(/Run complete\. 520 scored exercises saved\./)).toBeVisible();
+    await expect(page.getByTestId('lab-results-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('lab-results-header')).toBeVisible();
+    await expect(page.getByTestId('lab-winner-sens')).toBeVisible();
+    await expect(page.getByText('Algorithm v1')).toBeVisible();
+    await expect(page.getByText('Real-Game Validation Plan')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export JSON' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
   });
 });

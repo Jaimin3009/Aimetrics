@@ -15,6 +15,9 @@ import { createSessionsRepo } from './repositories/sessionsRepo';
 import { createPersonalBestsRepo } from './repositories/personalBestsRepo';
 import { createCalibrationsRepo } from './repositories/calibrationsRepo';
 import { createDiagnosticsRepo } from './repositories/diagnosticsRepo';
+import { createSensRunsRepo } from './repositories/sensRunsRepo';
+import type { SavedSensRun, SaveSensRunResultInput } from './sensRunTypes';
+export type { SavedSensRun, SaveSensRunBlockInput, SaveSensRunResultInput } from './sensRunTypes';
 import * as v from 'valibot';
 import { createLocalStorageDataService } from './localStorageDataService';
 import { createProfilesRepo } from './repositories/profilesRepo';
@@ -158,6 +161,9 @@ export interface DataService {
   listCalibrations(profileId: number): Promise<CalibrationResult[]>;
   saveDiagnostic(profileId: number, kind: string, result: unknown): Promise<{ id: number }>;
   listDiagnostics(profileId: number): Promise<DiagnosticRecord[]>;
+
+  saveSensRunResult(input: SaveSensRunResultInput): Promise<SavedSensRun>;
+  listSensRuns(profileId: number): Promise<SavedSensRun[]>;
 }
 
 export { createLocalStorageDataService };
@@ -182,6 +188,7 @@ export function createTauriDataService(db: SqlExecutor): DataService {
   const maintenance = createMaintenanceRepo(db);
   const calibrations = createCalibrationsRepo(db);
   const diagnostics = createDiagnosticsRepo(db);
+  const sensRuns = createSensRunsRepo(db);
 
   async function listProfiles(): Promise<Profile[]> {
     return profiles.list();
@@ -363,6 +370,61 @@ export function createTauriDataService(db: SqlExecutor): DataService {
     return diagnostics.listByProfile(profileId);
   }
 
+  async function saveSensRunResult(input: SaveSensRunResultInput): Promise<SavedSensRun> {
+    const completedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const created = await sensRuns.create({
+      profileId: input.profileId,
+      preset: input.preset,
+      candidates: [...input.candidates],
+      blind: input.blind,
+      rounds: input.rounds,
+      weights: input.weights,
+      order: input.order,
+      label_map: input.labelMap,
+      status: input.status,
+      progress: input.progress,
+    });
+    const run = await sensRuns.update(created.id, {
+      status: input.status,
+      completed_at: completedAt,
+    });
+    const blocks = [];
+    for (const block of input.blocks) {
+      blocks.push(
+        await sensRuns.saveBlock({
+          runId: run.id,
+          candidateSens: block.candidateSens,
+          label: block.label,
+          round: block.round,
+          position: block.position,
+          status: block.status,
+        })
+      );
+    }
+    const analysis = await sensRuns.saveAnalysis({
+      runId: run.id,
+      composite: input.analysis.composite,
+      confidence: input.analysis.confidence,
+      recommendation: input.analysis.recommendation,
+      warnings: input.analysis.warnings,
+      algorithmVersion: input.analysis.algorithmVersion,
+    });
+    return { run, blocks, analysis };
+  }
+
+  async function listSensRuns(profileId: number): Promise<SavedSensRun[]> {
+    const runs = await sensRuns.listByProfile(profileId);
+    const results: SavedSensRun[] = [];
+    for (const run of runs) {
+      const [blocks, analysis] = await Promise.all([
+        sensRuns.listBlocksByRun(run.id),
+        sensRuns.getAnalysis(run.id),
+      ]);
+      results.push({ run, blocks, analysis });
+    }
+    return results;
+  }
+
   return {
     listProfiles,
     getActiveProfile,
@@ -390,6 +452,8 @@ export function createTauriDataService(db: SqlExecutor): DataService {
     listCalibrations,
     saveDiagnostic,
     listDiagnostics,
+    saveSensRunResult,
+    listSensRuns,
   };
 }
 

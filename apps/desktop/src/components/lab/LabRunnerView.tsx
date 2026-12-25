@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   advance,
   startRun,
@@ -9,31 +9,47 @@ import {
 import type { LabPlan } from '@valo-sens-lab/core';
 import { ArenaSession } from '../arena/ArenaSession';
 import { Button } from '../ui/Button';
-import { getDataService } from '../../data/appData';
+import { getDataService, type SavedSensRun } from '../../data/appData';
+import { analyzeLab, type LabAnalysisResult } from './labAnalysis';
+import { toPadSize } from './labResultsModel';
+import { LabResultsView } from './LabResultsView';
 import { labStepConfig } from './labStepConfig';
 
 interface Checkpoint {
   readonly run: LabRunState;
   readonly summaries: readonly SessionSummary[];
+  readonly savedRunId?: number;
 }
 
 interface Props {
   readonly plan: LabPlan;
   readonly profileId: number;
+  readonly dpi: number;
+  readonly mousepad?: string | null;
+  readonly onApplySens?: (sens: number) => Promise<void> | void;
   readonly onClose: () => void;
 }
 
-export function LabRunnerView({ plan, profileId, onClose }: Props) {
+export function LabRunnerView({ plan, profileId, dpi, mousepad, onApplySens, onClose }: Props) {
   const key = `lab-runner:${profileId}`;
   const [checkpoint, setCheckpoint] = useState<Checkpoint | null>(null);
   const [arenaOpen, setArenaOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Checkpoint | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error' | null>(null);
+  const [pastRuns, setPastRuns] = useState<SavedSensRun[]>([]);
+  const [viewedPastRun, setViewedPastRun] = useState<{
+    readonly plan: LabPlan;
+    readonly result: LabAnalysisResult;
+  } | null>(null);
+  const persistedRef = useRef(false);
+
+  const { padSize, assumed: padAssumed } = useMemo(() => toPadSize(mousepad), [mousepad]);
 
   useEffect(() => {
     let cancelled = false;
-    const initial = { run: startRun(plan), summaries: [] };
+    const initial: Checkpoint = { run: startRun(plan), summaries: [] };
     void getDataService()
       .getSetting<Checkpoint>(key)
       .then(saved => {
@@ -42,10 +58,13 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
           saved?.run &&
           JSON.stringify(saved.run.plan) === JSON.stringify(plan) &&
           Array.isArray(saved.summaries) &&
-          saved.run.phase !== 'completed' &&
           saved.run.phase !== 'abandoned'
         ) {
           setCheckpoint(saved);
+          if (saved.savedRunId !== undefined) {
+            persistedRef.current = true;
+            setSaveStatus('saved');
+          }
         } else {
           setCheckpoint(initial);
         }
@@ -57,6 +76,15 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
       cancelled = true;
     };
   }, [key, plan]);
+
+  const loadPastRuns = useCallback(async () => {
+    try {
+      const runs = await getDataService().listSensRuns(profileId);
+      setPastRuns(runs);
+    } catch {
+      // keep existing list
+    }
+  }, [profileId]);
 
   const save = useCallback(
     async (next: Checkpoint) => {
@@ -89,18 +117,97 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
     return () => window.clearInterval(timer);
   }, [checkpoint, busy, save]);
 
+  const analysisResult = useMemo(() => {
+    if (checkpoint?.run.phase !== 'completed') return null;
+    return analyzeLab(plan, checkpoint.summaries, dpi, padSize);
+  }, [checkpoint, plan, dpi, padSize]);
+
+  useEffect(() => {
+    if (checkpoint?.run.phase !== 'completed') return;
+    let cancelled = false;
+    void getDataService()
+      .listSensRuns(profileId)
+      .then(runs => {
+        if (!cancelled) setPastRuns(runs);
+      })
+      .catch(() => {
+        // keep existing list
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [checkpoint?.run.phase, profileId]);
+
+  useEffect(() => {
+    if (
+      checkpoint?.run.phase !== 'completed' ||
+      !analysisResult ||
+      persistedRef.current ||
+      checkpoint.savedRunId !== undefined
+    ) {
+      return;
+    }
+    persistedRef.current = true;
+    setSaveStatus('saving');
+
+    const blocks = plan.schedule.flatMap((row, round) =>
+      row.map((candidateIdx, position) => {
+        const candidateSens = plan.candidates[candidateIdx]!;
+        const label = plan.blind
+          ? (Object.entries(plan.labelMap).find(([, v]) => v === candidateSens)?.[0] ?? null)
+          : null;
+        return { candidateSens, label, round, position, status: 'completed' };
+      })
+    );
+
+    void getDataService()
+      .saveSensRunResult({
+        profileId,
+        preset: plan.preset,
+        candidates: plan.candidates,
+        blind: plan.blind,
+        rounds: plan.rounds,
+        weights: plan.weights,
+        order: plan.schedule,
+        labelMap: plan.labelMap,
+        status: 'completed',
+        progress: { totalBlocks: blocks.length, completedBlocks: blocks.length },
+        blocks,
+        analysis: {
+          composite: analysisResult,
+          confidence: analysisResult.analysis.confidence,
+          recommendation: {
+            winner: analysisResult.analysis.winner,
+            runnerUp: analysisResult.analysis.runnerUp,
+            plateau: analysisResult.analysis.plateau,
+            headerText: analysisResult.analysis.headerText,
+            message: analysisResult.analysis.message,
+          },
+          warnings: analysisResult.analysis.warnings,
+          algorithmVersion: analysisResult.analysis.algorithmVersion,
+        },
+      })
+      .then(saved => {
+        setSaveStatus('saved');
+        void save({ ...checkpoint, savedRunId: saved.run.id });
+        void loadPastRuns();
+      })
+      .catch(() => {
+        persistedRef.current = false;
+        setSaveStatus('error');
+      });
+  }, [checkpoint, analysisResult, plan, profileId, save, loadPastRuns]);
+
   const finish = (summary: SessionSummary) => {
     if (!checkpoint || busy) return;
     const step = stepFor(checkpoint.run);
     if (!step) return;
     const run = advance(checkpoint.run, { type: 'finish', elapsedMs: summary.activeMs });
     if (run === checkpoint.run) {
-      // advance was a no-op (e.g. minimum duration not met): do not record a duplicate
-      // summary and do not save. Close the arena so the exercise can be retried.
       setArenaOpen(false);
       return;
     }
-    const next = {
+    const next: Checkpoint = {
       run,
       summaries: step.record ? [...checkpoint.summaries, summary] : checkpoint.summaries,
     };
@@ -111,8 +218,82 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
     });
   };
 
+  const handleSelectPastRun = (saved: SavedSensRun) => {
+    const composite = saved.analysis?.composite as LabAnalysisResult | undefined;
+    if (!composite?.analysis || !Array.isArray(composite.roundScores)) return;
+    const savedPlan: LabPlan = {
+      preset: saved.run.preset as LabPlan['preset'],
+      candidates: saved.run.candidates,
+      rounds: saved.run.rounds,
+      seed: 0,
+      blind: saved.run.blind,
+      weights: (saved.run.weights as LabPlan['weights']) ?? plan.weights,
+      schedule: (saved.run.order as LabPlan['schedule']) ?? [],
+      labelMap: (saved.run.label_map as LabPlan['labelMap']) ?? {},
+      roundSeeds: [],
+    };
+    setViewedPastRun({ plan: savedPlan, result: composite });
+  };
+
   if (!checkpoint) return <p role="status">{error ?? 'Loading Lab progress…'}</p>;
   const { run } = checkpoint;
+
+  if (viewedPastRun) {
+    return (
+      <div className="space-y-3">
+        <Button variant="secondary" size="sm" onClick={() => setViewedPastRun(null)}>
+          Back to current results
+        </Button>
+        <LabResultsView
+          plan={viewedPastRun.plan}
+          result={viewedPastRun.result}
+          profileId={profileId}
+          dpi={dpi}
+          padAssumed={padAssumed}
+          saveStatus="saved"
+          pastRuns={pastRuns}
+          onRetest={onClose}
+          {...(onApplySens ? { onApplySens } : {})}
+          onSelectPastRun={handleSelectPastRun}
+        />
+      </div>
+    );
+  }
+
+  if (run.phase === 'completed') {
+    if (!analysisResult) {
+      return (
+        <section className="lab-card" aria-label="Lab results unavailable">
+          <h2>Run complete</h2>
+          <p>
+            Run complete. {checkpoint.summaries.length} scored exercises saved. Analysis is
+            unavailable for this dataset.
+          </p>
+          <Button onClick={onClose}>Back to Lab</Button>
+        </section>
+      );
+    }
+    return (
+      <div className="space-y-3">
+        <p className="mb-0 text-xs text-[var(--text-secondary)]">
+          Run complete. {checkpoint.summaries.length} scored exercises saved.
+        </p>
+        <LabResultsView
+          plan={plan}
+          result={analysisResult}
+          profileId={profileId}
+          dpi={dpi}
+          padAssumed={padAssumed}
+          saveStatus={saveStatus}
+          pastRuns={pastRuns}
+          onRetest={onClose}
+          {...(onApplySens ? { onApplySens } : {})}
+          onSelectPastRun={handleSelectPastRun}
+        />
+      </div>
+    );
+  }
+
   const step = stepFor(run);
   if (arenaOpen && step) {
     const config = labStepConfig(step);
@@ -146,7 +327,7 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
     <section className="lab-card" aria-label="Lab run">
       <h2>Sensitivity Lab run</h2>
       <p>
-        Round {Math.min(round, plan.rounds)} of {plan.rounds} ·{completedBlocks} completed ·{' '}
+        Round {Math.min(round, plan.rounds)} of {plan.rounds} · {completedBlocks} completed ·{' '}
         {remainingBlocks} remaining
       </p>
       {error && <p role="alert">{error}</p>}
@@ -162,7 +343,7 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
               ? `Setting ${
                   Object.entries(plan.labelMap).find(([, value]) => value === step.sens)?.[0] ?? '?'
                 }`
-              : `Sensitivity ${step.sens.toFixed(2)}`}
+              : `Sensitivity ${step.sens.toFixed(2)}`}{' '}
             · Block {run.blockIndex + 1} of {totalBlocks} · Step {run.stepIndex + 1} / 66 ·{' '}
             {step.kind}
           </p>
@@ -193,10 +374,7 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
           Resume
         </Button>
       )}
-      {run.phase === 'completed' && (
-        <p>Run complete. {checkpoint.summaries.length} scored exercises saved.</p>
-      )}
-      {run.phase === 'completed' || run.phase === 'abandoned' ? (
+      {run.phase === 'abandoned' ? (
         <Button onClick={onClose}>Back to Lab</Button>
       ) : (
         <Button variant="secondary" disabled={busy} onClick={() => change('abandon')}>

@@ -1,6 +1,13 @@
 import type { SqlExecutor } from '../db';
 import * as v from 'valibot';
-import { SensRunRecordSchema, type SensRunRecord } from '../schemas';
+import {
+  SensAnalysisRecordSchema,
+  SensBlockRecordSchema,
+  SensRunRecordSchema,
+  type SensAnalysisRecord,
+  type SensBlockRecord,
+  type SensRunRecord,
+} from '../schemas';
 
 export function createSensRunsRepo(db: SqlExecutor) {
   async function listByProfile(profileId: number): Promise<SensRunRecord[]> {
@@ -128,5 +135,121 @@ export function createSensRunsRepo(db: SqlExecutor) {
     await db.execute('DELETE FROM sens_runs WHERE id = $1', [id]);
   }
 
-  return { listByProfile, getById, create, update, delete: del };
+  async function saveBlock(input: {
+    runId: number;
+    candidateSens: number;
+    label: string | null;
+    round: number;
+    position: number;
+    sessionId?: number | null;
+    status: string;
+  }): Promise<SensBlockRecord> {
+    const result = await db.execute(
+      `INSERT INTO sens_blocks (run_id, candidate_sens, label, round, position, session_id, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        input.runId,
+        input.candidateSens,
+        input.label,
+        input.round,
+        input.position,
+        input.sessionId ?? null,
+        input.status,
+      ]
+    );
+    return v.parse(SensBlockRecordSchema, {
+      id: Number(result.lastInsertId ?? 0),
+      run_id: input.runId,
+      candidate_sens: input.candidateSens,
+      label: input.label,
+      round: input.round,
+      position: input.position,
+      session_id: input.sessionId ?? null,
+      status: input.status,
+    });
+  }
+
+  async function listBlocksByRun(runId: number): Promise<SensBlockRecord[]> {
+    const rows = await db.select<Record<string, unknown>>(
+      'SELECT * FROM sens_blocks WHERE run_id = $1 ORDER BY round ASC, position ASC',
+      [runId]
+    );
+    return rows.map(row =>
+      v.parse(SensBlockRecordSchema, {
+        id: row['id'],
+        run_id: row['run_id'],
+        candidate_sens: row['candidate_sens'],
+        label: row['label'],
+        round: row['round'],
+        position: row['position'],
+        session_id: row['session_id'],
+        status: row['status'],
+      })
+    );
+  }
+
+  async function saveAnalysis(input: {
+    runId: number;
+    composite: unknown;
+    confidence: string;
+    recommendation?: unknown;
+    warnings?: unknown;
+    algorithmVersion: string;
+  }): Promise<SensAnalysisRecord> {
+    const createdAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    await db.execute(
+      `INSERT OR REPLACE INTO sens_analysis (run_id, composite_json, confidence, recommendation_json, warnings_json, algorithm_version, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        input.runId,
+        JSON.stringify(input.composite),
+        input.confidence,
+        input.recommendation !== undefined ? JSON.stringify(input.recommendation) : null,
+        input.warnings !== undefined ? JSON.stringify(input.warnings) : null,
+        input.algorithmVersion,
+        createdAt,
+      ]
+    );
+    return v.parse(SensAnalysisRecordSchema, {
+      run_id: input.runId,
+      composite: input.composite,
+      confidence: input.confidence,
+      recommendation: input.recommendation,
+      warnings: input.warnings,
+      algorithm_version: input.algorithmVersion,
+      created_at: createdAt,
+    });
+  }
+
+  async function getAnalysis(runId: number): Promise<SensAnalysisRecord | null> {
+    const rows = await db.select<Record<string, unknown>>(
+      'SELECT * FROM sens_analysis WHERE run_id = $1',
+      [runId]
+    );
+    const row = rows[0];
+    if (!row) return null;
+    return v.parse(SensAnalysisRecordSchema, {
+      run_id: row['run_id'],
+      composite: JSON.parse(String(row['composite_json'])),
+      confidence: row['confidence'],
+      recommendation: row['recommendation_json']
+        ? JSON.parse(String(row['recommendation_json']))
+        : undefined,
+      warnings: row['warnings_json'] ? JSON.parse(String(row['warnings_json'])) : undefined,
+      algorithm_version: row['algorithm_version'],
+      created_at: row['created_at'],
+    });
+  }
+
+  return {
+    listByProfile,
+    getById,
+    create,
+    update,
+    delete: del,
+    saveBlock,
+    listBlocksByRun,
+    saveAnalysis,
+    getAnalysis,
+  };
 }

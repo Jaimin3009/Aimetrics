@@ -1,11 +1,15 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import '../styles/lab.css';
 import { CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useProfileStore } from '../state/useProfileStore';
 import { LabRunnerView } from '../components/lab/LabRunnerView';
-import { getDataService } from '../data/appData';
+import { PastRunsCompare } from '../components/lab/LabComparisonView';
+import { LabResultsView } from '../components/lab/LabResultsView';
+import { toPadSize } from '../components/lab/labResultsModel';
+import type { LabAnalysisResult } from '../components/lab/labAnalysis';
+import { getDataService, type SavedSensRun } from '../data/appData';
 import type { LabRunState } from '@valo-sens-lab/engine';
 import {
   presetCandidates,
@@ -46,7 +50,12 @@ export function SensitivityLabPage() {
   return <Editor key={profile.id + '-' + profile.sens} profile={profile} />;
 }
 
-function Editor({ profile }: { profile: { id: number; sens: number } }) {
+function Editor({
+  profile,
+}: {
+  profile: { id: number; sens: number; dpi: number; mousepad: string | null };
+}) {
+  const updateProfile = useProfileStore(s => s.updateProfile);
   const [preset, setPreset] = useState<Preset>('quick');
   const [candidateStrings, setCandidateStrings] = useState<string[]>(() =>
     presetCandidates('quick', profile.sens).map(v => v.toFixed(2))
@@ -62,6 +71,54 @@ function Editor({ profile }: { profile: { id: number; sens: number } }) {
   const [plan, setPlan] = useState<LabPlan | null>(null);
   const [running, setRunning] = useState(false);
   const [resumeError, setResumeError] = useState<string | null>(null);
+  const [pastRuns, setPastRuns] = useState<SavedSensRun[]>([]);
+  const [viewingRun, setViewingRun] = useState<{
+    readonly plan: LabPlan;
+    readonly result: LabAnalysisResult;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getDataService()
+      .listSensRuns(profile.id)
+      .then(runs => {
+        if (!cancelled) setPastRuns(runs);
+      })
+      .catch(() => {
+        // leave empty when unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [profile.id, running]);
+
+  const handleSelectSavedRun = useCallback((saved: SavedSensRun) => {
+    const composite = saved.analysis?.composite as LabAnalysisResult | undefined;
+    if (!composite?.analysis || !Array.isArray(composite.roundScores)) return;
+    setViewingRun({
+      plan: {
+        preset: saved.run.preset as Preset,
+        candidates: saved.run.candidates,
+        rounds: saved.run.rounds,
+        seed: 0,
+        blind: saved.run.blind,
+        weights: (saved.run.weights as LabWeights) ?? DEFAULT_WEIGHTS,
+        schedule: (saved.run.order as number[][]) ?? [],
+        labelMap: (saved.run.label_map as Record<string, number>) ?? {},
+        roundSeeds: [],
+      },
+      result: composite,
+    });
+  }, []);
+
+  const handleApplySens = useCallback(
+    async (sens: number) => {
+      await updateProfile(profile.id, { sens });
+    },
+    [profile.id, updateProfile]
+  );
+
+  const { assumed: padAssumed } = useMemo(() => toPadSize(profile.mousepad), [profile.mousepad]);
 
   const resumeSaved = async () => {
     try {
@@ -202,11 +259,39 @@ function Editor({ profile }: { profile: { id: number; sens: number } }) {
       <LabRunnerView
         plan={plan}
         profileId={profile.id}
+        dpi={profile.dpi}
+        mousepad={profile.mousepad}
+        onApplySens={handleApplySens}
         onClose={() => {
           setRunning(false);
           setPlan(null);
         }}
       />
+    );
+  }
+
+  if (viewingRun) {
+    return (
+      <div className="lab-page" data-testid="sensitivity-lab-page">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h1>Sensitivity Lab Results</h1>
+          <Button variant="secondary" size="sm" onClick={() => setViewingRun(null)}>
+            Back to planner
+          </Button>
+        </div>
+        <LabResultsView
+          plan={viewingRun.plan}
+          result={viewingRun.result}
+          profileId={profile.id}
+          dpi={profile.dpi}
+          padAssumed={padAssumed}
+          saveStatus="saved"
+          pastRuns={pastRuns}
+          onRetest={() => setViewingRun(null)}
+          onApplySens={handleApplySens}
+          onSelectPastRun={handleSelectSavedRun}
+        />
+      </div>
     );
   }
 
@@ -373,6 +458,16 @@ function Editor({ profile }: { profile: { id: number; sens: number } }) {
             </Button>
             {resumeError && <p role="alert">{resumeError}</p>}
           </div>
+
+          {pastRuns.length > 0 && (
+            <div className="mt-4">
+              <PastRunsCompare
+                runs={pastRuns}
+                currentCandidates={candidateStrings.map(Number).filter(Number.isFinite)}
+                onSelectRun={handleSelectSavedRun}
+              />
+            </div>
+          )}
         </>
       )}
     </div>

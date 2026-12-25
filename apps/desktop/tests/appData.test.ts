@@ -570,4 +570,59 @@ describe('calibrations and diagnostics (localStorage)', () => {
     expect(stats.tables.calibrations).toBe(1);
     expect(stats.tables.diagnostics).toBe(1);
   });
+
+  it('exportAll and getStorageStats include persisted sessions, trials, session_results, and personal_bests', async () => {
+    await service.ensureOwnerProfileSeeded();
+    const profile = await service.getActiveProfile();
+    const configHash = gridshotConfigHash(30000, profile!.sens);
+
+    await service.saveTrainingSession({
+      profileId: profile!.id,
+      mode: 'gridshot',
+      sensUsed: profile!.sens,
+      hfovDeg: 103,
+      inputMode: 'unadjusted',
+      refreshHz: 240,
+      seed: 7,
+      durationMs: 30000,
+      pausedMs: 0,
+      lowFps: false,
+      engineVersion: '0.1.0',
+      appVersion: '0.1.0',
+      score: 420,
+      accuracy: 90,
+      trials: [
+        { outcome: 'hit', metricsJson: { ttkMs: 250 }, trajectory: new Float32Array([0, 1, 2]) },
+      ],
+      configHash,
+    });
+
+    const stats = await service.getStorageStats();
+    expect(stats.tables.sessions).toBe(1);
+    expect(stats.tables.trials).toBe(1);
+    expect(stats.tables.session_results).toBe(1);
+    expect(stats.tables.personal_bests).toBe(1);
+
+    const exported = await service.exportAll();
+    expect(exported.sessions).toHaveLength(1);
+    expect(exported.trials).toHaveLength(1);
+    expect(exported.session_results).toHaveLength(1);
+    expect(exported.session_results[0]?.score).toBe(420);
+    expect(exported.personal_bests).toHaveLength(1);
+    expect(exported.personal_bests[0]?.best_score).toBe(420);
+  });
+
+  it('exportAll safely skips corrupt session rows in localStorage', async () => {
+    await service.ensureOwnerProfileSeeded();
+    localStorage.setItem('valo-sens-lab-sessions', '{not-valid-json');
+    localStorage.setItem('valo-sens-lab-trials', JSON.stringify([{ bad: true }]));
+    localStorage.setItem('valo-sens-lab-session-results', JSON.stringify([{ bad: true }]));
+    localStorage.setItem('valo-sens-lab-personal-bests', JSON.stringify('not-an-array'));
+
+    const exported = await service.exportAll();
+    expect(exported.sessions).toEqual([]);
+    expect(exported.trials).toEqual([]);
+    expect(exported.session_results).toEqual([]);
+    expect(exported.personal_bests).toEqual([]);
+  });
 });

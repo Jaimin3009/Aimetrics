@@ -1,4 +1,9 @@
-import { type SeededRng, angularDistanceDeg } from '@valo-sens-lab/core';
+import {
+  type SeededRng,
+  angularDistanceDeg,
+  type TrajectorySample,
+  computeStabilityMetrics,
+} from '@valo-sens-lab/core';
 import {
   type AimModeDefinition,
   type ModeTargetDelta,
@@ -61,6 +66,9 @@ export function createCrosshairStabilityMode(
   const trajectories: HoldTrajectory[] = [];
   let currentPoints: HoldTrajectoryPoint[] = [];
   let lastScore = 0;
+  let labMetrics: ReturnType<typeof computeStabilityMetrics> | undefined = undefined;
+  let labComputed = false;
+  const labSamples: TrajectorySample[] = [];
 
   function stabilityScore(): number {
     if (trajectories.length === 0) return 0;
@@ -103,11 +111,17 @@ export function createCrosshairStabilityMode(
       holdTimerMs = 0;
       trajectories.length = 0;
       currentPoints = [];
+      labSamples.length = 0;
+      labComputed = false;
+      labMetrics = undefined;
       lastScore = 0;
       return [{ targetId: 'stability1', yawDeg: targetYaw, pitchDeg: targetPitch, rDeg }];
     },
     onTick(ctx) {
       const { activeMs, dtActiveMs, yawDeg, pitchDeg } = ctx;
+      if (!labComputed && ctx.config.durationMs === 5000) {
+        labSamples.push({ tMs: activeMs, yawDeg, pitchDeg });
+      }
       const err = angularDistanceDeg(
         { yawDeg, pitchDeg },
         { yawDeg: targetYaw, pitchDeg: targetPitch }
@@ -132,6 +146,17 @@ export function createCrosshairStabilityMode(
           }
         }
       }
+      if (!labComputed && activeMs >= ctx.config.durationMs && labSamples.length >= 2) {
+        labComputed = true;
+        labMetrics = computeStabilityMetrics({
+          startMs: 0,
+          durationMs: ctx.config.durationMs,
+          targetCenter: { yawDeg: targetYaw, pitchDeg: targetPitch },
+          targetRadiusDeg: rDeg,
+          sens: ctx.config.sens,
+          trajectory: labSamples,
+        });
+      }
       return {
         remove: [],
         add: [],
@@ -142,6 +167,7 @@ export function createCrosshairStabilityMode(
           phase,
           holdDurationMs,
           stabilityScore: lastScore,
+          labMetrics,
         },
         scoreOverride: lastScore,
       };

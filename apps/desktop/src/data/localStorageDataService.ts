@@ -10,9 +10,26 @@ import type {
   PersonalBestRecord,
   CalibrationResult,
   DiagnosticRecord,
+  SensRunRecord,
+  SensBlockRecord,
+  SensAnalysisRecord,
 } from './schemas';
-import { parseExportBundle } from './schemas';
-import type { DataService, SaveTrainingSessionInput, SaveTrainingSessionResult } from './appData';
+import {
+  parseExportBundle,
+  SessionRecordSchema,
+  TrialRecordSchema,
+  SessionResultSchema,
+  PersonalBestRecordSchema,
+} from './schemas';
+import * as v from 'valibot';
+import type { BaseSchema, BaseIssue } from 'valibot';
+import type {
+  DataService,
+  SaveTrainingSessionInput,
+  SaveTrainingSessionResult,
+  SaveSensRunResultInput,
+  SavedSensRun,
+} from './appData';
 
 const PROFILES_KEY = 'valo-sens-lab-profiles';
 const ACTIVE_PROFILE_ID_KEY = 'valo-sens-lab-active-profile-id';
@@ -23,6 +40,9 @@ const TRIALS_KEY = 'valo-sens-lab-trials';
 const PERSONAL_BESTS_KEY = 'valo-sens-lab-personal-bests';
 const CALIBRATIONS_KEY = 'valo-sens-lab-calibrations';
 const DIAGNOSTICS_KEY = 'valo-sens-lab-diagnostics';
+const SENS_RUNS_KEY = 'valo-sens-lab-sens-runs';
+const SENS_BLOCKS_KEY = 'valo-sens-lab-sens-blocks';
+const SENS_ANALYSIS_KEY = 'valo-sens-lab-sens-analysis';
 
 const OWNER_PROFILE: Omit<Profile, 'id' | 'created_at' | 'updated_at'> = {
   name: 'Owner',
@@ -122,6 +142,16 @@ function readJsonArray<T>(key: string): T[] {
   } catch {
     return [];
   }
+}
+
+function readValidArray<T>(key: string, schema: BaseSchema<unknown, T, BaseIssue<unknown>>): T[] {
+  const raw = readJsonArray<unknown>(key);
+  const valid: T[] = [];
+  for (const item of raw) {
+    const res = v.safeParse(schema, item);
+    if (res.success) valid.push(res.output);
+  }
+  return valid;
 }
 
 function writeJsonArray<T>(key: string, items: T[]): void {
@@ -324,13 +354,13 @@ export function createLocalStorageDataService(): DataService {
       profiles: profiles.length,
       app_settings: settings.length,
       calibrations: readJsonArray<StoredCalibration>(CALIBRATIONS_KEY).length,
-      sessions: 0,
-      trials: 0,
-      session_results: 0,
-      sens_runs: 0,
-      sens_blocks: 0,
-      sens_analysis: 0,
-      personal_bests: 0,
+      sessions: readJsonArray<SessionRecord>(SESSIONS_KEY).length,
+      trials: readJsonArray<TrialRecord>(TRIALS_KEY).length,
+      session_results: readJsonArray<SessionResult>(SESSION_RESULTS_KEY).length,
+      sens_runs: readJsonArray<SensRunRecord>(SENS_RUNS_KEY).length,
+      sens_blocks: readJsonArray<SensBlockRecord>(SENS_BLOCKS_KEY).length,
+      sens_analysis: readJsonArray<SensAnalysisRecord>(SENS_ANALYSIS_KEY).length,
+      personal_bests: readJsonArray<PersonalBestRecord>(PERSONAL_BESTS_KEY).length,
       training_plans: 0,
       diagnostics: readJsonArray<StoredDiagnostic>(DIAGNOSTICS_KEY).length,
     };
@@ -350,13 +380,13 @@ export function createLocalStorageDataService(): DataService {
       app_settings: app_settings as AppSettingsRow[],
       profiles,
       calibrations: readJsonArray<StoredCalibration>(CALIBRATIONS_KEY) as CalibrationResult[],
-      sessions: [],
-      trials: [],
-      session_results: [],
-      sens_runs: [],
-      sens_blocks: [],
-      sens_analysis: [],
-      personal_bests: [],
+      sessions: readValidArray(SESSIONS_KEY, SessionRecordSchema),
+      trials: readValidArray(TRIALS_KEY, TrialRecordSchema),
+      session_results: readValidArray(SESSION_RESULTS_KEY, SessionResultSchema),
+      sens_runs: readJsonArray<SensRunRecord>(SENS_RUNS_KEY),
+      sens_blocks: readJsonArray<SensBlockRecord>(SENS_BLOCKS_KEY),
+      sens_analysis: readJsonArray<SensAnalysisRecord>(SENS_ANALYSIS_KEY),
+      personal_bests: readValidArray(PERSONAL_BESTS_KEY, PersonalBestRecordSchema),
       training_plans: [],
       diagnostics: readJsonArray<StoredDiagnostic>(DIAGNOSTICS_KEY) as DiagnosticRecord[],
     };
@@ -375,6 +405,9 @@ export function createLocalStorageDataService(): DataService {
   async function deleteAll(): Promise<{ deleted: number }> {
     localStorage.removeItem(PROFILES_KEY);
     localStorage.removeItem(ACTIVE_PROFILE_ID_KEY);
+    localStorage.removeItem(SENS_RUNS_KEY);
+    localStorage.removeItem(SENS_BLOCKS_KEY);
+    localStorage.removeItem(SENS_ANALYSIS_KEY);
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i);
       if (key && key.startsWith(SETTINGS_PREFIX)) {
@@ -555,6 +588,70 @@ export function createLocalStorageDataService(): DataService {
     }));
   }
 
+  async function saveSensRunResult(input: SaveSensRunResultInput): Promise<SavedSensRun> {
+    const now = nowIso();
+    const runs = readJsonArray<SensRunRecord>(SENS_RUNS_KEY);
+    const runId = nextId(runs);
+    const run: SensRunRecord = {
+      id: runId,
+      profile_id: input.profileId,
+      preset: input.preset,
+      candidates: [...input.candidates],
+      blind: input.blind,
+      rounds: input.rounds,
+      weights: input.weights,
+      order: input.order,
+      label_map: input.labelMap,
+      status: input.status,
+      progress: input.progress,
+      created_at: now,
+      completed_at: input.status === 'completed' ? now : null,
+    };
+    const existingBlocks = readJsonArray<SensBlockRecord>(SENS_BLOCKS_KEY);
+    const blockBaseId = nextId(existingBlocks);
+    const blocks: SensBlockRecord[] = input.blocks.map((block, idx) => ({
+      id: blockBaseId + idx,
+      run_id: runId,
+      candidate_sens: block.candidateSens,
+      label: block.label,
+      round: block.round,
+      position: block.position,
+      session_id: null,
+      status: block.status,
+    }));
+    const analysis: SensAnalysisRecord = {
+      run_id: runId,
+      composite: input.analysis.composite,
+      confidence: input.analysis.confidence,
+      recommendation: input.analysis.recommendation,
+      warnings: input.analysis.warnings,
+      algorithm_version: input.analysis.algorithmVersion,
+      created_at: now,
+    };
+    const existingAnalyses = readJsonArray<SensAnalysisRecord>(SENS_ANALYSIS_KEY).filter(
+      a => a.run_id !== runId
+    );
+    writeJsonArray(SENS_RUNS_KEY, [...runs, run]);
+    writeJsonArray(SENS_BLOCKS_KEY, [...existingBlocks, ...blocks]);
+    writeJsonArray(SENS_ANALYSIS_KEY, [...existingAnalyses, analysis]);
+    return { run, blocks, analysis };
+  }
+
+  async function listSensRuns(profileId: number): Promise<SavedSensRun[]> {
+    const runs = readJsonArray<SensRunRecord>(SENS_RUNS_KEY)
+      .filter(r => r.profile_id === profileId)
+      .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id - a.id);
+    const blocks = readJsonArray<SensBlockRecord>(SENS_BLOCKS_KEY);
+    const analyses = readJsonArray<SensAnalysisRecord>(SENS_ANALYSIS_KEY);
+    return runs.map(run => ({
+      run,
+      blocks: blocks
+        .filter(b => b.run_id === run.id)
+        .sort((a, b) => a.round - b.round || a.position - b.position),
+      analysis: analyses.find(a => a.run_id === run.id) ?? null,
+    }));
+  }
+
   return {
     listProfiles,
     getActiveProfile,
@@ -582,5 +679,7 @@ export function createLocalStorageDataService(): DataService {
     listCalibrations,
     saveDiagnostic,
     listDiagnostics,
+    saveSensRunResult,
+    listSensRuns,
   };
 }

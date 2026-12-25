@@ -1,4 +1,9 @@
-import { type SeededRng, angularDistanceDeg } from '@valo-sens-lab/core';
+import {
+  type SeededRng,
+  angularDistanceDeg,
+  type TrajectorySample,
+  computeTrackingMetrics,
+} from '@valo-sens-lab/core';
 import {
   type AimModeDefinition,
   type ModeTargetDelta,
@@ -42,6 +47,10 @@ export function createTrackingMode(options?: TrackingModeOptions): AimModeDefini
   let errorSum = 0;
   let errorCount = 0;
   let lastScore = 0;
+  let labMetrics: ReturnType<typeof computeTrackingMetrics> | undefined = undefined;
+  let labComputed = false;
+  const crosshairLabSamples: TrajectorySample[] = [];
+  const targetLabSamples: TrajectorySample[] = [];
 
   function nextDirection(rng: SeededRng, activeMs: number): void {
     const angle = rng.range(0, Math.PI * 2);
@@ -64,6 +73,10 @@ export function createTrackingMode(options?: TrackingModeOptions): AimModeDefini
       errorSum = 0;
       errorCount = 0;
       lastScore = 0;
+      crosshairLabSamples.length = 0;
+      targetLabSamples.length = 0;
+      labComputed = false;
+      labMetrics = undefined;
       nextDirection(rng, nowActiveMs);
       return [
         {
@@ -107,6 +120,10 @@ export function createTrackingMode(options?: TrackingModeOptions): AimModeDefini
       }
       yaw = nextYaw;
       pitch = nextPitch;
+      if (!labComputed && ctx.config.durationMs === 10000) {
+        crosshairLabSamples.push({ tMs: activeMs, yawDeg, pitchDeg });
+        targetLabSamples.push({ tMs: activeMs, yawDeg: yaw, pitchDeg: pitch });
+      }
       totalActiveMs += dtActiveMs;
       const err = angularDistanceDeg({ yawDeg, pitchDeg }, { yawDeg: yaw, pitchDeg: pitch });
       const onTarget = err <= rDeg;
@@ -116,6 +133,16 @@ export function createTrackingMode(options?: TrackingModeOptions): AimModeDefini
       const pct = totalActiveMs ? (trackingTimeOnTargetMs / totalActiveMs) * 100 : 0;
       lastScore = Math.round(pct * 10);
       const meanErr = errorCount ? errorSum / errorCount : 0;
+      if (!labComputed && activeMs >= ctx.config.durationMs && crosshairLabSamples.length >= 2) {
+        labComputed = true;
+        labMetrics = computeTrackingMetrics({
+          startMs: 0,
+          durationMs: ctx.config.durationMs,
+          targetRadiusDeg: rDeg,
+          crosshairTrajectory: crosshairLabSamples,
+          targetTrajectory: targetLabSamples,
+        });
+      }
       return {
         remove: ['track1'],
         add: [
@@ -134,6 +161,7 @@ export function createTrackingMode(options?: TrackingModeOptions): AimModeDefini
           timeOnTargetMs: trackingTimeOnTargetMs,
           totalActiveMs,
           meanTrackingErrorDeg: meanErr,
+          labMetrics,
         },
         scoreOverride: lastScore,
       };
