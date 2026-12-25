@@ -1,19 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FeatureTiltCard } from '../components/ui/FeatureTiltCard';
+import { SuiteOverviewSection, type SuiteFeatureItem } from '../components/ui/SuiteOverviewSection';
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface HomeFeature {
-  readonly id: string;
-  readonly name: string;
-  readonly tagline: string;
-  readonly path: string;
-}
-
-const FEATURES: readonly HomeFeature[] = [
+const FEATURES: readonly SuiteFeatureItem[] = [
   {
     id: 'tracker',
     name: 'Match Tracker',
@@ -43,8 +37,6 @@ const FEATURES: readonly HomeFeature[] = [
 export function DashboardPage() {
   const navigate = useNavigate();
   const rootRef = useRef<HTMLDivElement>(null);
-  const pinnedRef = useRef<HTMLElement>(null);
-  const [activeSlide, setActiveSlide] = useState(0);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -119,21 +111,6 @@ export function DashboardPage() {
           );
         }
       });
-
-      // 3. Pinned ScrollTrigger section where the four features swap one after another
-      if (pinnedRef.current) {
-        ScrollTrigger.create({
-          trigger: pinnedRef.current,
-          start: 'top top',
-          end: '+=2400',
-          pin: true,
-          scrub: 0.4,
-          onUpdate: self => {
-            const idx = Math.min(FEATURES.length - 1, Math.floor(self.progress * FEATURES.length));
-            setActiveSlide(prev => (prev === idx ? prev : idx));
-          },
-        });
-      }
     }, root);
 
     return () => {
@@ -184,44 +161,8 @@ export function DashboardPage() {
         ))}
       </section>
 
-      {/* 3. Pinned 4-Feature Swap Showcase */}
-      <section
-        ref={pinnedRef}
-        className="pinned-showcase"
-        aria-label="Interactive feature showcase"
-        data-testid="pinned-showcase"
-      >
-        <div className="pinned-inner">
-          <div>
-            <p className="pinned-label">Suite Overview</p>
-            <ul className="pinned-steps">
-              {FEATURES.map((feature, idx) => (
-                <li
-                  key={feature.id}
-                  className={`pinned-step ${activeSlide === idx ? 'is-active' : ''}`}
-                >
-                  {feature.name}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="pinned-deck">
-            {FEATURES.map((feature, idx) => (
-              <div
-                key={feature.id}
-                className={`pinned-slide ${activeSlide === idx ? 'is-active' : ''}`}
-                aria-hidden={activeSlide !== idx}
-              >
-                <FeatureTiltCard
-                  name={feature.name}
-                  tagline={feature.tagline}
-                  onClick={() => navigate(feature.path)}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 3. Upgraded Suite Overview (deck spread, animated SVG icons, border trace, click expand) */}
+      <SuiteOverviewSection features={FEATURES} />
     </div>
   );
 }

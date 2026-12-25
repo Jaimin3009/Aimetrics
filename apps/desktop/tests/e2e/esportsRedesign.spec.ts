@@ -31,10 +31,12 @@ test.describe('Esports crimson redesign & single menu', () => {
     await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'esports-scroll-features.png') });
 
-    const pinned = page.getByTestId('pinned-showcase');
-    await pinned.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'esports-pinned-showcase.png') });
+    const suite = page.getByTestId('suite-overview');
+    await suite.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+    await page.getByTestId('suite-card-training').hover();
+    await page.waitForTimeout(550);
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'suite-overview-upgraded.png') });
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
@@ -74,6 +76,23 @@ test.describe('Esports crimson redesign & single menu', () => {
       return el ? el.scrollWidth > el.clientWidth + 1 : false;
     });
     expect(overflow).toBe(false);
+  });
+
+  test('suite overview cards respond to hover dimming, keyboard focus, and click expand', async ({
+    page,
+  }) => {
+    const suite = page.getByTestId('suite-overview');
+    await suite.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+
+    const tracker = page.getByTestId('suite-card-tracker');
+    const training = page.getByTestId('suite-card-training');
+    await tracker.focus();
+    await expect(suite).toHaveClass(/has-active/);
+    await expect(tracker).toHaveClass(/is-active/);
+
+    await training.click();
+    await expect(page.getByTestId('training-page')).toBeVisible({ timeout: 5000 });
   });
 
   test('measures real frame rate during scroll and menu open/close', async ({ page }) => {

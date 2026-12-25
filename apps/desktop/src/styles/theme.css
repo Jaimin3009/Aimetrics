@@ -798,78 +798,259 @@ body.arena-active .tilt-card-light {
   color: var(--muted);
 }
 
-/* Pinned 4-feature swap showcase */
-.pinned-showcase {
+/* ---------- Upgraded Suite Overview Section ---------- */
+.suite-section {
   position: relative;
   min-height: 100vh;
-  padding: 64px clamp(28px, 7vw, 108px);
+  padding: clamp(96px, 14vh, 160px) clamp(28px, 7vw, 108px);
   display: flex;
   align-items: center;
   justify-content: center;
   background: transparent;
 }
 
-.pinned-inner {
+.suite-inner {
   width: 100%;
-  max-width: 1180px;
-  display: grid;
-  grid-template-columns: minmax(220px, 0.9fr) minmax(300px, 1.1fr);
-  gap: clamp(32px, 5vw, 72px);
-  align-items: center;
+  max-width: 1120px;
 }
 
-.pinned-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--crimson);
-  margin: 0 0 18px;
+.suite-heading-wrap {
+  display: inline-block;
+  margin-bottom: clamp(44px, 7vh, 72px);
 }
 
-.pinned-steps {
-  list-style: none;
+.suite-heading {
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.pinned-step {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.6vw, 2.3rem);
-  font-weight: 600;
+  font-size: clamp(2.6rem, 5.8vw, 4.8rem);
+  font-weight: 700;
+  line-height: 1;
   text-transform: uppercase;
-  color: rgba(142, 141, 148, 0.45);
-  transition:
-    color 220ms var(--ease-out),
-    transform 220ms var(--ease-out);
-}
-
-.pinned-step.is-active {
   color: var(--text);
-  transform: translateX(8px);
+  display: flex;
+  flex-wrap: wrap;
 }
 
-.pinned-deck {
-  position: relative;
-  min-height: 260px;
+.suite-letter-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 4px;
 }
 
-.pinned-slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate3d(0, 20px, 0) scale(0.97);
+.suite-letter {
+  display: inline-block;
   will-change: transform, opacity;
 }
 
-.pinned-slide.is-active {
+.suite-heading-line {
+  display: block;
+  height: 2px;
+  width: 100%;
+  margin-top: 10px;
+  background: var(--crimson);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.suite-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(22px, 3vw, 36px);
+}
+
+.suite-card-wrap {
+  will-change: transform, opacity;
+}
+
+.suite-card-depth {
+  will-change: transform;
+}
+
+.suite-card {
+  position: relative;
+  width: 100%;
+  min-height: 230px;
+  padding: 34px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: left;
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  clip-path: var(--cut-corner);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 240ms var(--ease-out),
+    border-color 220ms var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.suite-card:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 4px;
+  transform: translate3d(0, -6px, 0);
+}
+
+/* Dim sibling cards when any card is hovered or focused */
+.suite-section.has-active .suite-card:not(.is-active) {
+  opacity: 0.42;
+}
+
+/* Crimson border trace runs once around the card perimeter on hover/focus */
+.suite-border-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.suite-border-path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  opacity: 0;
+}
+
+.suite-card:hover .suite-border-path,
+.suite-card:focus-visible .suite-border-path {
   opacity: 1;
-  pointer-events: auto;
-  transform: translate3d(0, 0, 0) scale(1);
+  animation: suiteBorderRun 680ms var(--ease-out) forwards;
+}
+
+@keyframes suiteBorderRun {
+  from {
+    stroke-dashoffset: 420;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.suite-card-head {
+  margin-bottom: auto;
+}
+
+.suite-icon {
+  width: 44px;
+  height: 44px;
+  overflow: visible;
+}
+
+.suite-icon .si-draw {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+}
+
+/* Unique hover / focus micro-actions per icon */
+.si-dot {
+  transition: transform 280ms var(--ease-out);
+  transform-origin: 32px 11px;
+}
+
+.suite-card:hover .suite-icon--tracker .si-graph,
+.suite-card:focus-visible .suite-icon--tracker .si-graph {
+  animation: siGraphTrace 620ms var(--ease-out) forwards;
+}
+
+.suite-card:hover .suite-icon--tracker .si-dot,
+.suite-card:focus-visible .suite-icon--tracker .si-dot {
+  transform: scale(1.45);
+}
+
+@keyframes siGraphTrace {
+  from {
+    stroke-dashoffset: 50;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.si-crosshair {
+  transform-origin: 20px 20px;
+  transition: transform 260ms var(--ease-sharp);
+}
+
+.suite-card:hover .si-crosshair,
+.suite-card:focus-visible .si-crosshair {
+  transform: translate3d(2px, -2px, 0) scale(0.84);
+}
+
+.si-slider-knob {
+  transform: translate3d(-6px, 0, 0);
+  transition: transform 420ms var(--ease-sharp);
+}
+
+.suite-card:hover .si-slider-knob,
+.suite-card:focus-visible .si-slider-knob {
+  transform: translate3d(6px, 0, 0);
+}
+
+.si-ripple {
+  transform-origin: 20px 14px;
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.suite-card:hover .si-ripple--1,
+.suite-card:focus-visible .si-ripple--1 {
+  animation: siRipplePulse 850ms var(--ease-out) infinite;
+}
+
+.suite-card:hover .si-ripple--2,
+.suite-card:focus-visible .si-ripple--2 {
+  animation: siRipplePulse 850ms var(--ease-out) 260ms infinite;
+}
+
+@keyframes siRipplePulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+.suite-card-name {
+  margin: 24px 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.04;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.suite-card-line {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+/* Click expand-to-page transition layer */
+.suite-expand-layer {
+  position: fixed;
+  display: none;
+  z-index: 95;
+  background: var(--surface);
+  border: 1px solid var(--crimson);
+  pointer-events: none;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 820px) {
+  .suite-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 900px) {
@@ -908,6 +1089,17 @@ body.arena-active .tilt-card-light {
 
   .lb-glow,
   .lb-reticle {
+    animation: none !important;
+  }
+
+  .suite-heading-line {
+    transform: scaleX(1) !important;
+  }
+
+  .suite-card:hover .suite-border-path,
+  .suite-card:focus-visible .suite-border-path,
+  .suite-card:hover .si-ripple,
+  .suite-card:focus-visible .si-ripple {
     animation: none !important;
   }
 }
