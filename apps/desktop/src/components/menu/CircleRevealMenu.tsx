@@ -49,6 +49,7 @@ export function CircleRevealMenu() {
   const ringRef = useRef<HTMLDivElement>(null);
   const circleAnimRef = useRef<Animation | null>(null);
   const ringAnimRef = useRef<Animation | null>(null);
+  const animDirRef = useRef<'open' | 'close'>('open');
   const isOpenRef = useRef(false);
 
   const navigate = useNavigate();
@@ -86,16 +87,28 @@ export function CircleRevealMenu() {
 
     const existing = circleAnimRef.current;
     if (existing && existing.playState === 'running') {
-      existing.playbackRate = open ? 1 : -(OPEN_MS / CLOSE_MS);
+      const rate =
+        animDirRef.current === 'open'
+          ? open
+            ? 1
+            : -(OPEN_MS / CLOSE_MS)
+          : open
+            ? -(CLOSE_MS / OPEN_MS)
+            : 1;
+      existing.playbackRate = rate;
       if (ringAnimRef.current && ringAnimRef.current.playState === 'running') {
-        ringAnimRef.current.playbackRate = open ? 1 : -(OPEN_MS / CLOSE_MS);
+        ringAnimRef.current.playbackRate = rate;
       }
       existing.onfinish = () => {
+        overlay.style.clipPath = isOpenRef.current ? `circle(${radius}px at ${cx}px ${cy}px)` : '';
+        existing.cancel();
         circleAnimRef.current = null;
         if (!isOpenRef.current) setIsRendered(false);
       };
       return;
     }
+
+    animDirRef.current = open ? 'open' : 'close';
 
     const startClip = open
       ? `circle(0px at ${cx}px ${cy}px)`
