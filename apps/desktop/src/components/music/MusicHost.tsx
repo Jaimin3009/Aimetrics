@@ -42,6 +42,7 @@ export function MusicHost() {
   } = useMusicStore();
 
   const ytMountRef = useRef<HTMLDivElement | null>(null);
+  const fabRef = useRef<HTMLButtonElement | null>(null);
   const engineRef = useRef<NcsAudioEngine | null>(null);
   const prevInDrillRef = useRef(false);
   const [skipDir, setSkipDir] = useState<1 | -1>(1);
@@ -287,6 +288,7 @@ export function MusicHost() {
       <div ref={ytMountRef} className="ncs-yt-hidden" aria-hidden="true" />
 
       <button
+        ref={fabRef}
         type="button"
         onClick={() => setDrawerOpen(!drawerOpen)}
         aria-label="Open NCS music player"
@@ -330,6 +332,7 @@ export function MusicHost() {
       <MusicDrawer
         currentTrack={currentTrack}
         skipDir={skipDir}
+        triggerRef={fabRef}
         onTogglePlay={togglePlay}
         onNext={() => skipTrack(1)}
         onPrev={() => skipTrack(-1)}
