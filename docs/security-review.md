@@ -185,10 +185,8 @@ Severity: 1 high
 EXIT=1
 ```
 
-**Assessment:** `parse5` is pulled in transitively by `@types/jsdom` (test/dev dependency only) and
-is **not** shipped in the production app (`pnpm audit --prod` reports 0 vulnerabilities). Recommend
-updating `@types/jsdom` or adding a `pnpm.overrides` entry to `parse5 >= 8.1.1` when upgrading dev
-dependencies.
+**Resolution (2026-12-25):** Added `overrides: { parse5: 8.1.1 }` in `pnpm-workspace.yaml` and
+re-ran `pnpm install` + `pnpm audit`. Result: **`No known vulnerabilities found` (`AUDIT_EXIT=0`)**.
 
 ### Rust Dependency Audit (`cargo audit`)
 
@@ -201,8 +199,8 @@ and should be checked in CI or after installing `cargo-audit`.
 
 - [ ] Install and run `cargo audit` against `apps/desktop/src-tauri/Cargo.lock` before public
       release.
-- [ ] Resolve the dev-only `parse5` advisory (`GHSA-wp8c-jm64-5g84`) via `@types/jsdom` update or
-      override.
+- [x] Resolve the dev-only `parse5` advisory (`GHSA-wp8c-jm64-5g84`) via `overrides.parse5: 8.1.1`
+      in `pnpm-workspace.yaml` (`pnpm audit`: `No known vulnerabilities found`, exit 0).
 - [x] Disable production sourcemaps in `apps/desktop/vite.config.ts` (updated to
       `sourcemap: mode !== 'production'`; final `dist/assets` verified with **0 `.map` files**).
 - [x] Align `SECURITY.md` with actual installed plugins (updated: neither `fs` nor `dialog` is

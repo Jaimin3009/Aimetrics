@@ -1,4 +1,4 @@
-﻿# Measures frontend bundle, binary, and installer sizes (Section 16).
+# Measures frontend bundle, binary, and installer sizes (Section 16).
 # Usage: pwsh -File scripts/measure-size.ps1 (or powershell -ExecutionPolicy Bypass -File scripts/measure-size.ps1)
 
 $ErrorActionPreference = 'Stop'
@@ -15,7 +15,7 @@ function Get-GzipBytes([string]$path) {
   return $len
 }
 
-Write-Host "=== Valo Sens Lab — Size Report ==="
+Write-Host "=== Valo Sens Lab - Size Report ==="
 Write-Host "Date: $(Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK')"
 
 $assetsDir = Join-Path $root 'apps\desktop\dist\assets'
@@ -58,7 +58,7 @@ if (Test-Path $bundleDir) {
   $installers = Get-ChildItem $bundleDir -Recurse -File | Where-Object { $_.Extension -in '.exe', '.msi' }
   if ($installers) {
     foreach ($inst in $installers) {
-      Write-Host ("Installer: {0} — {1:N0} B ({2:N2} MB)" -f $inst.Name, $inst.Length, ($inst.Length / 1MB))
+      Write-Host ("Installer: {0} - {1:N0} B ({2:N2} MB)" -f $inst.Name, $inst.Length, ($inst.Length / 1MB))
     }
   } else {
     Write-Host "Installer: None found in bundle directory"

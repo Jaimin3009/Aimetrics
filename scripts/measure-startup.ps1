@@ -1,4 +1,4 @@
-﻿# Measures release binary startup time to visible main window and idle RAM (Section 16).
+# Measures release binary startup time to visible main window and idle RAM (Section 16).
 # Usage: powershell -File scripts/measure-startup.ps1 [-TimeoutSeconds 15] [-SettleSeconds 3] [-DryRun]
 
 param(
@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $root 'apps\desktop\src-tauri\target\release\valo-sens-lab.exe'
 
-Write-Host "=== Valo Sens Lab — Startup & Idle RAM Measurement ==="
+Write-Host "=== Valo Sens Lab - Startup & Idle RAM Measurement ==="
 Write-Host "Date: $(Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK')"
 Write-Host "OS: $([System.Environment]::OSVersion.VersionString)"
 Write-Host "Binary: $exe"

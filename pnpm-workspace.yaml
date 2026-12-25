@@ -3,3 +3,5 @@ packages:
   - apps/*
 allowBuilds:
   esbuild@0.28.2: true
+overrides:
+  parse5: 8.1.1
