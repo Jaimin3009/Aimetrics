@@ -10,3 +10,5 @@ NEMOTRON_PROMPT.md
 SUPERVISOR_LOG.md
 BLOCKERS.md
 PROGRESS.md
+.agents/
+.kilo/

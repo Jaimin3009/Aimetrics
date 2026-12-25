@@ -13,6 +13,8 @@ export default tseslint.config(
       '*.lock',
       'coverage/',
       '.turbo/',
+      '.agents/**',
+      '.kilo/**',
       'apps/desktop/src-tauri/',
       'apps/desktop/dist/',
       'apps/desktop/node_modules/',

@@ -142,4 +142,30 @@ Items in this file can only be verified by a human with a real mouse, monitor, a
 
 ---
 
+## Phase 6 — Sensitivity Lab (additional verification)
+
+- [ ] **Resume across app restart**: Complete at least 2 blocks of a Quick run, close and relaunch the desktop app, and confirm progress resumes at the exact block/step without losing recorded summaries or breaking blind labels.
+
+- [ ] **Results charts, comparison view, and export files**: After finishing a Quick run, confirm all charts render readable axes/error bars, the two-setting comparison view shows measured differences without inventing causes, the real-game Deathmatch validation plan is visible, and exported JSON/CSV files open cleanly with valid numbers (`cm/360 = 914.4 / (0.07 × eDPI)`).
+
+---
+
+## Phase 7 — Analytics, coach, daily plan (additional verification)
+
+- [ ] **Cold-start and small-sample honesty**: With 0 sessions and again with 1–2 sessions, confirm Analytics charts show honest empty/insufficient-data states and Coach displays no trend claims ("not enough data yet" below 3 sessions).
+
+- [ ] **Daily plan adaptation with real history**: After logging multiple training sessions including a weak module (or selecting "Shaky crosshair" in profile weaknesses), confirm the daily plan shifts minutes toward the weakest area while keeping every block ≥ 1 minute.
+
+---
+
+## Phase 8 — Hardening and release (additional verification)
+
+- [ ] **Export and delete-all round-trip**: In Settings, export all data to `valo-sens-lab-export.json`, verify all expected records are present and valid JSON, trigger **Delete All Data**, confirm confirmation modal works, and verify onboarding resets cleanly with the default profile re-seeded.
+
+- [ ] **Rust dependency audit**: Install `cargo-audit` (or run in CI) against `apps/desktop/src-tauri/Cargo.lock` and record any advisories before public release.
+
+- [ ] **Clean uninstall & no leftover processes**: Uninstall the built Windows installer, confirm no background process remains running in Task Manager, and verify no auto-start entry was created.
+
+---
+
 _End of human tests checklist. The agent records tasks here; the human checks boxes upon verification._

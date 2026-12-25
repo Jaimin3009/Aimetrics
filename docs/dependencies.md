@@ -48,8 +48,8 @@ This file records every dependency added to the project with its version and jus
 | `@tailwindcss/vite`      | 4.3.5       | Vite plugin for Tailwind CSS v4                                         |
 | `postcss`                | 8.5.35      | CSS post-processor (required by Tailwind)                               |
 | `autoprefixer`           | 10.7.1      | Vendor prefix automation (required by Tailwind)                         |
-| `@tauri-apps/api`        | 2.13.0      | Tauri JavaScript API (for future Tauri integration)                     |
-| `@tauri-apps/cli`        | 2.13.1      | Tauri CLI (for future Tauri integration)                                |
+| `@tauri-apps/api`        | 2.13.0      | Tauri JavaScript API for the desktop shell                              |
+| `@tauri-apps/cli`        | 2.13.1      | Tauri CLI for desktop dev and build                                     |
 | `@tauri-apps/plugin-sql` | 2.7.0       | Tauri SQL plugin JavaScript guest bindings (SQLite via Rust plugin)     |
 | `@valo-sens-lab/core`    | workspace:* | Pure core library (formulas: eDPI, cmPer360; reused by data layer)      |
 | `@valo-sens-lab/engine`  | workspace:* | Pure aim engine: session state machine + Gridshot mode (arena runner)   |
@@ -57,12 +57,13 @@ This file records every dependency added to the project with its version and jus
 
 ## Development Dependencies (Root)
 
-| Package                  | Version | Reason                                           |
-| ------------------------ | ------- | ------------------------------------------------ |
-| `@eslint/js`             | 10.0.1  | ESLint core rules (required by ESLint 10+)       |
-| `typescript-eslint`      | 8.76.0  | TypeScript ESLint integration (flat config)      |
-| `eslint-config-prettier` | 10.2.0  | Disable ESLint rules that conflict with Prettier |
-| `pnpm`                   | 12.30.1 | Package manager (recorded here for reference)    |
+| Package                       | Version | Reason                                           |
+| ----------------------------- | ------- | ------------------------------------------------ |
+| `@eslint/js`                  | 10.0.1  | ESLint core rules (required by ESLint 10+)       |
+| `typescript-eslint`           | 8.76.0  | TypeScript ESLint integration (flat config)      |
+| `eslint-config-prettier`      | 10.2.0  | Disable ESLint rules that conflict with Prettier |
+| `prettier-plugin-tailwindcss` | ^0.8.1  | Prettier plugin for Tailwind CSS class sorting   |
+| `pnpm`                        | 12.30.1 | Package manager (recorded here for reference)    |
 
 ## apps/desktop Additional Dependencies
 
@@ -73,6 +74,7 @@ This file records every dependency added to the project with its version and jus
 | `@testing-library/jest-dom` | 8.0.0   | Jest DOM matchers for testing (includes types)                                             |
 | `jsdom`                     | 31.3.0  | DOM implementation for Node.js testing                                                     |
 | `@types/jsdom`              | 21.1.7  | Type definitions for jsdom                                                                 |
+| `vitest`                    | 5.1.2   | Unit/component test runner (also declared at root)                                         |
 
 ## apps/desktop/src-tauri Rust Dependencies
 

@@ -11,14 +11,20 @@ Valo Sens Lab is designed as a **local-first, offline-capable** application. In 
 
 ## Tauri Capabilities
 
-Capabilities are deny-by-default. Only the minimum required permissions are granted:
+Capabilities are deny-by-default and scoped to the `main` window only (`apps/desktop/src-tauri/capabilities/default.json`). Only the following permissions are granted:
 
-- Window management
-- SQL (SQLite via `tauri-plugin-sql`, WAL mode, foreign keys ON)
-- File system access restricted to the app data directory
-- Dialogs for export/import
+- `core:default` and `core:window:default` (window management)
+- `sql:default` and `sql:allow-execute` (SQLite via `tauri-plugin-sql`, WAL mode, foreign keys ON)
 
-Content Security Policy is strict (`default-src 'self'`) with no remote origins in Stage 1.
+No `shell`, `http`, `process`, `fs`, or `dialog` Tauri plugins are installed or granted in Stage 1. Data export in Settings currently uses a local browser `Blob` download (`<a download>`).
+
+Content Security Policy (`apps/desktop/src-tauri/tauri.conf.json`):
+
+```text
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'
+```
+
+There are no remote origins in Stage 1. See [docs/security-review.md](docs/security-review.md) for the current audit snapshot.
 
 ## Dependency Audit
 

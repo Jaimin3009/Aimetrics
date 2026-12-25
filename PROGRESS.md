@@ -47,20 +47,20 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 ### Phase 6 — Sensitivity Lab
 
 - [x] Run planner (presets, candidate editor, blind mode, weights), block runner, rest screens, resume/abandon.
-- [ ] Analysis (Section 10.5–10.6), results page, charts, comparison view, validation plan, export. Acceptance: an end-to-end test using the test-only input injector completes a Quick run and produces a recommendation; the confidence-rule tests pass.
+- [x] Analysis (Section 10.5–10.6), results page, charts, comparison view, validation plan, export. Acceptance: an end-to-end test using the test-only input injector completes a Quick run and produces a recommendation; the confidence-rule tests pass.
 
 ### Phase 7 — Analytics, coach, daily plan
 
-- [ ] Analytics pages and charts (Section 14), personal bests, rule-based coach (11.2), daily plan (11.3) with adaptation tests. Acceptance: coach and plan produce sensible output on synthetic histories; no trend claims below 3 sessions.
+- [x] Analytics pages and charts (Section 14), personal bests, rule-based coach (11.2), daily plan (11.3) with adaptation tests. Acceptance: coach and plan produce sensible output on synthetic histories; no trend claims below 3 sessions.
 
 ### Phase 8 — Hardening and release
 
-- [ ] Performance measurements and docs/performance-report.md; fix regressions against Section 16.
-- [ ] Security review against Section 17; dependency audit.
-- [ ] Docs: README (install, use, limitations), architecture, development, metrics, sensitivity protocol, privacy.
-- [ ] Windows installer build; CI green; release notes draft.
-- [ ] docs/HUMAN_TESTS.md complete.
-- [ ] Write STAGE1_REPORT.md: what works (with command evidence), what is untested, known limitations, measured sizes, open risks. STOP and wait for START STAGE 2.
+- [x] Performance measurements and docs/performance-report.md; fix regressions against Section 16. (Build/bundle/release `.exe` measured; live-hardware runtime budgets honestly marked Unverified / pending human testing in `docs/HUMAN_TESTS.md`.)
+- [x] Security review against Section 17; dependency audit. (`docs/security-review.md`; `pnpm audit --prod` 0 vulnerabilities, 1 dev-only `parse5` advisory, `cargo-audit` not installed.)
+- [x] Docs: README (install, use, limitations), architecture, development, metrics, sensitivity protocol, privacy.
+- [ ] Windows installer build; CI green; release notes draft. (Draft `docs/release-notes-v0.1.0.md` complete; `--no-bundle` release `.exe` built at 6.37 MB; NSIS/WiX tools absent locally so installer bundle remains unchecked.)
+- [x] docs/HUMAN_TESTS.md complete.
+- [x] Write STAGE1_REPORT.md: what works (with command evidence), what is untested, known limitations, measured sizes, open risks. STOP and wait for START STAGE 2.
 
 ## Stage 2 (only after the human says START STAGE 2)
 
@@ -1048,3 +1048,64 @@ Finished `dev` profile [optimized + debuginfo] target(s) in 5.40s
 **Next** — Analysis, results, comparison and export.
 
 **Open issues** — Native pointer feel remains unchecked. Original uncommitted permission file restored after lint. No recommendation tested yet.
+
+### 2026-12-25 — Phase 6 complete: Sensitivity Lab analysis, results UI, persistence, and export
+
+Changed: `apps/desktop/src/components/lab/{labAnalysis.ts,labResultsModel.ts,LabMetricChart.tsx,LabCandidateTables.tsx,LabComparisonView.tsx,LabValidationPlan.tsx,LabResultsView.tsx,LabRunnerView.tsx}`, `apps/desktop/src/pages/SensitivityLabPage.tsx`, `apps/desktop/src/styles/lab.css`, `apps/desktop/src/data/{sensRunTypes.ts,appData.ts,localStorageDataService.ts}`, `apps/desktop/src/data/repositories/sensRunsRepo.ts`, `apps/desktop/tests/{labAnalysis.test.ts,labResults.test.tsx,e2e/labQuick.spec.ts}`, `packages/engine/src/modes/{crosshairStability.ts,tracking.ts}`, `packages/engine/tests/labMetrics.test.ts`
+
+Commands run:
+- `pnpm exec vitest run apps/desktop/tests/labAnalysis.test.ts apps/desktop/tests/labResults.test.tsx packages/engine/tests/labMetrics.test.ts apps/desktop/tests/appData.test.ts`
+- `pnpm exec playwright test --config apps/desktop/playwright.config.ts tests/e2e/labQuick.spec.ts --reporter=list`
+- `pnpm typecheck`
+- `pnpm exec eslint --max-warnings 0` and `pnpm exec prettier --check` on Phase 6 files
+
+Results: Verified by `@verifier` (#18): 4 unit test files, 53/53 passed; `labQuick.spec.ts` 1 passed (2.7m, run by `@lab-ui`); `pnpm typecheck`, ESLint, and Prettier exit 0. Exact Section 10.6 headers/messages, driver explanations, warnings, SVG ±1 SE charts, comparison view, validation plan, JSON/CSV export, and SQLite/localStorage persistence verified.
+
+Decisions: Reused `@valo-sens-lab/core` `analyzeSensitivityRun` and existing design tokens. Kept all `components/lab/` files under 400 lines.
+
+Next: Phase 7 — Analytics, coach, daily plan.
+
+Open issues: Human Quick-run feel, resume across desktop restart, and export spot-check remain unchecked in `docs/HUMAN_TESTS.md`.
+
+### 2026-12-25 — Phase 7 complete: Analytics, rule-based coach, and daily plan
+
+Changed: `packages/core/src/{analytics.ts,analyticsTypes.ts,coach.ts,coachRules.ts,dailyPlan.ts,dailyPlanHelpers.ts,index.ts}`, `packages/core/tests/{analytics,coach,dailyPlan}.test.ts`, `apps/desktop/src/components/analytics/{analyticsAdapter.ts,chartUtils.ts,ScatterErrorChart.tsx,SvgCharts.tsx,SensitivityChartsGrid.tsx,StabilityTrajectoryCanvas.tsx,PersonalBestsTable.tsx}`, `apps/desktop/src/components/coach/{planPersistence.ts,CoachCardItem.tsx,DailyPlanPanel.tsx}`, `apps/desktop/src/pages/{AnalyticsPage.tsx,CoachPage.tsx,TrainingPage.tsx}`, `apps/desktop/src/data/localStorageDataService.ts`, `apps/desktop/tests/{analyticsPage.test.tsx,coachPage.test.tsx,appData.test.ts,trainingMenu.test.tsx}`
+
+Commands run:
+- `pnpm exec vitest run packages/core/tests/{analytics,coach,dailyPlan}.test.ts apps/desktop/tests/{analyticsPage,coachPage}.test.tsx`
+- `pnpm exec vitest run apps/desktop/tests/appData.test.ts`
+- `pnpm exec vitest run apps/desktop/tests/trainingMenu.test.tsx`
+- `pnpm typecheck`, ESLint, and Prettier checks on Phase 7 files
+
+Results: Verified by `@verifier` (#23): 5 Phase 7 test files, 47/47 passed; `appData.test.ts` 37/37 passed; `trainingMenu.test.tsx` 4/4 passed; `pnpm typecheck`, ESLint, and Prettier exit 0. Core purity clean; `< 3` session trend guard enforced; `localStorageDataService.exportAll()`/`getStorageStats()` fixed to return persisted records; `TrainingPage.tsx` wired for `?mode=<id>` and `location.state.modeId`.
+
+Decisions: Split core modules under ~423 lines with unchanged barrel exports. Kept Stage 1 LLM explanation stub disabled and offline.
+
+Next: Phase 8 — Hardening, docs, security review, and release report.
+
+Open issues: Cold-start honesty and daily-plan adaptation human checks remain unchecked in `docs/HUMAN_TESTS.md`.
+
+### 2026-12-25 — Phase 8: Hardening, docs, security review, and final Stage 1 verification
+
+Changed: `README.md`, `SECURITY.md`, `docs/{architecture.md,development.md,sensitivity-protocol.md,privacy.md,security-review.md,performance-report.md,release-notes-v0.1.0.md,dependencies.md,HUMAN_TESTS.md}`, `apps/desktop/vite.config.ts` (`sourcemap: mode !== 'production'`), `STAGE1_REPORT.md`, `PROGRESS.md`
+
+Commands run (final Stage 1 pass by `@verifier` #32):
+- `pnpm lint` (EXIT 1 — 143 errors solely in 7 `.cjs` scripts under `.agents/skills/{brand,design-system}/scripts/`)
+- `pnpm exec eslint packages apps --ext .ts,.tsx --max-warnings 0` (EXIT 0)
+- `pnpm exec prettier --check packages apps docs README.md SECURITY.md` (EXIT 0)
+- `pnpm typecheck` (EXIT 0)
+- `pnpm test` (EXIT 0 — 53/53 files, 822/822 passed, 14.82s)
+- `vitest run --coverage --project core` (EXIT 0 — 18/18 files, 492/492 passed; 96.85% Stmts, 86.41% Branch, 99.15% Funcs, 98.15% Lines)
+- `pnpm --filter @valo-sens-lab/core build; pnpm --filter @valo-sens-lab/engine build; pnpm build` (EXIT 0; 164 modules, 1.08s)
+- `pnpm exec playwright test --config apps/desktop/playwright.config.ts --reporter=line --workers=2 --timeout=90000` (EXIT 0 — 60/60 passed, 2.8m)
+- `cargo fmt --check; cargo clippy -- -D warnings; cargo test` in `apps/desktop/src-tauri` (EXIT 0 — 2/2 passed)
+- `pnpm tauri build --no-bundle` (EXIT 0 — 4m 33s; `valo-sens-lab.exe` 6,675,456 B / 6.37 MB)
+- `pnpm audit --prod` (EXIT 0 — 0 vulnerabilities); `pnpm audit` (EXIT 1 — 1 high dev-only `parse5` via `@types/jsdom`, `GHSA-wp8c-jm64-5g84`)
+
+Results: Stage 1 frontend bundle: 17 JS + 2 CSS, 0 `.map` files, 691,016 B (674.82 KB) raw / 205,336 B (200.52 KB) gzip, 0 injector symbols, 0 forbidden `cm/360` constant, 1 Vite same-origin modulepreload polyfill `fetch(`.
+
+Decisions: Left Windows installer checkbox unchecked because NSIS/WiX tools are absent locally (`--no-bundle` `.exe` verified). Aligned `SECURITY.md` with actual installed plugins. Recorded live-hardware runtime budgets and 29 human tests honestly as unverified.
+
+Next: Address release/installer items (NSIS/WiX or CI installer, `parse5`, `cargo-audit`, `0.1.0` version bump) and human checklist, then **STOP and wait for `START STAGE 2`**.
+
+Open issues: NSIS/WiX installer not built locally; `parse5` dev-only advisory; `cargo-audit` not installed; versions remain `0.0.0`; 29 unchecked items in `docs/HUMAN_TESTS.md`.
