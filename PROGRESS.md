@@ -1141,3 +1141,21 @@ Decisions: Strictly isolated mock vs official data via DB `CHECK` constraints, `
 Next: Complete `eslint.config.js` fix (#65), then **STOP before Stage 3 (Phase 12) awaiting human confirmation of official Riot API/RSO approval.**
 
 Open issues: Live PostgreSQL/Docker run not tested locally; full Tracker E2E beyond navigation pending; legal review pending for `docs/terms-draft.md` & privacy docs; Stage 1 installer/`parse5`/`cargo-audit`/`0.0.0`/29 human tests remain open.
+
+
+### 2026-12-25 — Tracker UI E2E tests and Phase 8 NSIS/WiX blocker
+
+Changed: `apps/desktop/tests/e2e/tracker.spec.ts` (new), `BLOCKERS.md`, `PROGRESS.md`
+
+Commands run:
+- `pnpm exec playwright test --config apps/desktop/playwright.config.ts tests/e2e/tracker.spec.ts --reporter=line`
+
+Results:
+- `tracker.spec.ts`: **4 passed, 0 failed** (30.2s, exit 0) after adding `{ timeout: 10000 }` and `.first()` strict-mode fixes.
+- `eslint.config.js` already ignores `apps/backend/dist/` and defines `document`/`window` globals for `apps/website/**/*.js` (from commit `22ed91a`).
+
+Decisions: Recorded the missing local NSIS/WiX installer authoring tools as an unresolved Phase 8 blocker in `BLOCKERS.md`. Left Stage 3 untouched pending official Riot API/RSO approval.
+
+Next: Run full check suite and commit `tracker.spec.ts`, `BLOCKERS.md`, and `PROGRESS.md`.
+
+Open issues: NSIS/WiX installer not built locally; Stage 3 gated on Riot API/RSO approval.

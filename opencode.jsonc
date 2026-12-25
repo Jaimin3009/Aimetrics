@@ -32,62 +32,42 @@
     },
     {
       "action": "edit",
-      "resource": "packages/core/tests/labPlanner.test.ts",
+      "resource": "apps/desktop/tests/labAnalysis.test.ts",
       "effect": "allow",
     },
     {
       "action": "edit",
-      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/packages/core/tests/labPlanner.test.ts",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/apps/desktop/tests/labAnalysis.test.ts",
       "effect": "allow",
     },
     {
       "action": "edit",
-      "resource": "packages/core/src/labPlanner.ts",
+      "resource": "apps/desktop/src/components/lab/labAnalysis.ts",
       "effect": "allow",
     },
     {
       "action": "edit",
-      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/packages/core/src/labPlanner.ts",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/apps/desktop/src/components/lab/labAnalysis.ts",
       "effect": "allow",
     },
     {
       "action": "edit",
-      "resource": "packages/core/src/index.ts",
+      "resource": "packages/engine/src/modes/tracking.ts",
       "effect": "allow",
     },
     {
       "action": "edit",
-      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/packages/core/src/index.ts",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/packages/engine/src/modes/tracking.ts",
       "effect": "allow",
     },
     {
       "action": "edit",
-      "resource": "apps/desktop/src/pages/SensitivityLabPage.tsx",
+      "resource": "packages/engine/src/modes/crosshairStability.ts",
       "effect": "allow",
     },
     {
       "action": "edit",
-      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/apps/desktop/src/pages/SensitivityLabPage.tsx",
-      "effect": "allow",
-    },
-    {
-      "action": "edit",
-      "resource": "apps/desktop/src/pages/SensitivityLabPage.test.tsx",
-      "effect": "allow",
-    },
-    {
-      "action": "edit",
-      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/apps/desktop/src/pages/SensitivityLabPage.test.tsx",
-      "effect": "allow",
-    },
-    {
-      "action": "edit",
-      "resource": "apps/desktop/src/styles/lab.css",
-      "effect": "allow",
-    },
-    {
-      "action": "edit",
-      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/apps/desktop/src/styles/lab.css",
+      "resource": "C:/Users/jaimin/Downloads/Valo sense lab/packages/engine/src/modes/crosshairStability.ts",
       "effect": "allow",
     },
     {

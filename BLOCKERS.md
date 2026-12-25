@@ -85,3 +85,11 @@ Error: Permission denied: external_directory
 ```
 
 The outside file was absent on verification. Only the isolated coding process was stopped. The service remained available. The temporary configuration was removed. No product files changed. Decide whether to authorize direct Codex implementation for Phase 6 or retain the OpenCode-only workflow with a revised boundary.
+
+
+## Unresolved — Windows installer (NSIS/WiX) — Stage 1 release gate
+
+**Task:** Phase 8 checklist item "Windows installer build; CI green; release notes draft" (`PROGRESS.md`, unchecked `[ ]`).
+**What:** `pnpm tauri build --no-bundle` produced `valo-sens-lab.exe` (6,675,456 B ≈ 6.37 MB), but NSIS/WiX installer bundling can't be built locally — authoring tools absent.
+**Human action:** Install NSIS or WiX on this machine, then run `pnpm tauri build` (without `--no-bundle`) to produce the installer `.exe`. Re-check the Phase 8 item once the bundle builds.
+**Blocking:** Yes — Stage 1 release item cannot be checked without this toolchain.
