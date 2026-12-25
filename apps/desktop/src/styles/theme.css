@@ -104,12 +104,15 @@ h3,
 
 /* Single-menu layout (old sidebar removed) */
 .app-layout {
+  position: relative;
   display: block;
   min-height: 100vh;
   background: var(--bg);
 }
 
 .main-content {
+  position: relative;
+  z-index: 1;
   width: 100%;
   min-height: 100vh;
   padding: 0;
@@ -121,13 +124,221 @@ h3,
   padding-top: 84px;
 }
 
-/* Pause decorative motion while aim drills or mouse tests run */
+/* Pause decorative motion and swap background to solid #09090B during drills/tests */
+body.arena-active .layered-bg {
+  display: none;
+}
+
 body.arena-active .menu-trigger,
 body.arena-active .hero-slash,
 body.arena-active .tilt-card-light {
   animation-play-state: paused !important;
   opacity: 0;
   pointer-events: none;
+}
+
+/* ---------- Reusable Layered Tactical Background ---------- */
+.layered-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #09090b;
+}
+
+.layered-bg.is-paused .lb-glow,
+.layered-bg.is-paused .lb-reticle {
+  animation-play-state: paused;
+}
+
+/* 1. Large soft drifting dark crimson (#3A1015) & deep steel blue (#141A2A) glows */
+.lb-glow {
+  position: absolute;
+  width: 68vmax;
+  height: 68vmax;
+  border-radius: 999px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.lb-glow--crimson {
+  top: -26vmax;
+  left: -20vmax;
+  background: radial-gradient(
+    circle,
+    rgba(58, 16, 21, 0.92) 0%,
+    rgba(58, 16, 21, 0.42) 38%,
+    transparent 70%
+  );
+  animation: lbDriftA 22s ease-in-out infinite alternate;
+}
+
+.lb-glow--steel {
+  right: -22vmax;
+  bottom: -26vmax;
+  background: radial-gradient(
+    circle,
+    rgba(20, 26, 42, 0.95) 0%,
+    rgba(20, 26, 42, 0.45) 40%,
+    transparent 72%
+  );
+  animation: lbDriftB 26s ease-in-out infinite alternate;
+}
+
+/* 2. Perspective floor grid fading into horizon (~8% opacity) */
+.lb-grid-wrap {
+  position: absolute;
+  inset: 42% -20% -18% -20%;
+  perspective: 520px;
+  opacity: 0.085;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 32%,
+    #000 85%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 85%, transparent 100%);
+}
+
+.lb-grid {
+  width: 100%;
+  height: 180%;
+  transform: rotateX(72deg) translateY(-10%);
+  transform-origin: center top;
+  background-image:
+    linear-gradient(rgba(236, 234, 230, 0.85) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(236, 234, 230, 0.85) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* 3. Faint off-center reticle rings rotating slowly */
+.lb-reticle-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.lb-reticle {
+  position: absolute;
+  opacity: 0.14;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.lb-reticle--tr {
+  width: 440px;
+  height: 440px;
+  top: -120px;
+  right: -90px;
+  animation: lbSpinSlow 68s linear infinite;
+}
+
+.lb-reticle--bl {
+  width: 380px;
+  height: 380px;
+  bottom: -110px;
+  left: -80px;
+  opacity: 0.11;
+  animation: lbSpinReverse 84s linear infinite;
+}
+
+/* 4. Thin diagonal crimson slashes */
+.lb-slashes {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.lb-slash {
+  position: absolute;
+  display: block;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(200, 54, 63, 0.55) 45%, transparent 100%);
+  transform-origin: center;
+}
+
+.lb-slash--one {
+  width: 62vw;
+  top: 24%;
+  left: -10%;
+  transform: rotate(-18deg);
+  opacity: 0.42;
+}
+
+.lb-slash--two {
+  width: 48vw;
+  top: 66%;
+  right: -8%;
+  transform: rotate(-18deg);
+  opacity: 0.28;
+}
+
+.lb-slash--three {
+  width: 34vw;
+  top: 44%;
+  left: 38%;
+  transform: rotate(-18deg);
+  opacity: 0.16;
+}
+
+/* 5. Floating ember dots canvas */
+.lb-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 6. Static grain overlay to prevent color banding (zero network) */
+.lb-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.038;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.layered-bg--menu {
+  position: fixed;
+  z-index: 0;
+}
+
+@keyframes lbDriftA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(8vw, 6vh, 0) scale(1.06);
+  }
+}
+
+@keyframes lbDriftB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-7vw, -5vh, 0) scale(1.08);
+  }
+}
+
+@keyframes lbSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lbSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
 }
 
 /* ---------- Shared Controls ---------- */
@@ -295,6 +506,8 @@ body.arena-active .tilt-card-light {
 }
 
 .menu-overlay-inner {
+  position: relative;
+  z-index: 1;
   min-height: 100%;
   max-width: 1180px;
   margin: 0 auto;
@@ -384,7 +597,7 @@ body.arena-active .tilt-card-light {
 /* ---------- Opening Screen & Signature Scroll Sections ---------- */
 .esports-home {
   width: 100%;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
 }
 
@@ -593,7 +806,7 @@ body.arena-active .tilt-card-light {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg);
+  background: transparent;
 }
 
 .pinned-inner {
@@ -691,5 +904,10 @@ body.arena-active .tilt-card-light {
 
   .tilt-card:hover {
     transform: none !important;
+  }
+
+  .lb-glow,
+  .lb-reticle {
+    animation: none !important;
   }
 }
