@@ -1,0 +1,30 @@
+{
+  "name": "@valo-sens-lab/backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional mock-RSO backend for Valo Sens Lab Stage 2 (Fastify + PostgreSQL)",
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run -c vitest.config.ts",
+    "migrate": "node dist/db/migrate.js",
+    "lint": "eslint src tests --max-warnings 0"
+  },
+  "dependencies": {
+    "fastify": "5.12.10",
+    "pg": "8.23.1",
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
