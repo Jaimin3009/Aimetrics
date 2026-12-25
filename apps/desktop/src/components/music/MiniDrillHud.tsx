@@ -1,4 +1,5 @@
 import { useMusicStore, type MusicTrack } from '../../state/useMusicStore';
+import { TrackCover } from './TrackCover';
 
 export interface MiniDrillHudProps {
   readonly currentTrack: MusicTrack | null;
@@ -22,17 +23,20 @@ export function MiniDrillHud({ currentTrack, onTogglePlay, onNext }: MiniDrillHu
       aria-label="Music quick controls"
       data-testid="music-drill-hud"
     >
-      {showVisualizer && (
-        <div className={`ncs-eq${isPlaying ? 'is-playing' : ''}`} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-      )}
+      <TrackCover track={currentTrack} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[11px] leading-tight font-semibold text-[var(--text)]">
-          {currentTrack.title}
-        </p>
+        <div className="flex items-center gap-1.5">
+          {showVisualizer && (
+            <div className={isPlaying ? 'ncs-eq is-playing' : 'ncs-eq'} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          )}
+          <p className="truncate text-[11px] leading-tight font-semibold text-[var(--text)]">
+            {currentTrack.title}
+          </p>
+        </div>
         <p className="truncate text-[10px] leading-tight text-[var(--muted)]">
           {currentTrack.artist}
         </p>

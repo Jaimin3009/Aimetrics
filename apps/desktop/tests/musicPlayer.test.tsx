@@ -10,6 +10,8 @@ import {
 import { useSettingsStore } from '../src/state/useSettingsStore';
 import { MusicDrawer } from '../src/components/music/MusicDrawer';
 import { MiniDrillHud } from '../src/components/music/MiniDrillHud';
+import { TrackCover } from '../src/components/music/TrackCover';
+import { SettingsPage } from '../src/pages/SettingsPage';
 
 describe('NCS Music Store & Starter Catalog', () => {
   beforeEach(() => {
@@ -78,8 +80,12 @@ describe('MusicDrawer & MiniDrillHud', () => {
     useMusicStore.setState(useMusicStore.getInitialState());
   });
 
-  it('renders drawer with 50% volume, search, attribution, and closes on Esc', () => {
-    useMusicStore.setState({ drawerOpen: true });
+  it('renders drawer with 50% volume, cover art, artist, proper active classes, and closes on Esc', () => {
+    useMusicStore.setState({
+      drawerOpen: true,
+      isPlaying: true,
+      currentTrackId: NCS_STARTER_TRACKS[0]!.id,
+    });
     render(
       <MusicDrawer
         currentTrack={NCS_STARTER_TRACKS[0]!}
@@ -95,27 +101,74 @@ describe('MusicDrawer & MiniDrillHud', () => {
     expect(screen.getByTestId('music-drawer')).toBeInTheDocument();
     expect(screen.getByTestId('music-volume-value')).toHaveTextContent('50%');
     expect(screen.getByText(NCS_STARTER_TRACKS[0]!.attribution)).toBeInTheDocument();
+    expect(screen.getAllByText(NCS_STARTER_TRACKS[0]!.artist).length).toBeGreaterThanOrEqual(1);
+    expect(document.querySelector('.ncs-eq.is-playing')).not.toBeNull();
+    expect(document.querySelector('.ncs-chip.is-active')).not.toBeNull();
+    expect(document.querySelector('.ncs-track-row.is-active')).not.toBeNull();
+    const coverImg = document.querySelector('img[src*="i.ytimg.com/vi/"]');
+    expect(coverImg).not.toBeNull();
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(useMusicStore.getState().drawerOpen).toBe(false);
   });
 
-  it('shows MiniDrillHud only during active drills when enabled', () => {
+  it('TrackCover shows offline fallback placeholder on local tracks or image error', () => {
+    const { rerender } = render(<TrackCover track={NCS_STARTER_TRACKS[0]!} size="sm" />);
+    const img = screen.getByRole('img');
+    expect(img).toHaveAttribute(
+      'src',
+      `https://i.ytimg.com/vi/${NCS_STARTER_TRACKS[0]!.youtubeId}/mqdefault.jpg`
+    );
+    fireEvent.error(img);
+    expect(screen.getByTestId('track-cover-fallback')).toBeInTheDocument();
+
+    rerender(
+      <TrackCover
+        track={{
+          ...NCS_STARTER_TRACKS[0]!,
+          id: 'local-1',
+          source: 'local',
+          localUrl: 'blob:mock',
+        }}
+      />
+    );
+    expect(screen.getByTestId('track-cover-fallback')).toBeInTheDocument();
+  });
+
+  it('shows MiniDrillHud with track art and artist only during active drills when enabled', () => {
     const { rerender } = render(
       <MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} onTogglePlay={vi.fn()} onNext={vi.fn()} />
     );
     expect(screen.queryByTestId('music-drill-hud')).toBeNull();
 
-    useMusicStore.setState({ inDrill: true, showDrillHud: true });
+    useMusicStore.setState({ inDrill: true, showDrillHud: true, isPlaying: true });
     rerender(
       <MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} onTogglePlay={vi.fn()} onNext={vi.fn()} />
     );
     expect(screen.getByTestId('music-drill-hud')).toBeInTheDocument();
+    expect(screen.getByText(NCS_STARTER_TRACKS[0]!.artist)).toBeInTheDocument();
+    expect(document.querySelector('.ncs-eq.is-playing')).not.toBeNull();
 
     useMusicStore.setState({ showDrillHud: false });
     rerender(
       <MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} onTogglePlay={vi.fn()} onNext={vi.fn()} />
     );
     expect(screen.queryByTestId('music-drill-hud')).toBeNull();
+  });
+
+  it('SettingsPage exposes Music Player controls synced with useMusicStore independently of SFX', () => {
+    useSettingsStore.setState(useSettingsStore.getInitialState());
+    render(<SettingsPage />);
+    expect(screen.getByTestId('settings-music-card')).toBeInTheDocument();
+    expect(screen.getByTestId('settings-music-volume-value')).toHaveTextContent('50%');
+
+    fireEvent.change(screen.getByTestId('settings-music-volume-slider'), {
+      target: { value: '75' },
+    });
+    expect(useMusicStore.getState().volume).toBe(0.75);
+    expect(useSettingsStore.getState().soundVolume).toBe(0.4);
+
+    fireEvent.click(screen.getByTestId('settings-open-music-drawer'));
+    expect(useMusicStore.getState().drawerOpen).toBe(true);
   });
 });

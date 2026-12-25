@@ -110,7 +110,7 @@ export function Modal({
   const modalContent = (
     <div
       ref={overlayRef}
-      className={`modal-overlay${closing ? 'is-closing' : ''}`}
+      className={closing ? 'modal-overlay is-closing' : 'modal-overlay'}
       role="presentation"
       onClick={e => {
         if (e.target === overlayRef.current) {
@@ -120,7 +120,9 @@ export function Modal({
     >
       <div
         ref={contentRef}
-        className={`modal-content ${sizeClasses}${closing ? 'is-closing' : ''}`}
+        className={
+          closing ? `modal-content ${sizeClasses} is-closing` : `modal-content ${sizeClasses}`
+        }
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"

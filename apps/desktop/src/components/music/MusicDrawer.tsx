@@ -7,6 +7,7 @@ import {
   useMusicStore,
   type MusicTrack,
 } from '../../state/useMusicStore';
+import { TrackCover } from './TrackCover';
 
 const DRAWER_CLOSE_MS = 160;
 
@@ -111,7 +112,7 @@ export function MusicDrawer({
 
   return (
     <div
-      className={`ncs-backdrop${closing ? 'is-closing' : ''}`}
+      className={closing ? 'ncs-backdrop is-closing' : 'ncs-backdrop'}
       role="presentation"
       onClick={e => {
         if (e.target === e.currentTarget) setDrawerOpen(false);
@@ -123,7 +124,7 @@ export function MusicDrawer({
         aria-modal="true"
         aria-label="NCS Background Music Player"
         data-testid="music-drawer"
-        className={`ncs-drawer${closing ? 'is-closing' : ''}`}
+        className={closing ? 'ncs-drawer is-closing' : 'ncs-drawer'}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div>
@@ -148,21 +149,27 @@ export function MusicDrawer({
         {/* Now Playing */}
         <div className="border-b border-white/10 bg-black/40 px-5 py-4">
           <div className="flex items-center gap-3">
-            {showVisualizer && (
-              <div className={`ncs-eq${isPlaying ? 'is-playing' : ''}`} aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
-            )}
+            <TrackCover track={currentTrack} size="lg" />
             <div className="min-w-0 flex-1">
-              <p
-                className="truncate text-sm font-semibold text-[var(--text)]"
-                data-testid="music-now-playing"
-              >
-                {currentTrack ? currentTrack.title : 'No track selected'}
+              <div className="flex items-center gap-2">
+                {showVisualizer && (
+                  <div className={isPlaying ? 'ncs-eq is-playing' : 'ncs-eq'} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                )}
+                <p
+                  className="truncate text-sm font-semibold text-[var(--text)]"
+                  data-testid="music-now-playing"
+                >
+                  {currentTrack ? currentTrack.title : 'No track selected'}
+                </p>
+              </div>
+              <p className="truncate text-xs font-medium text-[var(--text)]/80">
+                {currentTrack ? currentTrack.artist : 'Offline / Ready'}
               </p>
-              <p className="truncate text-xs text-[var(--muted)]">
+              <p className="truncate text-[11px] text-[var(--muted)]">
                 {currentTrack ? currentTrack.attribution : 'Pick a track or load /music/ncs/'}
               </p>
             </div>
@@ -342,7 +349,7 @@ export function MusicDrawer({
                   key={genre}
                   type="button"
                   onClick={() => setSelectedGenre(genre)}
-                  className={`ncs-chip${selectedGenre === genre ? 'is-active' : ''}`}
+                  className={selectedGenre === genre ? 'ncs-chip is-active' : 'ncs-chip'}
                 >
                   {genre}
                 </button>
@@ -355,7 +362,7 @@ export function MusicDrawer({
                   key={mood}
                   type="button"
                   onClick={() => setSelectedMood(mood)}
-                  className={`ncs-chip${selectedMood === mood ? 'is-active' : ''}`}
+                  className={selectedMood === mood ? 'ncs-chip is-active' : 'ncs-chip'}
                 >
                   {mood}
                 </button>
@@ -394,8 +401,9 @@ export function MusicDrawer({
                       key={track.id}
                       type="button"
                       onClick={() => onSelectTrack(track)}
-                      className={`ncs-track-row${active ? 'is-active' : ''}`}
+                      className={active ? 'ncs-track-row is-active' : 'ncs-track-row'}
                     >
+                      <TrackCover track={track} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-semibold text-[var(--text)]">
                           {track.title}

@@ -9,6 +9,7 @@ import {
 } from '../../state/useMusicStore';
 import { MusicDrawer } from './MusicDrawer';
 import { MiniDrillHud } from './MiniDrillHud';
+import { TrackCover } from './TrackCover';
 
 /**
  * Global persistent NCS music host mounted once inside Layout so music
@@ -291,14 +292,26 @@ export function MusicHost() {
         data-testid="music-fab"
         className="ncs-fab"
       >
-        {showVisualizer && (
-          <span className={`ncs-eq${isPlaying ? 'is-playing' : ''}`} aria-hidden="true">
-            <span />
-            <span />
-            <span />
+        {currentTrack && <TrackCover track={currentTrack} size="xs" />}
+        <span className="min-w-0 text-left leading-tight">
+          <span className="flex items-center gap-1.5">
+            {showVisualizer && (
+              <span className={isPlaying ? 'ncs-eq is-playing' : 'ncs-eq'} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+            )}
+            <span className="block max-w-[160px] truncate text-[11px] font-semibold tracking-normal text-[var(--text)] normal-case">
+              {currentTrack ? currentTrack.title : 'Music'}
+            </span>
           </span>
-        )}
-        <span>{isPlaying && currentTrack ? currentTrack.title.slice(0, 14) : 'Music'}</span>
+          {currentTrack && (
+            <span className="block max-w-[160px] truncate text-[10px] font-normal tracking-normal text-[var(--muted)] normal-case">
+              {currentTrack.artist}
+            </span>
+          )}
+        </span>
       </button>
 
       <MusicDrawer

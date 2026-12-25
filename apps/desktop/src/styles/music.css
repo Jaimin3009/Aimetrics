@@ -10,10 +10,11 @@
   right: 84px;
   z-index: 118;
   height: 48px;
+  max-width: 240px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 0 14px;
+  padding: 0 12px 0 8px;
   border-radius: 999px;
   border: 1px solid rgba(236, 234, 230, 0.14);
   background: rgba(9, 9, 11, 0.78);
@@ -23,13 +24,46 @@
   font-family: var(--font-sans);
   font-size: 0.74rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   cursor: pointer;
   transition:
     border-color 180ms ease,
     background-color 180ms ease,
     transform 160ms ease;
+}
+
+.ncs-cover {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid rgba(236, 234, 230, 0.14);
+  background: linear-gradient(135deg, #1b1b21 0%, #09090b 100%);
+}
+
+.ncs-cover--xs {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+}
+
+.ncs-cover--sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+}
+
+.ncs-cover--lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+}
+
+.ncs-cover-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--crimson);
 }
 
 .ncs-fab:hover {

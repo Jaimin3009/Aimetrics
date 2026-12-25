@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useSettingsStore, getTargetColor } from '../state/useSettingsStore';
 import type { ArenaTheme, CrosshairStyle, TargetColor } from '../state/useSettingsStore';
+import { useMusicStore } from '../state/useMusicStore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -64,6 +65,26 @@ export function SettingsPage() {
     resetToDefaults,
     setDataService,
   } = useSettingsStore();
+
+  const {
+    volume: musicVolume,
+    shuffle: musicShuffle,
+    loop: musicLoop,
+    autoPlayOnDrill,
+    seamlessAcrossScreens,
+    softFade,
+    showDrillHud,
+    showVisualizer,
+    setVolume: setMusicVolume,
+    setShuffle: setMusicShuffle,
+    setLoop: setMusicLoop,
+    setAutoPlayOnDrill,
+    setSeamlessAcrossScreens,
+    setSoftFade,
+    setShowDrillHud,
+    setShowVisualizer,
+    setDrawerOpen: setMusicDrawerOpen,
+  } = useMusicStore();
 
   const {
     profiles,
@@ -396,6 +417,82 @@ export function SettingsPage() {
               <span className="w-12 text-right font-mono text-sm text-[var(--color-muted)] tabular-nums">
                 {Math.round(soundVolume * 100)}%
               </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="settings-music-card">
+          <CardHeader>
+            <CardTitle>NCS Background Music Player</CardTitle>
+            <CardDescription>
+              Independent from aim-trainer SFX volume. Defaults to 50% on first launch and saves
+              locally across sessions.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center gap-4">
+              <label
+                htmlFor="settings-music-volume"
+                className="min-w-[6rem] text-sm font-medium text-[var(--color-text)]"
+              >
+                Music Vol
+              </label>
+              <input
+                id="settings-music-volume"
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(musicVolume * 100)}
+                onChange={e => setMusicVolume(Number(e.target.value) / 100)}
+                className="flex-1"
+                aria-label="Music volume slider"
+                data-testid="settings-music-volume-slider"
+              />
+              <span
+                className="w-12 text-right font-mono text-sm text-[var(--color-muted)] tabular-nums"
+                data-testid="settings-music-volume-value"
+              >
+                {Math.round(musicVolume * 100)}%
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Toggle checked={musicShuffle} onChange={setMusicShuffle} label="Shuffle All NCS" />
+              <Toggle checked={musicLoop} onChange={setMusicLoop} label="Loop Track" />
+              <Toggle
+                checked={autoPlayOnDrill}
+                onChange={setAutoPlayOnDrill}
+                label="Auto-play on Drill Start"
+              />
+              <Toggle
+                checked={seamlessAcrossScreens}
+                onChange={setSeamlessAcrossScreens}
+                label="Seamless Playback"
+              />
+              <Toggle checked={softFade} onChange={setSoftFade} label="500ms Soft Fade" />
+              <Toggle
+                checked={showDrillHud}
+                onChange={setShowDrillHud}
+                label="Show Drill Corner HUD"
+              />
+              <Toggle
+                checked={showVisualizer}
+                onChange={setShowVisualizer}
+                label="Mini Equalizer Visualizer"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4 pt-1">
+              <p className="text-xs text-[var(--color-muted)]">
+                Hotkeys: Alt+P Play/Pause · Alt+←/→ Skip · Alt+↑/↓ Vol ±5%
+              </p>
+              <Button
+                variant="secondary"
+                onClick={() => setMusicDrawerOpen(true)}
+                data-testid="settings-open-music-drawer"
+              >
+                Open Music Drawer
+              </Button>
             </div>
           </CardContent>
         </Card>
