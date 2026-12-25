@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CoachPage } from '../src/pages/CoachPage';
+import { syncMockTracker } from '../src/components/tracker/trackerService';
 import {
   getDataService,
   initDataService,
@@ -138,5 +139,18 @@ describe('CoachPage', () => {
 
     fireEvent.click(screen.getByTestId('launch-plan-flick'));
     expect(screen.getByTestId('training-probe')).toHaveTextContent('/training?mode=flick');
+  });
+
+  it('shows tracker-based coaching facts tagged as fictional when mock matches are synced', async () => {
+    const { profile } = await setupService([]);
+    await syncMockTracker(profile.id);
+    renderCoach();
+
+    await waitFor(() => expect(screen.getByTestId('coach-tracker-facts')).toBeInTheDocument());
+    expect(screen.getByTestId('coach-tracker-facts')).toHaveTextContent('SAMPLE / FICTIONAL DATA');
+    expect(screen.getByTestId('tracker-fact-tracker-recent-form')).toHaveTextContent(
+      '[FICTIONAL SAMPLE DATA]'
+    );
+    expect(screen.getByTestId('tracker-fact-tracker-headshot-availability')).toBeInTheDocument();
   });
 });

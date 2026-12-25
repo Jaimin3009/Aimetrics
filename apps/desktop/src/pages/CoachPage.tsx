@@ -20,6 +20,7 @@ import {
 } from '../components/analytics/analyticsAdapter';
 import { CoachCardItem } from '../components/coach/CoachCardItem';
 import { DailyPlanPanel } from '../components/coach/DailyPlanPanel';
+import { TrackerFactsSection } from '../components/coach/TrackerFactsSection';
 import {
   emptyDailyPlanState,
   loadDailyPlanState,
@@ -141,6 +142,10 @@ export function CoachPage() {
     [navigate]
   );
 
+  const handleOpenTracker = useCallback(() => {
+    navigate('/tracker');
+  }, [navigate]);
+
   if (loading) {
     return <LoadingState message="Loading coach insights..." />;
   }
@@ -196,6 +201,11 @@ export function CoachPage() {
           ))}
         </div>
       </section>
+
+      <TrackerFactsSection
+        profileId={dataset?.profileId ?? activeProfile?.id ?? null}
+        onOpenTracker={handleOpenTracker}
+      />
 
       <section aria-labelledby="llm-heading" className="space-y-3">
         <h2 id="llm-heading" className="text-xl font-semibold text-[var(--text-primary)]">
