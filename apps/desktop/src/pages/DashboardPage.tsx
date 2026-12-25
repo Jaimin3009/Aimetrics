@@ -68,52 +68,50 @@ export function DashboardPage() {
         .to('.hero-slash', { opacity: 0, duration: 0.35, ease: 'power2.out' }, '-=0.15')
         .fromTo('.hero-sub', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45 }, '-=0.3');
 
-      // 2. Scroll rows: large feature title slides in from the side while card scales into place
+      // 2. Scroll rows: ONE deterministic timeline per row driven strictly by scroll progress
+      // (scrub: true guarantees identical state scrolling down or up, even rapidly).
       const rows = gsap.utils.toArray<HTMLElement>('.feature-row');
       rows.forEach((row, idx) => {
         const title = row.querySelector('.feature-row-title');
         const card = row.querySelector('.tilt-card-shell');
         const fromX = idx % 2 === 0 ? -90 : 90;
 
+        const rowTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: row,
+            start: 'top 90%',
+            end: 'top 40%',
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
+
         if (title) {
-          gsap.fromTo(
-            title,
-            { x: fromX, opacity: 0 },
-            {
-              x: 0,
-              opacity: 1,
-              ease: 'power3.out',
-              scrollTrigger: {
-                trigger: row,
-                start: 'top 84%',
-                end: 'top 42%',
-                scrub: 0.6,
-              },
-            }
-          );
+          rowTl.fromTo(title, { x: fromX, opacity: 0 }, { x: 0, opacity: 1, ease: 'none' }, 0);
         }
 
         if (card) {
-          gsap.fromTo(
+          rowTl.fromTo(
             card,
             { scale: 0.88, opacity: 0 },
-            {
-              scale: 1,
-              opacity: 1,
-              ease: 'power3.out',
-              scrollTrigger: {
-                trigger: row,
-                start: 'top 86%',
-                end: 'top 44%',
-                scrub: 0.6,
-              },
-            }
+            { scale: 1, opacity: 1, ease: 'none' },
+            0
           );
         }
       });
     }, root);
 
+    let resizeTimer = 0;
+    const handleResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+    };
+    window.addEventListener('resize', handleResize);
+    void document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
     return () => {
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', handleResize);
       ctx.revert();
     };
   }, []);

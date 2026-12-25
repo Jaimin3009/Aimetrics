@@ -95,6 +95,62 @@ test.describe('Esports crimson redesign & single menu', () => {
     await expect(page.getByTestId('training-page')).toBeVisible({ timeout: 5000 });
   });
 
+  test('scroll down/up/down 5 times (slow and fast) keeps states identical and visible', async ({
+    page,
+  }) => {
+    const suite = page.getByTestId('suite-overview');
+    const maxScroll = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight
+    );
+
+    // 5 full cycles alternating fast jumps and smooth intermediate steps
+    for (let cycle = 0; cycle < 5; cycle++) {
+      const fast = cycle % 2 === 1;
+      if (fast) {
+        await page.evaluate(y => window.scrollTo(0, y), maxScroll);
+        await page.waitForTimeout(80);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(80);
+      } else {
+        for (const frac of [0.25, 0.5, 0.75, 1]) {
+          await page.evaluate(y => window.scrollTo(0, y), maxScroll * frac);
+          await page.waitForTimeout(60);
+        }
+        for (const frac of [0.75, 0.5, 0.25, 0]) {
+          await page.evaluate(y => window.scrollTo(0, y), maxScroll * frac);
+          await page.waitForTimeout(60);
+        }
+      }
+    }
+
+    // Wait off-screen so reset holds, then scroll to Suite Overview and assert full replay settles visible
+    await page.waitForTimeout(150);
+    await expect(suite).not.toHaveClass(/is-revealed/);
+
+    await suite.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1300);
+    await expect(suite).toHaveClass(/is-revealed/);
+
+    const cardOpacities = await page.evaluate(() =>
+      [...document.querySelectorAll('.suite-card-wrap')].map(el =>
+        parseFloat(getComputedStyle(el).opacity)
+      )
+    );
+    expect(cardOpacities).toHaveLength(4);
+    for (const op of cardOpacities) {
+      expect(op).toBeGreaterThan(0.95);
+    }
+
+    const rowTitleOpacities = await page.evaluate(() =>
+      [...document.querySelectorAll('.feature-row-title')].map(el =>
+        parseFloat(getComputedStyle(el).opacity)
+      )
+    );
+    for (const op of rowTitleOpacities) {
+      expect(op).toBeGreaterThan(0.95);
+    }
+  });
+
   test('measures real frame rate during scroll and menu open/close', async ({ page }) => {
     const measure = (durationMs: number, action: 'idle' | 'menu' | 'scroll') =>
       page.evaluate(

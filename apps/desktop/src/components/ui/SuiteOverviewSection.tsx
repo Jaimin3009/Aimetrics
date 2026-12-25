@@ -25,6 +25,11 @@ export function SuiteOverviewSection({ features }: SuiteOverviewSectionProps) {
   const expandRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [activeId, setActiveId] = useState<SuiteIconId | null>(null);
+  const [isRevealed, setIsRevealed] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
   const navigatingRef = useRef(false);
   const navigate = useNavigate();
 
@@ -32,7 +37,6 @@ export function SuiteOverviewSection({ features }: SuiteOverviewSectionProps) {
     const section = sectionRef.current;
     if (!section) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      section.classList.add('is-revealed');
       return;
     }
 
@@ -42,68 +46,101 @@ export function SuiteOverviewSection({ features }: SuiteOverviewSectionProps) {
       const cards = gsap.utils.toArray<HTMLElement>('.suite-card-wrap');
       const strokes = section.querySelectorAll('.suite-icon .si-draw');
 
-      // 1. Heading letters rise from behind mask + crimson underline draws underneath (plays once)
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 76%',
-          once: true,
-          onEnter: () => section.classList.add('is-revealed'),
-        },
-      });
-
-      tl.fromTo(
-        letters,
-        { yPercent: 115, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.52, stagger: 0.025, ease: 'power3.out' }
-      ).fromTo(
-        underline,
-        { scaleX: 0 },
-        { scaleX: 1, duration: 0.48, ease: 'power3.inOut' },
-        '-=0.22'
-      );
-
-      // 2. Card entrance: start stacked like a deck, then spread into 2x2 grid (plays once)
       const deckOffsets = [
         { x: 140, y: 110, rotate: -6 },
         { x: -140, y: 110, rotate: 4 },
         { x: 140, y: -110, rotate: -3 },
         { x: -140, y: -110, rotate: 6 },
       ];
-      tl.fromTo(
-        cards,
-        {
-          x: i => deckOffsets[i]?.x ?? 0,
-          y: i => deckOffsets[i]?.y ?? 0,
-          rotate: i => deckOffsets[i]?.rotate ?? 0,
-          scale: 0.9,
-          opacity: 0,
-        },
-        {
-          x: 0,
-          y: 0,
-          rotate: 0,
-          scale: 1,
-          opacity: 1,
-          duration: 0.72,
-          stagger: 0.06,
-          ease: 'power3.out',
-          clearProps: 'x,y,rotate,scale',
-        },
-        '-=0.28'
-      );
 
-      // 3. Draw each SVG icon line once on entry
+      // Single paused timeline with explicit fromTo start/end states.
+      // Never uses clearProps so resets stay deterministic every time.
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo(
+        letters,
+        { yPercent: 115, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.5, stagger: 0.022, ease: 'power3.out' }
+      )
+        .fromTo(
+          underline,
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.44, ease: 'power3.inOut' },
+          '-=0.22'
+        )
+        .fromTo(
+          cards,
+          {
+            x: i => deckOffsets[i]?.x ?? 0,
+            y: i => deckOffsets[i]?.y ?? 0,
+            rotate: i => deckOffsets[i]?.rotate ?? 0,
+            scale: 0.9,
+            opacity: 0,
+          },
+          {
+            x: 0,
+            y: 0,
+            rotate: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.68,
+            stagger: 0.055,
+            ease: 'power3.out',
+          },
+          '-=0.26'
+        );
+
       if (strokes.length > 0) {
         tl.fromTo(
           strokes,
           { strokeDashoffset: 120 },
-          { strokeDashoffset: 0, duration: 0.65, stagger: 0.02, ease: 'power2.out' },
-          '-=0.45'
+          { strokeDashoffset: 0, duration: 0.6, stagger: 0.018, ease: 'power2.out' },
+          '-=0.42'
         );
       }
 
-      // 6. Scroll depth: slight vertical parallax at different speeds per card
+      // Single ScrollTrigger controlling enter/exit cleanly from either direction:
+      // - Reads ScrollTrigger.isActive directly (no stale local boolean).
+      // - Plays from beginning when entering screen from top or bottom.
+      // - Resets ONLY after the section is completely off screen (onLeave / onLeaveBack).
+      // - Never restarts while still visible.
+      const playIfReset = () => {
+        setIsRevealed(true);
+        if (tl.progress() === 0 && !tl.isActive()) {
+          tl.play(0);
+        }
+      };
+
+      const resetWhenHidden = () => {
+        setIsRevealed(false);
+        tl.pause(0);
+      };
+
+      const st = ScrollTrigger.create({
+        trigger: section,
+        start: 'top bottom',
+        end: 'bottom top',
+        invalidateOnRefresh: true,
+        onEnter: playIfReset,
+        onEnterBack: playIfReset,
+        onLeave: resetWhenHidden,
+        onLeaveBack: resetWhenHidden,
+        onRefresh: self => {
+          if (self.isActive) {
+            playIfReset();
+          } else {
+            resetWhenHidden();
+          }
+        },
+      });
+
+      if (st.isActive) {
+        playIfReset();
+      } else {
+        resetWhenHidden();
+      }
+
+      // Deterministic scroll-linked parallax (scrub: true depends strictly on scroll progress)
       const speeds = [-22, 20, -14, 28];
       cards.forEach((card, i) => {
         const inner = card.querySelector('.suite-card-depth');
@@ -118,14 +155,27 @@ export function SuiteOverviewSection({ features }: SuiteOverviewSectionProps) {
               trigger: section,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.5,
+              scrub: true,
+              invalidateOnRefresh: true,
             },
           }
         );
       });
     }, section);
 
-    return () => ctx.revert();
+    let resizeTimer = 0;
+    const handleResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+    };
+    window.addEventListener('resize', handleResize);
+    void document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
+    return () => {
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', handleResize);
+      ctx.revert();
+    };
   }, []);
 
   const handleMouseMove = useCallback((idx: number, event: MouseEvent<HTMLButtonElement>) => {
@@ -195,7 +245,7 @@ export function SuiteOverviewSection({ features }: SuiteOverviewSectionProps) {
   return (
     <section
       ref={sectionRef}
-      className={`suite-section ${activeId ? 'has-active' : ''}`}
+      className={`suite-section ${activeId ? 'has-active' : ''} ${isRevealed ? 'is-revealed' : ''}`.trim()}
       aria-labelledby="suite-overview-heading"
       data-testid="suite-overview"
     >
