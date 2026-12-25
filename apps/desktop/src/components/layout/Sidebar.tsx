@@ -6,6 +6,7 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   comingSoon?: boolean;
+  mockBadge?: boolean;
 }
 
 const navItems: NavItem[] = [
@@ -16,7 +17,7 @@ const navItems: NavItem[] = [
   { path: '/analytics', label: 'Analytics', icon: <AnalyticsIcon /> },
   { path: '/coach', label: 'Coach', icon: <CoachIcon /> },
   { path: '/settings', label: 'Settings', icon: <SettingsIcon /> },
-  { path: '/tracker', label: 'Valorant Tracker', icon: <TrackerIcon />, comingSoon: true },
+  { path: '/tracker', label: 'Valorant Tracker', icon: <TrackerIcon />, mockBadge: true },
 ];
 
 function DashboardIcon() {
@@ -235,10 +236,9 @@ export function Sidebar() {
     >
       <div className="sidebar-header">
         {!collapsed && (
-          <h1 className="logo" data-testid="logo">
-            <span className="text-[var(--accent-blue)]">Valo</span>
-            <span className="text-[var(--text-primary)]"> Sens </span>
-            <span className="text-[var(--accent-blue)]">Lab</span>
+          <h1 className="logo logo-mark" data-testid="logo">
+            <span className="logo-pulse" aria-hidden="true" />
+            <span className="logo-gradient">Valo Sens Lab</span>
           </h1>
         )}
         <button
@@ -273,6 +273,11 @@ export function Sidebar() {
                         Soon
                       </span>
                     )}
+                    {item.mockBadge && (
+                      <span className="coming-soon-badge" aria-label="Mock sample data">
+                        Mock
+                      </span>
+                    )}
                   </>
                 )}
               </NavLink>
@@ -283,8 +288,8 @@ export function Sidebar() {
 
       {!collapsed && (
         <div className="sidebar-footer" data-testid="sidebar-footer">
-          <p className="version-info">Stage 1 — Offline Core</p>
-          <p className="version-info">No network • No telemetry</p>
+          <p className="version-info">Stage 2 • Offline Core + Mock</p>
+          <p className="version-info">No live network • No telemetry</p>
         </div>
       )}
     </aside>

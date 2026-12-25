@@ -5,6 +5,7 @@ import App from './app/App';
 import { initTauriDataService } from './data/appData';
 import { TauriSqlExecutor } from './data/db';
 import './styles/index.css';
+import './styles/theme-fx.css';
 
 async function bootstrap() {
   if ('__TAURI_INTERNALS__' in window) {
