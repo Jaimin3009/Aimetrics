@@ -14,8 +14,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource/cormorant-garamond": "6.0.0",
-    "@fontsource/manrope": "5.3.2",
+    "@fontsource/inter": "6.0.0",
+    "@fontsource/rajdhani": "5.3.1",
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-sql": "2.7.0",
     "@valo-sens-lab/core": "workspace:*",

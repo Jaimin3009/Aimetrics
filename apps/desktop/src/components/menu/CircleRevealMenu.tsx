@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { cmPer360, edpi } from '@valo-sens-lab/core';
 import { getDataService } from '../../data/appData';
-import type { SessionRecord } from '../../data/schemas';
+import type { CalibrationResult, DiagnosticRecord, SessionRecord } from '../../data/schemas';
 import { useProfileStore } from '../../state/useProfileStore';
 import { GlassSpotlightCard } from './GlassSpotlightCard';
 import { MenuTriggerButton } from './MenuTriggerButton';
@@ -15,13 +15,11 @@ interface MenuNavItem {
 }
 
 const MENU_ITEMS: readonly MenuNavItem[] = [
-  { path: '/', label: 'Home' },
-  { path: '/training', label: 'Aim Training' },
-  { path: '/sensitivity-lab', label: 'Sensitivity Lab' },
-  { path: '/analytics', label: 'Analytics' },
-  { path: '/coach', label: 'Coach' },
-  { path: '/tracker', label: 'Tracker', note: 'Mock' },
-  { path: '/diagnostics', label: 'Diagnostics' },
+  { path: '/', label: 'Dashboard' },
+  { path: '/tracker', label: 'Match Tracker', note: 'Sample data' },
+  { path: '/training', label: 'Aim Trainer' },
+  { path: '/sensitivity-lab', label: 'Sensitivity Finder' },
+  { path: '/diagnostics', label: 'Mouse Diagnostics' },
   { path: '/settings', label: 'Settings' },
 ];
 
@@ -46,10 +44,54 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function readNum(obj: Record<string, unknown> | null | undefined, key: string): number | null {
+  if (!obj) return null;
+  const v = obj[key];
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+function CyanSparkline({ values }: { readonly values: readonly number[] }) {
+  if (values.length < 2) return null;
+  const w = 180;
+  const h = 34;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const pts = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - 4 - ((v - min) / span) * (h - 8);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={`Recent session accuracy trend across ${values.length} sessions`}
+    >
+      <polyline
+        fill="none"
+        stroke="var(--lux-cyan)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={pts}
+      />
+    </svg>
+  );
+}
+
 export function CircleRevealMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [isRendered, setIsRendered] = useState(false);
   const [recentSessions, setRecentSessions] = useState<readonly SessionRecord[]>([]);
+  const [lastDiagnostic, setLastDiagnostic] = useState<DiagnosticRecord | null>(null);
+  const [lastCalibration, setLastCalibration] = useState<CalibrationResult | null>(null);
+  const [lastAccuracyValues, setLastAccuracyValues] = useState<readonly number[]>([]);
+  const [lastReactionMs, setLastReactionMs] = useState<number | null>(null);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -73,17 +115,56 @@ export function CircleRevealMenu() {
     }
   }, [isOpen, isRendered]);
 
-  // Load real recent sessions when menu opens (honest empty state otherwise)
+  // Load real session, diagnostic, and calibration records when menu opens
   useEffect(() => {
     if (!isOpen || !activeProfile) return;
     let active = true;
-    void getDataService()
-      .listRecentSessions(activeProfile.id, 3)
-      .then(rows => {
-        if (active) setRecentSessions(rows);
+    const ds = getDataService();
+    void Promise.all([
+      ds.listRecentSessions(activeProfile.id, 6),
+      ds.listDiagnostics(activeProfile.id),
+      ds.listCalibrations(activeProfile.id),
+      ds.exportAll(),
+    ])
+      .then(([sessions, diags, cals, exported]) => {
+        if (!active) return;
+        setRecentSessions(sessions);
+        setLastDiagnostic(diags[0] ?? null);
+        setLastCalibration(cals[0] ?? null);
+
+        const resultBySession = new Map<number, { accuracy: number; summary: unknown }>();
+        for (const r of exported.session_results) {
+          resultBySession.set(r.session_id, {
+            accuracy: r.accuracy,
+            summary: r.summary,
+          });
+        }
+
+        const chronological = [...sessions].reverse();
+        const accuracies: number[] = [];
+        for (const s of chronological) {
+          const res = resultBySession.get(s.id);
+          if (res && Number.isFinite(res.accuracy)) {
+            accuracies.push(res.accuracy);
+          }
+        }
+        setLastAccuracyValues(accuracies);
+
+        const latest = sessions[0] ? resultBySession.get(sessions[0].id) : undefined;
+        let reaction: number | null = null;
+        if (latest && latest.summary && typeof latest.summary === 'object') {
+          const parsed = latest.summary as Record<string, unknown>;
+          reaction = readNum(parsed, 'meanReactionMs') ?? readNum(parsed, 'avgReactionMs');
+        }
+        setLastReactionMs(reaction);
       })
       .catch(() => {
-        if (active) setRecentSessions([]);
+        if (!active) return;
+        setRecentSessions([]);
+        setLastDiagnostic(null);
+        setLastCalibration(null);
+        setLastAccuracyValues([]);
+        setLastReactionMs(null);
       });
     return () => {
       active = false;
@@ -162,7 +243,7 @@ export function CircleRevealMenu() {
       const rAnim = ring.animate(
         [
           { transform: ringStart, opacity: open ? 0.65 : 0 },
-          { transform: open ? `scale(${radius * 0.55})` : `scale(${radius * 0.55})`, opacity: 0.7 },
+          { transform: `scale(${radius * 0.55})`, opacity: 0.7 },
           { transform: ringEnd, opacity: 0 },
         ],
         { duration, easing: REVEAL_EASING, fill: 'none' }
@@ -196,7 +277,6 @@ export function CircleRevealMenu() {
     }
   }, [animateOverlay]);
 
-  // Keep clip-path covering the full viewport if window is resized while open
   useEffect(() => {
     if (!isOpen || prefersReducedMotion()) return;
     const handleResize = () => {
@@ -209,7 +289,6 @@ export function CircleRevealMenu() {
     return () => window.removeEventListener('resize', handleResize);
   }, [isOpen]);
 
-  // Escape closes + keyboard focus trap keeps Tab inside overlay + trigger
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -244,7 +323,6 @@ export function CircleRevealMenu() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, closeMenu]);
 
-  // Move initial focus to active/first menu item on open
   useEffect(() => {
     if (!isOpen) return;
     const timer = window.setTimeout(() => {
@@ -264,6 +342,15 @@ export function CircleRevealMenu() {
     [navigate, closeMenu]
   );
 
+  const lastAccuracy: number | null =
+    lastAccuracyValues.length > 0
+      ? (lastAccuracyValues[lastAccuracyValues.length - 1] ?? null)
+      : null;
+  const diagObj =
+    lastDiagnostic?.result && typeof lastDiagnostic.result === 'object'
+      ? (lastDiagnostic.result as Record<string, unknown>)
+      : null;
+  const pollingHz = readNum(diagObj, 'estimatedRateHz') ?? readNum(diagObj, 'pollingRateHz');
   const computedEdpi = activeProfile ? edpi(activeProfile.dpi, activeProfile.sens) : null;
   const computedCm = activeProfile ? cmPer360(activeProfile.dpi, activeProfile.sens) : null;
 
@@ -329,65 +416,92 @@ export function CircleRevealMenu() {
           </nav>
 
           <div className="lux-cards-col">
-            <GlassSpotlightCard title="Recent activity" index={2} testId="lux-card-activity">
+            <GlassSpotlightCard title="Last session" index={2} testId="lux-card-last-session">
               {recentSessions.length === 0 ? (
                 <p className="lux-card-muted" style={{ margin: 0 }}>
-                  No recorded sessions yet. Complete a training run to see your latest results here.
+                  No recorded drills yet. Accuracy, reaction time, and trend appear after your first
+                  session.
                 </p>
               ) : (
-                <ul className="lux-activity-list">
-                  {recentSessions.map(session => (
-                    <li key={session.id} className="lux-activity-row">
-                      <span className="lux-card-body">{session.mode}</span>
-                      <span className="lux-card-muted">
-                        {new Date(session.started_at).toLocaleDateString()}
+                <>
+                  <div className="lux-metric-grid">
+                    <div>
+                      <span className="lux-metric-label">Accuracy</span>
+                      <span className="lux-metric-val">
+                        {lastAccuracy !== null ? `${lastAccuracy.toFixed(1)}%` : 'Unavailable'}
                       </span>
-                    </li>
-                  ))}
-                </ul>
+                    </div>
+                    <div>
+                      <span className="lux-metric-label">Reaction time</span>
+                      <span className="lux-metric-val">
+                        {lastReactionMs !== null
+                          ? `${Math.round(lastReactionMs)} ms`
+                          : 'Unavailable'}
+                      </span>
+                    </div>
+                  </div>
+                  {lastAccuracyValues.length >= 3 ? (
+                    <CyanSparkline values={lastAccuracyValues} />
+                  ) : (
+                    <p className="lux-card-muted" style={{ margin: 0 }}>
+                      Trend graph unlocks after 3 recorded sessions ({lastAccuracyValues.length}/3).
+                    </p>
+                  )}
+                </>
               )}
             </GlassSpotlightCard>
 
-            <GlassSpotlightCard title="Quick actions" index={3} testId="lux-card-actions">
+            <GlassSpotlightCard title="Quick start" index={3} testId="lux-card-quick-start">
               <div className="lux-quick-actions">
                 <button
                   type="button"
                   className="lux-pill-btn"
                   onClick={() => handleNavigate('/training?mode=gridshot')}
                 >
-                  Start Gridshot
+                  Gridshot
                 </button>
                 <button
                   type="button"
                   className="lux-pill-btn"
-                  onClick={() => handleNavigate('/sensitivity-lab')}
+                  onClick={() => handleNavigate('/training?mode=microshot')}
                 >
-                  Run Sens Lab
+                  Microshot
                 </button>
                 <button
                   type="button"
                   className="lux-pill-btn"
-                  onClick={() => handleNavigate('/diagnostics')}
+                  onClick={() => handleNavigate('/training?mode=tracking')}
                 >
-                  Calibrate Mouse
+                  Tracking
                 </button>
               </div>
             </GlassSpotlightCard>
 
-            <GlassSpotlightCard title="Account" index={4} testId="lux-card-account">
-              {activeProfile ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <p className="lux-card-body">{activeProfile.name}</p>
-                  <p className="lux-card-muted" style={{ margin: 0 }}>
-                    {activeProfile.dpi} DPI · {activeProfile.sens} sens · eDPI{' '}
-                    {computedEdpi?.toFixed(0)} · {computedCm?.toFixed(1)} cm/360
-                  </p>
+            <GlassSpotlightCard title="Mouse status" index={4} testId="lux-card-mouse-status">
+              <div className="lux-metric-grid">
+                <div>
+                  <span className="lux-metric-label">Polling rate</span>
+                  <span className="lux-metric-val">
+                    {pollingHz !== null ? `${Math.round(pollingHz)} Hz` : 'Unavailable'}
+                  </span>
                 </div>
-              ) : (
-                <p className="lux-card-muted" style={{ margin: 0 }}>
-                  Local offline profile. Open Settings to configure DPI and sensitivity.
-                </p>
-              )}
+                <div>
+                  <span className="lux-metric-label">DPI (entered)</span>
+                  <span className="lux-metric-val">
+                    {activeProfile ? `${activeProfile.dpi}` : 'Unavailable'}
+                  </span>
+                </div>
+              </div>
+              <p className="lux-card-muted" style={{ margin: 0 }}>
+                {lastDiagnostic
+                  ? `Last test: ${lastDiagnostic.kind}`
+                  : lastCalibration
+                    ? `Last calibration: ${lastCalibration.kind}`
+                    : 'No mouse test recorded yet.'}
+                {computedEdpi !== null && computedCm !== null
+                  ? ` · eDPI ${computedEdpi.toFixed(0)} · ${computedCm.toFixed(1)} cm/360`
+                  : ''}
+              </p>
             </GlassSpotlightCard>
           </div>
         </div>

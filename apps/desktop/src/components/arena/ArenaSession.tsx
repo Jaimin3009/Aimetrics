@@ -96,6 +96,16 @@ export function ArenaSession({
   });
 
   const [phase, setPhase] = useState<SessionPhase>('idle');
+
+  // Pause menu & background CSS animations while an aim drill is active so
+  // input timing and frame pacing stay undisturbed.
+  useEffect(() => {
+    const active = phase === 'countdown' || phase === 'running';
+    document.body.classList.toggle('arena-active', active);
+    return () => {
+      document.body.classList.remove('arena-active');
+    };
+  }, [phase]);
   const [refreshHz, setRefreshHz] = useState(0);
   const [debugVisible, setDebugVisible] = useState(debugOverlayEnabled);
   const [inputMode, setInputMode] = useState<'unadjusted' | 'adjusted'>('unadjusted');

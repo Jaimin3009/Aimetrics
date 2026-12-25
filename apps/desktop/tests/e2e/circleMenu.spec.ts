@@ -28,9 +28,9 @@ test.describe('Luxury circle-reveal menu', () => {
     await expect(page.getByTestId('lux-menu-overlay')).not.toHaveAttribute('inert');
 
     // Verify all 3 glass cards render
-    await expect(page.getByTestId('lux-card-activity')).toBeVisible();
-    await expect(page.getByTestId('lux-card-actions')).toBeVisible();
-    await expect(page.getByTestId('lux-card-account')).toBeVisible();
+    await expect(page.getByTestId('lux-card-last-session')).toBeVisible();
+    await expect(page.getByTestId('lux-card-quick-start')).toBeVisible();
+    await expect(page.getByTestId('lux-card-mouse-status')).toBeVisible();
   });
 
   test('Esc closes menu and returns focus to trigger', async ({ page }) => {
@@ -72,9 +72,9 @@ test.describe('Luxury circle-reveal menu', () => {
     await page.setViewportSize({ width: 900, height: 600 });
     await page.waitForTimeout(150);
 
-    await expect(page.getByTestId('lux-card-activity')).toBeVisible();
-    await expect(page.getByTestId('lux-card-actions')).toBeVisible();
-    await expect(page.getByTestId('lux-card-account')).toBeVisible();
+    await expect(page.getByTestId('lux-card-last-session')).toBeVisible();
+    await expect(page.getByTestId('lux-card-quick-start')).toBeVisible();
+    await expect(page.getByTestId('lux-card-mouse-status')).toBeVisible();
 
     const overflow = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="lux-menu-overlay"]');

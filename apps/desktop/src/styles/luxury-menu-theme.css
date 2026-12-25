@@ -5,25 +5,46 @@
    ========================================================================== */
 
 :root {
-  /* Required color tokens */
+  /* Required gaming color tokens (override) */
   --lux-bg: #000000;
-  --lux-surface: #0c0b09;
-  --lux-gold: #d4af37;
-  --lux-gold-light: #f3dc8a;
-  --lux-gold-deep: #8c6b1f;
-  --lux-text: #f5f1e6;
-  --lux-muted: #9c968a;
+  --lux-surface: #0b0c0f;
+  --lux-gold: #e8b923;
+  --lux-gold-light: #ffd966;
+  --lux-gold-deep: #8a6a12;
+  --lux-cyan: #22e4f0;
+  --lux-success: #3ddc84;
+  --lux-error: #ff4d5a;
+  --lux-text: #f4f4f2;
+  --lux-muted: #9a9da6;
+
+  /* Harmonize app-wide semantic tokens (mostly black, gold sparingly, cyan for data/aiming) */
+  --bg-base: var(--lux-bg);
+  --bg-elevated: var(--lux-surface);
+  --text-primary: var(--lux-text);
+  --text-secondary: var(--lux-muted);
+  --accent-blue: var(--lux-gold);
+  --accent-blue-hover: var(--lux-gold-light);
+  --color-teal: var(--lux-cyan);
+  --color-green: var(--lux-success);
+  --color-red: var(--lux-error);
+  --color-bg: var(--lux-bg);
+  --color-surface: var(--lux-surface);
+  --color-text: var(--lux-text);
+  --color-muted: var(--lux-muted);
+  --color-accent: var(--lux-gold);
+  --color-ok: var(--lux-success);
+  --color-danger: var(--lux-error);
 
   /* Derived translucent tokens */
   --lux-glass-fill: rgba(255, 255, 255, 0.04);
   --lux-glass-fill-hover: rgba(255, 255, 255, 0.055);
-  --lux-gold-border: rgba(212, 175, 55, 0.25);
-  --lux-gold-border-top: rgba(243, 220, 138, 0.44);
-  --lux-gold-border-hover: rgba(243, 220, 138, 0.56);
+  --lux-gold-border: rgba(232, 185, 35, 0.25);
+  --lux-gold-border-top: rgba(255, 217, 102, 0.44);
+  --lux-gold-border-hover: rgba(255, 217, 102, 0.56);
 
-  /* Typography (bundled offline) */
-  --lux-font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --lux-font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Typography (bundled offline: Rajdhani headings/numbers, Inter body) */
+  --lux-font-display: 'Rajdhani', system-ui, -apple-system, sans-serif;
+  --lux-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Motion timings & easing */
   --lux-ease-reveal: cubic-bezier(0.76, 0, 0.24, 1);
@@ -38,9 +59,54 @@
   --lux-trigger-size: 48px;
 }
 
-/* Harmonize app base font with Manrope */
+/* Harmonize app base font with Inter and headings/stats with Rajdhani + tabular numerals */
 html {
   font-family: var(--lux-font-sans);
+}
+
+h1,
+h2,
+h3,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.lux-metric-val {
+  font-family: var(--lux-font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--lux-cyan);
+  font-variant-numeric: tabular-nums;
+}
+
+.lux-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.lux-metric-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--lux-muted);
+  margin-bottom: 2px;
+}
+
+/* Pause menu animations & background effects while a drill or mouse test runs */
+body.arena-active::before,
+body.arena-active::after,
+body.arena-active .lux-trigger,
+body.arena-active .lux-orb,
+body.arena-active .logo-pulse,
+body.arena-active .logo-gradient {
+  animation-play-state: paused !important;
+}
+
+body.arena-active .lux-trigger {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ---------- Menu Trigger Button (top-right, above overlay) ---------- */
@@ -273,10 +339,11 @@ html {
   gap: 14px;
   padding: 4px 0;
   font-family: var(--lux-font-display);
-  font-size: clamp(2.1rem, 4.6vw, 3.85rem);
-  font-weight: 500;
-  line-height: 1.06;
-  letter-spacing: -0.01em;
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   color: var(--lux-text);
   text-decoration: none;
   background: none;
