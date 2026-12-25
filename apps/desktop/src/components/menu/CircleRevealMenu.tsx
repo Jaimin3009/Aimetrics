@@ -12,7 +12,7 @@ interface MenuNavItem {
 
 const MENU_ITEMS: readonly MenuNavItem[] = [
   { path: '/', label: 'Dashboard' },
-  { path: '/tracker', label: 'Match Tracker', tag: 'Sample data' },
+  { path: '/tracker', label: 'Match Tracker', tag: 'Coming soon' },
   { path: '/training', label: 'Aim Trainer' },
   { path: '/sensitivity-lab', label: 'Sensitivity Finder' },
   { path: '/diagnostics', label: 'Mouse Diagnostics' },
