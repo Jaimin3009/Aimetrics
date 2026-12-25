@@ -14,17 +14,19 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "6.0.0",
+    "@fontsource/manrope": "5.3.2",
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-sql": "2.7.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "react-router-dom": "7.18.8",
-    "zustand": "5.1.0",
     "@valo-sens-lab/core": "workspace:*",
     "@valo-sens-lab/engine": "workspace:*",
     "@valo-sens-lab/metric-registry": "workspace:*",
     "@valo-sens-lab/riot-adapter": "workspace:*",
-    "valibot": "1.6.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.8",
+    "valibot": "1.6.0",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

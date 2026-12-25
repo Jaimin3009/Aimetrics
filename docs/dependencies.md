@@ -32,28 +32,30 @@ This file records every dependency added to the project with its version and jus
 
 ## apps/desktop Dependencies
 
-| Package                  | Version     | Reason                                                                  |
-| ------------------------ | ----------- | ----------------------------------------------------------------------- |
-| `react`                  | 19.3.1      | UI framework                                                            |
-| `react-dom`              | 19.3.1      | React DOM renderer                                                      |
-| `react-router-dom`       | 7.18.8      | Client-side routing (HashRouter)                                        |
-| `zustand`                | 5.1.0       | Lightweight state management                                            |
-| `vite`                   | 8.4.4       | Build tool and dev server                                               |
-| `@vitejs/plugin-react`   | 6.3.1       | Vite plugin for React                                                   |
-| `typescript`             | 5.9.3       | TypeScript compiler (TS 7.x not yet supported by typescript-eslint)     |
-| `@types/react`           | 19.3.4      | React type definitions                                                  |
-| `@types/react-dom`       | 19.3.0      | React DOM type definitions                                              |
-| `@types/node`            | 26.6.12     | Node.js type definitions                                                |
-| `tailwindcss`            | 4.3.5       | Utility-first CSS framework                                             |
-| `@tailwindcss/vite`      | 4.3.5       | Vite plugin for Tailwind CSS v4                                         |
-| `postcss`                | 8.5.35      | CSS post-processor (required by Tailwind)                               |
-| `autoprefixer`           | 10.7.1      | Vendor prefix automation (required by Tailwind)                         |
-| `@tauri-apps/api`        | 2.13.0      | Tauri JavaScript API for the desktop shell                              |
-| `@tauri-apps/cli`        | 2.13.1      | Tauri CLI for desktop dev and build                                     |
-| `@tauri-apps/plugin-sql` | 2.7.0       | Tauri SQL plugin JavaScript guest bindings (SQLite via Rust plugin)     |
-| `@valo-sens-lab/core`    | workspace:* | Pure core library (formulas: eDPI, cmPer360; reused by data layer)      |
-| `@valo-sens-lab/engine`  | workspace:* | Pure aim engine: session state machine + Gridshot mode (arena runner)   |
-| `valibot`                | 1.6.0       | Schema validation for DB rows and import/export JSON (smaller than zod) |
+| Package                          | Version     | Reason                                                                  |
+| -------------------------------- | ----------- | ----------------------------------------------------------------------- |
+| `react`                          | 19.3.1      | UI framework                                                            |
+| `react-dom`                      | 19.3.1      | React DOM renderer                                                      |
+| `react-router-dom`               | 7.18.8      | Client-side routing (HashRouter)                                        |
+| `zustand`                        | 5.1.0       | Lightweight state management                                            |
+| `vite`                           | 8.4.4       | Build tool and dev server                                               |
+| `@vitejs/plugin-react`           | 6.3.1       | Vite plugin for React                                                   |
+| `typescript`                     | 5.9.3       | TypeScript compiler (TS 7.x not yet supported by typescript-eslint)     |
+| `@types/react`                   | 19.3.4      | React type definitions                                                  |
+| `@types/react-dom`               | 19.3.0      | React DOM type definitions                                              |
+| `@types/node`                    | 26.6.12     | Node.js type definitions                                                |
+| `tailwindcss`                    | 4.3.5       | Utility-first CSS framework                                             |
+| `@tailwindcss/vite`              | 4.3.5       | Vite plugin for Tailwind CSS v4                                         |
+| `postcss`                        | 8.5.35      | CSS post-processor (required by Tailwind)                               |
+| `autoprefixer`                   | 10.7.1      | Vendor prefix automation (required by Tailwind)                         |
+| `@tauri-apps/api`                | 2.13.0      | Tauri JavaScript API for the desktop shell                              |
+| `@tauri-apps/cli`                | 2.13.1      | Tauri CLI for desktop dev and build                                     |
+| `@tauri-apps/plugin-sql`         | 2.7.0       | Tauri SQL plugin JavaScript guest bindings (SQLite via Rust plugin)     |
+| `@valo-sens-lab/core`            | workspace:* | Pure core library (formulas: eDPI, cmPer360; reused by data layer)      |
+| `@valo-sens-lab/engine`          | workspace:* | Pure aim engine: session state machine + Gridshot mode (arena runner)   |
+| `@fontsource/cormorant-garamond` | 6.0.0       | Locally bundled serif font for luxury menu headings (offline CSP safe)  |
+| `@fontsource/manrope`            | 5.3.2       | Locally bundled sans-serif UI font (offline CSP safe)                   |
+| `valibot`                        | 1.6.0       | Schema validation for DB rows and import/export JSON (smaller than zod) |
 
 ## Development Dependencies (Root)
 

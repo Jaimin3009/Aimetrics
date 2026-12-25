@@ -3,5 +3,7 @@ packages:
   - apps/*
 allowBuilds:
   esbuild@0.28.2: true
+minimumReleaseAgeExclude:
+  - '@fontsource/cormorant-garamond@6.0.0'
 overrides:
   parse5: 8.1.1

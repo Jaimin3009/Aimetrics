@@ -1,0 +1,531 @@
+/* ==========================================================================
+   Valo Sens Lab — Luxury Circle-Reveal Menu Theme
+   Single source of truth for menu colors, typography, and motion timings.
+   Zero external URLs; fonts bundled locally via @fontsource packages.
+   ========================================================================== */
+
+:root {
+  /* Required color tokens */
+  --lux-bg: #000000;
+  --lux-surface: #0c0b09;
+  --lux-gold: #d4af37;
+  --lux-gold-light: #f3dc8a;
+  --lux-gold-deep: #8c6b1f;
+  --lux-text: #f5f1e6;
+  --lux-muted: #9c968a;
+
+  /* Derived translucent tokens */
+  --lux-glass-fill: rgba(255, 255, 255, 0.04);
+  --lux-glass-fill-hover: rgba(255, 255, 255, 0.055);
+  --lux-gold-border: rgba(212, 175, 55, 0.25);
+  --lux-gold-border-top: rgba(243, 220, 138, 0.44);
+  --lux-gold-border-hover: rgba(243, 220, 138, 0.56);
+
+  /* Typography (bundled offline) */
+  --lux-font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --lux-font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Motion timings & easing */
+  --lux-ease-reveal: cubic-bezier(0.76, 0, 0.24, 1);
+  --lux-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --lux-duration-open: 700ms;
+  --lux-duration-close: 500ms;
+  --lux-stagger-step: 50ms;
+  --lux-stagger-start: 350ms;
+
+  /* Trigger geometry */
+  --lux-trigger-offset: 24px;
+  --lux-trigger-size: 48px;
+}
+
+/* Harmonize app base font with Manrope */
+html {
+  font-family: var(--lux-font-sans);
+}
+
+/* ---------- Menu Trigger Button (top-right, above overlay) ---------- */
+.lux-trigger {
+  position: fixed;
+  top: var(--lux-trigger-offset);
+  right: var(--lux-trigger-offset);
+  z-index: 120;
+  width: var(--lux-trigger-size);
+  height: var(--lux-trigger-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--lux-gold-border);
+  border-top-color: var(--lux-gold-border-top);
+  background: rgba(12, 11, 9, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  cursor: pointer;
+  transition:
+    border-color 220ms var(--lux-ease-soft),
+    background-color 220ms var(--lux-ease-soft),
+    transform 180ms var(--lux-ease-soft);
+}
+
+.lux-trigger:hover {
+  border-color: var(--lux-gold-light);
+  background: rgba(20, 18, 13, 0.88);
+}
+
+.lux-trigger:active {
+  transform: scale(0.95);
+}
+
+.lux-trigger:focus-visible {
+  outline: 2px solid var(--lux-gold-light);
+  outline-offset: 3px;
+}
+
+.lux-trigger-bars {
+  position: relative;
+  width: 20px;
+  height: 14px;
+  display: block;
+}
+
+.lux-bar {
+  position: absolute;
+  left: 0;
+  width: 20px;
+  height: 1.5px;
+  border-radius: 2px;
+  background-color: var(--lux-gold);
+  transform-origin: center;
+  transition:
+    transform 360ms var(--lux-ease-reveal),
+    opacity 220ms var(--lux-ease-soft),
+    background-color 220ms var(--lux-ease-soft);
+}
+
+.lux-bar--top {
+  top: 0;
+}
+
+.lux-bar--mid {
+  top: 6px;
+}
+
+.lux-bar--bot {
+  top: 12px;
+}
+
+.lux-trigger:hover .lux-bar {
+  background-color: var(--lux-gold-light);
+}
+
+.lux-trigger[aria-expanded='true'] .lux-bar--top {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.lux-trigger[aria-expanded='true'] .lux-bar--mid {
+  opacity: 0;
+  transform: scaleX(0.2);
+}
+
+.lux-trigger[aria-expanded='true'] .lux-bar--bot {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* ---------- Full-Screen Circle Reveal Overlay ---------- */
+.lux-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: var(--lux-bg);
+  color: var(--lux-text);
+  font-family: var(--lux-font-sans);
+  overflow-y: auto;
+  overflow-x: hidden;
+  will-change: clip-path, opacity;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.lux-overlay.is-rendered {
+  visibility: visible;
+}
+
+.lux-overlay.is-open {
+  pointer-events: auto;
+}
+
+/* Simplify blur during active circle reveal so every frame hits compositor speed */
+.lux-overlay.is-animating .lux-glass-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Soft, dim gold light shapes behind glass cards so refraction reads cleanly
+   (smooth multi-stop radial gradients avoid heavy GPU/CPU blur passes) */
+.lux-orb {
+  position: fixed;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lux-orb--one {
+  width: 56vw;
+  height: 56vw;
+  max-width: 720px;
+  max-height: 720px;
+  top: 2%;
+  right: 0%;
+  background: radial-gradient(
+    circle,
+    rgba(212, 175, 55, 0.16) 0%,
+    rgba(212, 175, 55, 0.05) 38%,
+    transparent 68%
+  );
+}
+
+.lux-orb--two {
+  width: 48vw;
+  height: 48vw;
+  max-width: 620px;
+  max-height: 620px;
+  bottom: -2%;
+  right: 22%;
+  background: radial-gradient(
+    circle,
+    rgba(140, 107, 31, 0.17) 0%,
+    rgba(140, 107, 31, 0.05) 40%,
+    transparent 70%
+  );
+}
+
+.lux-orb--three {
+  width: 38vw;
+  height: 38vw;
+  max-width: 480px;
+  max-height: 480px;
+  bottom: 14%;
+  left: 4%;
+  background: radial-gradient(
+    circle,
+    rgba(243, 220, 138, 0.08) 0%,
+    rgba(243, 220, 138, 0.02) 40%,
+    transparent 70%
+  );
+}
+
+/* Thin gold ring travelling along the reveal edge (transform-only GPU layer) */
+.lux-ring {
+  position: fixed;
+  width: 2px;
+  height: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 220, 138, 0.55);
+  pointer-events: none;
+  z-index: 105;
+  opacity: 0;
+  transform-origin: center;
+  will-change: transform, opacity;
+  visibility: hidden;
+}
+
+.lux-ring.is-rendered {
+  visibility: visible;
+}
+
+/* ---------- Overlay Inner Layout (adapts cleanly down to 900x600) ---------- */
+.lux-overlay-inner {
+  position: relative;
+  z-index: 1;
+  min-height: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: clamp(28px, 4.5vh, 56px) clamp(28px, 5vw, 72px);
+  display: grid;
+  grid-template-columns: minmax(280px, 1.05fr) minmax(320px, 1fr);
+  gap: clamp(28px, 4vw, 68px);
+  align-items: center;
+}
+
+.lux-brand-eyebrow {
+  font-family: var(--lux-font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--lux-muted);
+  margin: 0 0 20px;
+}
+
+.lux-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.9vh, 10px);
+}
+
+.lux-nav-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 4px 0;
+  font-family: var(--lux-font-display);
+  font-size: clamp(2.1rem, 4.6vw, 3.85rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  color: var(--lux-text);
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition:
+    color 240ms var(--lux-ease-soft),
+    transform 240ms var(--lux-ease-soft);
+}
+
+.lux-nav-link:hover,
+.lux-nav-link:focus-visible {
+  color: var(--lux-gold-light);
+  transform: translateX(8px);
+}
+
+.lux-nav-link.is-active {
+  color: var(--lux-gold);
+}
+
+.lux-nav-link:focus-visible {
+  outline: 2px solid var(--lux-gold-light);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+.lux-nav-note {
+  font-family: var(--lux-font-sans);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lux-muted);
+}
+
+/* ---------- Right Column: 3 Luxury Glass Cards ---------- */
+.lux-cards-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 24px;
+}
+
+.lux-glass-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: clamp(18px, 2.4vh, 26px) clamp(20px, 2.4vw, 28px);
+  background-color: var(--lux-glass-fill);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--lux-gold-border);
+  border-top-color: var(--lux-gold-border-top);
+  box-shadow:
+    0 24px 54px -26px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(243, 220, 138, 0.16);
+  transition:
+    transform 260ms var(--lux-ease-soft),
+    border-color 260ms var(--lux-ease-soft),
+    background-color 260ms var(--lux-ease-soft);
+  will-change: transform, opacity;
+}
+
+.lux-glass-card:hover {
+  transform: translateY(-4px);
+  background-color: var(--lux-glass-fill-hover);
+  border-color: var(--lux-gold-border-hover);
+}
+
+/* Cursor-following light — moved strictly via transform + opacity */
+.lux-card-spotlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 260px;
+  height: 260px;
+  margin-top: -130px;
+  margin-left: -130px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(243, 220, 138, 0.12) 0%, transparent 66%);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0);
+  transition: opacity 260ms var(--lux-ease-soft);
+  will-change: transform, opacity;
+}
+
+.lux-glass-card:hover .lux-card-spotlight {
+  opacity: 1;
+}
+
+.lux-card-content {
+  position: relative;
+  z-index: 1;
+}
+
+.lux-card-title {
+  margin: 0 0 10px;
+  font-family: var(--lux-font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--lux-gold);
+}
+
+.lux-card-body {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--lux-text);
+  margin: 0;
+}
+
+.lux-card-muted {
+  color: var(--lux-muted);
+  font-size: 0.82rem;
+}
+
+.lux-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.lux-pill-btn {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--lux-gold-border);
+  border-top-color: var(--lux-gold-border-top);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--lux-text);
+  font-family: var(--lux-font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    transform 180ms var(--lux-ease-soft),
+    border-color 200ms var(--lux-ease-soft),
+    color 200ms var(--lux-ease-soft),
+    background-color 200ms var(--lux-ease-soft);
+}
+
+.lux-pill-btn:hover {
+  border-color: var(--lux-gold-light);
+  color: var(--lux-gold-light);
+  background: rgba(212, 175, 55, 0.1);
+  transform: translateY(-1px);
+}
+
+.lux-pill-btn:active {
+  border-color: var(--lux-gold-deep);
+  transform: translateY(0);
+}
+
+.lux-pill-btn:focus-visible {
+  outline: 2px solid var(--lux-gold-light);
+  outline-offset: 2px;
+}
+
+.lux-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lux-activity-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+/* ---------- Staggered Fade + Rise (GPU transform & opacity only) ---------- */
+.lux-stagger {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 380ms var(--lux-ease-soft),
+    transform 440ms var(--lux-ease-soft);
+  transition-delay: 0ms;
+}
+
+.lux-overlay.is-open .lux-stagger {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: calc(var(--lux-stagger-start) + var(--lux-idx, 0) * var(--lux-stagger-step));
+}
+
+/* Responsive sizing down to 900x600 */
+@media (max-width: 960px) {
+  .lux-overlay-inner {
+    grid-template-columns: 1fr 1fr;
+    padding: 28px 32px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .lux-nav-link {
+    font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  }
+
+  .lux-cards-col {
+    padding-top: 40px;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 720px) {
+  .lux-overlay-inner {
+    grid-template-columns: 1fr;
+    padding: 76px 24px 36px;
+  }
+
+  .lux-cards-col {
+    padding-top: 8px;
+  }
+}
+
+/* Reduced motion: calm crossfade, no circle expansion or stagger slide */
+@media (prefers-reduced-motion: reduce) {
+  .lux-overlay {
+    clip-path: none !important;
+    transition: opacity 220ms ease;
+    opacity: 0;
+  }
+
+  .lux-overlay.is-open {
+    opacity: 1;
+  }
+
+  .lux-ring {
+    display: none;
+  }
+
+  .lux-stagger,
+  .lux-overlay.is-open .lux-stagger {
+    transition-delay: 0ms !important;
+    transform: none !important;
+  }
+}
+
+@supports not ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
+  .lux-glass-card,
+  .lux-trigger {
+    background-color: var(--lux-surface);
+  }
+}

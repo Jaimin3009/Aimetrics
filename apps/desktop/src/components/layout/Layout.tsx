@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
+import { CircleRevealMenu } from '../menu/CircleRevealMenu';
 
 export function Layout() {
   return (
@@ -8,6 +9,7 @@ export function Layout() {
       <main className="main-content" role="main" data-testid="main-content">
         <Outlet />
       </main>
+      <CircleRevealMenu />
     </div>
   );
 }
