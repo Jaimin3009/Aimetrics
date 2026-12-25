@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { ArenaSession } from '../components/arena/ArenaSession';
@@ -20,15 +21,45 @@ interface ModeCardData {
   readonly lastResult: SessionRecord | null;
 }
 
+function resolveValidModeId(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  return TRAINING_MODE_IDS.includes(raw) ? raw : null;
+}
+
 export function TrainingPage() {
-  const [showArena, setShowArena] = useState(false);
-  const [selectedModeId, setSelectedModeId] = useState<string>('gridshot');
+  const inRouter = useInRouterContext();
+  return inRouter ? <TrainingPageWithRouter /> : <TrainingPageContent requestedModeId={null} />;
+}
+
+function TrainingPageWithRouter() {
+  const location = useLocation();
+  const stateMode =
+    location.state && typeof location.state === 'object' && 'modeId' in location.state
+      ? (location.state as { readonly modeId?: unknown }).modeId
+      : undefined;
+  const queryMode = new URLSearchParams(location.search).get('mode');
+  const requestedModeId = resolveValidModeId(queryMode) ?? resolveValidModeId(stateMode);
+  return <TrainingPageContent requestedModeId={requestedModeId} />;
+}
+
+function TrainingPageContent({ requestedModeId }: { readonly requestedModeId: string | null }) {
+  const [showArena, setShowArena] = useState(requestedModeId !== null);
+  const [selectedModeId, setSelectedModeId] = useState<string>(requestedModeId ?? 'gridshot');
   const [selectedDuration, setSelectedDuration] = useState<number>(DURATIONS[1]!);
   const [modeOptions, setModeOptions] = useState<Record<string, Record<string, unknown>>>({});
   const [modeData, setModeData] = useState<Record<string, ModeCardData>>({});
   const [loading, setLoading] = useState(true);
 
   const mounted = useRef(true);
+  const handledRequestedMode = useRef<string | null>(requestedModeId);
+
+  useEffect(() => {
+    if (requestedModeId !== null && requestedModeId !== handledRequestedMode.current) {
+      handledRequestedMode.current = requestedModeId;
+      setSelectedModeId(requestedModeId);
+      setShowArena(true);
+    }
+  }, [requestedModeId]);
 
   /** Resolved options for a mode, falling back to its menu defaults. */
   const getModeOptions = useCallback(

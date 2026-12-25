@@ -10,5 +10,8 @@ export * from './metrics/index.js';
 export * from './protocol.js';
 export * from './scoring.js';
 export * from './labPlanner.js';
+export * from './analytics.js';
+export * from './coach.js';
+export * from './dailyPlan.js';
 
 export const CORE_NAME = '@valo-sens-lab/core';

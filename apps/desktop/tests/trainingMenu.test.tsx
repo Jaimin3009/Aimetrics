@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { TrainingPage } from '../src/pages/TrainingPage';
 import {
   initDataService,
@@ -154,6 +154,34 @@ describe('TrainingPage mode menu', () => {
     await waitFor(() =>
       expect(screen.getByTestId('btn-start-valorant-practice')).toBeInTheDocument()
     );
+  });
+
+  it('opens a valid deep-linked ?mode=<id> directly and ignores invalid mode IDs', async () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/training?mode=flick']}>
+        <TrainingPage />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByTestId('arena-session')).toBeInTheDocument());
+    expect(screen.getByTestId('btn-start-flick')).toBeInTheDocument();
+    expect(screen.getByTestId('arena-idle-title')).toHaveTextContent('Flick');
+    unmount();
+
+    const { unmount: unmountState } = render(
+      <MemoryRouter initialEntries={[{ pathname: '/training', state: { modeId: 'tracking' } }]}>
+        <TrainingPage />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByTestId('btn-start-tracking')).toBeInTheDocument());
+    unmountState();
+
+    render(
+      <MemoryRouter initialEntries={['/training?mode=not-a-real-mode']}>
+        <TrainingPage />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByTestId('start-gridshot')).toBeInTheDocument());
+    expect(screen.queryByTestId('arena-session')).not.toBeInTheDocument();
   });
 });
 
