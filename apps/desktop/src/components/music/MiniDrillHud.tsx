@@ -3,6 +3,7 @@ import { TrackCover } from './TrackCover';
 
 export interface MiniDrillHudProps {
   readonly currentTrack: MusicTrack | null;
+  readonly skipDir?: 1 | -1;
   readonly onTogglePlay: () => void;
   readonly onNext: () => void;
 }
@@ -11,7 +12,12 @@ export interface MiniDrillHudProps {
  * Ultra-minimal floating bottom-right corner pill shown during active drills.
  * Tiny footprint keeps the aiming area and top-center HUD completely clear.
  */
-export function MiniDrillHud({ currentTrack, onTogglePlay, onNext }: MiniDrillHudProps) {
+export function MiniDrillHud({
+  currentTrack,
+  skipDir = 1,
+  onTogglePlay,
+  onNext,
+}: MiniDrillHudProps) {
   const { inDrill, showDrillHud, isPlaying, volume, setVolume, showVisualizer } = useMusicStore();
 
   if (!inDrill || !showDrillHud || !currentTrack) return null;
@@ -23,8 +29,15 @@ export function MiniDrillHud({ currentTrack, onTogglePlay, onNext }: MiniDrillHu
       aria-label="Music quick controls"
       data-testid="music-drill-hud"
     >
-      <TrackCover track={currentTrack} size="sm" />
-      <div className="min-w-0 flex-1">
+      <div key={`hud-cov-${currentTrack.id}`} className="ncs-cover-pop shrink-0">
+        <TrackCover track={currentTrack} size="sm" />
+      </div>
+      <div
+        key={`hud-meta-${currentTrack.id}`}
+        className={
+          skipDir < 0 ? 'ncs-track-swap-prev min-w-0 flex-1' : 'ncs-track-swap-next min-w-0 flex-1'
+        }
+      >
         <div className="flex items-center gap-1.5">
           {showVisualizer && (
             <div className={isPlaying ? 'ncs-eq is-playing' : 'ncs-eq'} aria-hidden="true">

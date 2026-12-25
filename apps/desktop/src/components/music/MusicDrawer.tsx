@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import {
   NCS_GENRES,
   NCS_MOODS,
@@ -9,10 +10,11 @@ import {
 } from '../../state/useMusicStore';
 import { TrackCover } from './TrackCover';
 
-const DRAWER_CLOSE_MS = 160;
+const DRAWER_CLOSE_MS = 190;
 
 export interface MusicDrawerProps {
   readonly currentTrack: MusicTrack | null;
+  readonly skipDir?: 1 | -1;
   readonly onTogglePlay: () => void;
   readonly onNext: () => void;
   readonly onPrev: () => void;
@@ -23,6 +25,7 @@ export interface MusicDrawerProps {
 
 export function MusicDrawer({
   currentTrack,
+  skipDir = 1,
   onTogglePlay,
   onNext,
   onPrev,
@@ -126,7 +129,10 @@ export function MusicDrawer({
         data-testid="music-drawer"
         className={closing ? 'ncs-drawer is-closing' : 'ncs-drawer'}
       >
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div
+          className="ncs-stagger flex items-center justify-between border-b border-white/10 px-5 py-4"
+          style={{ '--ncs-i': 0 } as CSSProperties}
+        >
           <div>
             <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--steel)] uppercase">
               NCS Music System
@@ -140,17 +146,29 @@ export function MusicDrawer({
             onClick={() => setDrawerOpen(false)}
             aria-label="Close music drawer"
             data-testid="music-drawer-close"
-            className="btn btn-ghost px-2 py-1 text-lg leading-none"
+            className="btn btn-ghost ncs-ctrl-btn px-2 py-1 text-lg leading-none"
           >
             ×
           </button>
         </div>
 
         {/* Now Playing */}
-        <div className="border-b border-white/10 bg-black/40 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <TrackCover track={currentTrack} size="lg" />
-            <div className="min-w-0 flex-1">
+        <div
+          className="ncs-stagger border-b border-white/10 bg-black/40 px-5 py-4"
+          style={{ '--ncs-i': 1 } as CSSProperties}
+        >
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div key={`cov-${currentTrack?.id ?? 'none'}`} className="ncs-cover-pop shrink-0">
+              <TrackCover track={currentTrack} size="lg" />
+            </div>
+            <div
+              key={`meta-${currentTrack?.id ?? 'none'}`}
+              className={
+                skipDir < 0
+                  ? 'ncs-track-swap-prev min-w-0 flex-1'
+                  : 'ncs-track-swap-next min-w-0 flex-1'
+              }
+            >
               <div className="flex items-center gap-2">
                 {showVisualizer && (
                   <div className={isPlaying ? 'ncs-eq is-playing' : 'ncs-eq'} aria-hidden="true">
@@ -179,7 +197,7 @@ export function MusicDrawer({
             <button
               type="button"
               onClick={onPrev}
-              className="btn btn-secondary px-3 py-1.5 text-xs"
+              className="btn btn-secondary ncs-ctrl-btn ncs-ctrl-btn--prev px-3 py-1.5 text-xs"
               aria-label="Previous track"
               data-testid="music-prev"
             >
@@ -188,7 +206,11 @@ export function MusicDrawer({
             <button
               type="button"
               onClick={onTogglePlay}
-              className="btn btn-primary flex-1 py-1.5 text-xs font-semibold tracking-wider uppercase"
+              className={
+                isPlaying
+                  ? 'btn btn-primary ncs-ctrl-btn ncs-ctrl-btn--play is-playing flex-1 py-1.5 text-xs font-semibold tracking-wider uppercase'
+                  : 'btn btn-primary ncs-ctrl-btn ncs-ctrl-btn--play flex-1 py-1.5 text-xs font-semibold tracking-wider uppercase'
+              }
               data-testid="music-toggle-play"
             >
               {isPlaying ? 'Pause' : 'Play'}
@@ -196,7 +218,7 @@ export function MusicDrawer({
             <button
               type="button"
               onClick={onNext}
-              className="btn btn-secondary px-3 py-1.5 text-xs"
+              className="btn btn-secondary ncs-ctrl-btn ncs-ctrl-btn--next px-3 py-1.5 text-xs"
               aria-label="Next track"
               data-testid="music-next"
             >
@@ -247,11 +269,14 @@ export function MusicDrawer({
 
         <div className="ncs-drawer-scroll space-y-5">
           {/* Quick 3-tier sources */}
-          <div className="flex flex-wrap gap-2">
+          <div
+            className="ncs-stagger flex flex-wrap gap-2"
+            style={{ '--ncs-i': 2 } as CSSProperties}
+          >
             <button
               type="button"
               onClick={onPlayOfficialPlaylist}
-              className="btn btn-secondary flex-1 py-1.5 text-xs"
+              className="btn btn-secondary ncs-ctrl-btn flex-1 py-1.5 text-xs"
               data-testid="music-official-playlist"
             >
               Official NCS Playlist
@@ -259,7 +284,7 @@ export function MusicDrawer({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="btn btn-secondary flex-1 py-1.5 text-xs"
+              className="btn btn-secondary ncs-ctrl-btn flex-1 py-1.5 text-xs"
               data-testid="music-load-local"
             >
               Load /music/ncs/ ({localTracks.length})

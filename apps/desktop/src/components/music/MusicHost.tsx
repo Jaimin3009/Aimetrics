@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NcsAudioEngine, buildLocalTracksFromFiles } from '../../audio/ncsAudioEngine';
 import {
   filterMusicTracks,
@@ -44,6 +44,7 @@ export function MusicHost() {
   const ytMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<NcsAudioEngine | null>(null);
   const prevInDrillRef = useRef(false);
+  const [skipDir, setSkipDir] = useState<1 | -1>(1);
 
   const allTracks = useMemo(() => getAllAvailableTracks(localTracks), [localTracks]);
   const activeQueue = useMemo(
@@ -65,6 +66,7 @@ export function MusicHost() {
 
   const skipTrack = useCallback(
     (direction: 1 | -1 = 1) => {
+      setSkipDir(direction);
       const state = useMusicStore.getState();
       const tracks = getAllAvailableTracks(state.localTracks);
       const filtered = filterMusicTracks(
@@ -290,10 +292,21 @@ export function MusicHost() {
         aria-label="Open NCS music player"
         aria-expanded={drawerOpen}
         data-testid="music-fab"
-        className="ncs-fab"
+        className={isPlaying ? 'ncs-fab is-playing' : 'ncs-fab'}
       >
-        {currentTrack && <TrackCover track={currentTrack} size="xs" />}
-        <span className="min-w-0 text-left leading-tight">
+        {currentTrack && (
+          <span key={`fab-cov-${currentTrack.id}`} className="ncs-cover-pop shrink-0">
+            <TrackCover track={currentTrack} size="xs" />
+          </span>
+        )}
+        <span
+          key={`fab-meta-${currentTrack?.id ?? 'none'}`}
+          className={
+            skipDir < 0
+              ? 'ncs-track-swap-prev min-w-0 text-left leading-tight'
+              : 'ncs-track-swap-next min-w-0 text-left leading-tight'
+          }
+        >
           <span className="flex items-center gap-1.5">
             {showVisualizer && (
               <span className={isPlaying ? 'ncs-eq is-playing' : 'ncs-eq'} aria-hidden="true">
@@ -316,6 +329,7 @@ export function MusicHost() {
 
       <MusicDrawer
         currentTrack={currentTrack}
+        skipDir={skipDir}
         onTogglePlay={togglePlay}
         onNext={() => skipTrack(1)}
         onPrev={() => skipTrack(-1)}
@@ -326,6 +340,7 @@ export function MusicHost() {
 
       <MiniDrillHud
         currentTrack={currentTrack}
+        skipDir={skipDir}
         onTogglePlay={togglePlay}
         onNext={() => skipTrack(1)}
       />
