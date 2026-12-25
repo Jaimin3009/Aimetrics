@@ -1,0 +1,547 @@
+{
+  "version": 1,
+  "officialPlaylistId": "PLRBp0Fe2GpgnIh0AiYKh7o7HnYAej-5ph",
+  "officialPlaylistUrl": "https://www.youtube.com/playlist?list=PLRBp0Fe2GpgnIh0AiYKh7o7HnYAej-5ph",
+  "tracks": [
+    {
+      "id": "ncs-fade",
+      "title": "Fade",
+      "artist": "Alan Walker",
+      "genre": "Electronic",
+      "mood": "Chill / Tracking",
+      "bpm": 90,
+      "youtubeId": "bM7SZ5SBzyY",
+      "attribution": "Fade - Alan Walker [NCS Release]"
+    },
+    {
+      "id": "ncs-spectre",
+      "title": "Spectre",
+      "artist": "Alan Walker",
+      "genre": "Electronic",
+      "mood": "High BPM / Flicking",
+      "bpm": 128,
+      "youtubeId": "AOeY-nDp7hI",
+      "attribution": "Spectre - Alan Walker [NCS Release]"
+    },
+    {
+      "id": "ncs-force",
+      "title": "Force",
+      "artist": "Alan Walker",
+      "genre": "Electronic",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "lqYQXIt4SpA",
+      "attribution": "Force - Alan Walker [NCS Release]"
+    },
+    {
+      "id": "ncs-sky-high",
+      "title": "Sky High",
+      "artist": "Elektronomia",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "TW9d8vYrVFQ",
+      "attribution": "Sky High - Elektronomia [NCS Release]"
+    },
+    {
+      "id": "ncs-energy",
+      "title": "Energy",
+      "artist": "Elektronomia",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "2wml6eoLQ0U",
+      "attribution": "Energy - Elektronomia [NCS Release]"
+    },
+    {
+      "id": "ncs-limitless",
+      "title": "Limitless",
+      "artist": "Elektronomia",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "cNcy3J4x62M",
+      "attribution": "Limitless - Elektronomia [NCS Release]"
+    },
+    {
+      "id": "ncs-candyland",
+      "title": "Candyland",
+      "artist": "Tobu",
+      "genre": "House",
+      "mood": "Chill / Tracking",
+      "bpm": 128,
+      "youtubeId": "IhchfhxvPKI",
+      "attribution": "Candyland - Tobu [NCS Release]"
+    },
+    {
+      "id": "ncs-infectious",
+      "title": "Infectious",
+      "artist": "Tobu",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "ux8-EbW6DUI",
+      "attribution": "Infectious - Tobu [NCS Release]"
+    },
+    {
+      "id": "ncs-roots",
+      "title": "Roots",
+      "artist": "Tobu",
+      "genre": "House",
+      "mood": "Chill / Tracking",
+      "bpm": 128,
+      "youtubeId": "7wNb0pHyGuI",
+      "attribution": "Roots - Tobu [NCS Release]"
+    },
+    {
+      "id": "ncs-sound-of-goodbye",
+      "title": "Sound of Goodbye",
+      "artist": "Tobu",
+      "genre": "House",
+      "mood": "Chill / Tracking",
+      "bpm": 128,
+      "youtubeId": "q5pJhPhLsIk",
+      "attribution": "Sound of Goodbye - Tobu [NCS Release]"
+    },
+    {
+      "id": "ncs-on-and-on",
+      "title": "On & On (feat. Daniel Levi)",
+      "artist": "Cartoon, Jéja",
+      "genre": "Electronic",
+      "mood": "Hype / Warmup",
+      "bpm": 172,
+      "youtubeId": "K4DyBUG242c",
+      "attribution": "On & On (feat. Daniel Levi) - Cartoon, Jéja [NCS Release]"
+    },
+    {
+      "id": "ncs-why-we-lose",
+      "title": "Why We Lose (feat. Coleman Trapp)",
+      "artist": "Cartoon, Jéja",
+      "genre": "Drum & Bass",
+      "mood": "High BPM / Flicking",
+      "bpm": 174,
+      "youtubeId": "zyXmsVwZqX4",
+      "attribution": "Why We Lose (feat. Coleman Trapp) - Cartoon, Jéja [NCS Release]"
+    },
+    {
+      "id": "ncs-invincible",
+      "title": "Invincible",
+      "artist": "DEAF KEV",
+      "genre": "Electronic",
+      "mood": "Hype / Warmup",
+      "bpm": 100,
+      "youtubeId": "JcDxylSkkps",
+      "attribution": "Invincible - DEAF KEV [NCS Release]"
+    },
+    {
+      "id": "ncs-blank",
+      "title": "Blank",
+      "artist": "Disfigure",
+      "genre": "Melodic Dubstep",
+      "mood": "Chill / Tracking",
+      "bpm": 140,
+      "youtubeId": "p7ZsBPK656s",
+      "attribution": "Blank - Disfigure [NCS Release]"
+    },
+    {
+      "id": "ncs-my-heart",
+      "title": "My Heart",
+      "artist": "Different Heaven & EH!DE",
+      "genre": "Melodic Dubstep",
+      "mood": "Hype / Warmup",
+      "bpm": 174,
+      "youtubeId": "jK2aIUmmdP4",
+      "attribution": "My Heart - Different Heaven & EH!DE [NCS Release]"
+    },
+    {
+      "id": "ncs-nekozilla",
+      "title": "Nekozilla",
+      "artist": "Different Heaven",
+      "genre": "Electronic",
+      "mood": "High BPM / Flicking",
+      "bpm": 128,
+      "youtubeId": "6FNHe3kf8_s",
+      "attribution": "Nekozilla - Different Heaven [NCS Release]"
+    },
+    {
+      "id": "ncs-heroes-tonight",
+      "title": "Heroes Tonight (feat. Johnning)",
+      "artist": "Janji",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "3nQNiWdeH2Q",
+      "attribution": "Heroes Tonight (feat. Johnning) - Janji [NCS Release]"
+    },
+    {
+      "id": "ncs-mortals",
+      "title": "Mortals (feat. Laura Brehm)",
+      "artist": "Warriyo",
+      "genre": "Trap",
+      "mood": "High BPM / Flicking",
+      "bpm": 150,
+      "youtubeId": "yJg-Y5byMMw",
+      "attribution": "Mortals (feat. Laura Brehm) - Warriyo [NCS Release]"
+    },
+    {
+      "id": "ncs-firefly",
+      "title": "Firefly",
+      "artist": "Jim Yosef",
+      "genre": "Electronic",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "x_OwcYTNbHs",
+      "attribution": "Firefly - Jim Yosef [NCS Release]"
+    },
+    {
+      "id": "ncs-link",
+      "title": "Link",
+      "artist": "Jim Yosef",
+      "genre": "Electronic",
+      "mood": "High BPM / Flicking",
+      "bpm": 128,
+      "youtubeId": "9iHM6X6uUH8",
+      "attribution": "Link - Jim Yosef [NCS Release]"
+    },
+    {
+      "id": "ncs-eclipse",
+      "title": "Eclipse",
+      "artist": "Jim Yosef",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "1WP_YLn1D1c",
+      "attribution": "Eclipse - Jim Yosef [NCS Release]"
+    },
+    {
+      "id": "ncs-fearless",
+      "title": "Fearless",
+      "artist": "Lost Sky",
+      "genre": "Trap",
+      "mood": "High BPM / Flicking",
+      "bpm": 140,
+      "youtubeId": "9rujqgjWhlk",
+      "attribution": "Fearless - Lost Sky [NCS Release]"
+    },
+    {
+      "id": "ncs-fearless-pt2",
+      "title": "Fearless pt.II (feat. Chris Linton)",
+      "artist": "Lost Sky",
+      "genre": "Trap",
+      "mood": "High BPM / Flicking",
+      "bpm": 140,
+      "youtubeId": "S19UcWdOA-I",
+      "attribution": "Fearless pt.II (feat. Chris Linton) - Lost Sky [NCS Release]"
+    },
+    {
+      "id": "ncs-dreams",
+      "title": "Dreams",
+      "artist": "Lost Sky",
+      "genre": "Trap",
+      "mood": "Chill / Tracking",
+      "bpm": 140,
+      "youtubeId": "SHFTHDncw0g",
+      "attribution": "Dreams - Lost Sky [NCS Release]"
+    },
+    {
+      "id": "ncs-where-we-started",
+      "title": "Where We Started (feat. Jex)",
+      "artist": "Lost Sky",
+      "genre": "Trap",
+      "mood": "Chill / Tracking",
+      "bpm": 135,
+      "youtubeId": "U9pGr6KMdyg",
+      "attribution": "Where We Started (feat. Jex) - Lost Sky [NCS Release]"
+    },
+    {
+      "id": "ncs-cradles",
+      "title": "Cradles",
+      "artist": "Sub Urban",
+      "genre": "Phonk / Gaming",
+      "mood": "Chill / Tracking",
+      "bpm": 158,
+      "youtubeId": "Hn4sfC2PbhI",
+      "attribution": "Cradles - Sub Urban [NCS Release]"
+    },
+    {
+      "id": "ncs-symbolism",
+      "title": "Symbolism",
+      "artist": "Electro-Light",
+      "genre": "Trap",
+      "mood": "Hype / Warmup",
+      "bpm": 140,
+      "youtubeId": "__CRWE-L45k",
+      "attribution": "Symbolism - Electro-Light [NCS Release]"
+    },
+    {
+      "id": "ncs-cetus",
+      "title": "Cetus",
+      "artist": "Lensko",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "i3vrV-WNmsc",
+      "attribution": "Cetus - Lensko [NCS Release]"
+    },
+    {
+      "id": "ncs-lets-go",
+      "title": "Let's Go!",
+      "artist": "Lensko",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "mSLuJYtl89Y",
+      "attribution": "Let's Go! - Lensko [NCS Release]"
+    },
+    {
+      "id": "ncs-shine",
+      "title": "Shine",
+      "artist": "Spektrem",
+      "genre": "House",
+      "mood": "Chill / Tracking",
+      "bpm": 128,
+      "youtubeId": "n4tK7LYFxI0",
+      "attribution": "Shine - Spektrem [NCS Release]"
+    },
+    {
+      "id": "ncs-savannah",
+      "title": "Savannah (feat. Philly K)",
+      "artist": "Diviners",
+      "genre": "House",
+      "mood": "Chill / Tracking",
+      "bpm": 100,
+      "youtubeId": "u1I9ITfzqFs",
+      "attribution": "Savannah (feat. Philly K) - Diviners [NCS Release]"
+    },
+    {
+      "id": "ncs-rubik",
+      "title": "Rubik",
+      "artist": "Distrion & Electro-Light",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "A2AydJcUKR8",
+      "attribution": "Rubik - Distrion & Electro-Light [NCS Release]"
+    },
+    {
+      "id": "ncs-superhero",
+      "title": "Superhero (feat. Chris Linton)",
+      "artist": "Unknown Brain",
+      "genre": "Trap",
+      "mood": "High BPM / Flicking",
+      "bpm": 140,
+      "youtubeId": "LHvYrn3FAgI",
+      "attribution": "Superhero (feat. Chris Linton) - Unknown Brain [NCS Release]"
+    },
+    {
+      "id": "ncs-why-do-i",
+      "title": "Why Do I? (feat. Bri Tolani)",
+      "artist": "Unknown Brain",
+      "genre": "Trap",
+      "mood": "Chill / Tracking",
+      "bpm": 130,
+      "youtubeId": "tcHJodG5hX8",
+      "attribution": "Why Do I? (feat. Bri Tolani) - Unknown Brain [NCS Release]"
+    },
+    {
+      "id": "ncs-matafaka",
+      "title": "MATAFAKA (feat. Marvin Divine)",
+      "artist": "Unknown Brain",
+      "genre": "Trap",
+      "mood": "High BPM / Flicking",
+      "bpm": 140,
+      "youtubeId": "AlXfbVpDUdo",
+      "attribution": "MATAFAKA (feat. Marvin Divine) - Unknown Brain [NCS Release]"
+    },
+    {
+      "id": "ncs-make-me-move",
+      "title": "Make Me Move (feat. Karra)",
+      "artist": "Culture Code",
+      "genre": "Electronic",
+      "mood": "Chill / Tracking",
+      "bpm": 108,
+      "youtubeId": "vBGiFtb8Rpw",
+      "attribution": "Make Me Move (feat. Karra) - Culture Code [NCS Release]"
+    },
+    {
+      "id": "ncs-stay-with-me",
+      "title": "Stay With Me",
+      "artist": "Mendum",
+      "genre": "Melodic Dubstep",
+      "mood": "High BPM / Flicking",
+      "bpm": 175,
+      "youtubeId": "9azD56YzqJE",
+      "attribution": "Stay With Me - Mendum [NCS Release]"
+    },
+    {
+      "id": "ncs-invisible",
+      "title": "Invisible",
+      "artist": "Julius Dreisig & Zeus X Crona",
+      "genre": "Trap",
+      "mood": "High BPM / Flicking",
+      "bpm": 145,
+      "youtubeId": "QglaLzo_aPk",
+      "attribution": "Invisible - Julius Dreisig & Zeus X Crona [NCS Release]"
+    },
+    {
+      "id": "ncs-fingertips",
+      "title": "Fingertips",
+      "artist": "Kisma",
+      "genre": "House",
+      "mood": "Chill / Tracking",
+      "bpm": 124,
+      "youtubeId": "LJeiQw2RmSg",
+      "attribution": "Fingertips - Kisma [NCS Release]"
+    },
+    {
+      "id": "ncs-hay",
+      "title": "H.A.Y",
+      "artist": "Clarx",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 126,
+      "youtubeId": "mj9KRKSvdbk",
+      "attribution": "H.A.Y - Clarx [NCS Release]"
+    },
+    {
+      "id": "ncs-ark",
+      "title": "Ark",
+      "artist": "Ship Wrek & Zookeepers",
+      "genre": "Trap",
+      "mood": "High BPM / Flicking",
+      "bpm": 145,
+      "youtubeId": "8xlDwukxjnA",
+      "attribution": "Ark - Ship Wrek & Zookeepers [NCS Release]"
+    },
+    {
+      "id": "ncs-adventure",
+      "title": "Adventure",
+      "artist": "JJD",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "f2Ws-2d8COI",
+      "attribution": "Adventure - JJD [NCS Release]"
+    },
+    {
+      "id": "ncs-hellcat",
+      "title": "Hellcat",
+      "artist": "Desmeon",
+      "genre": "Drum & Bass",
+      "mood": "High BPM / Flicking",
+      "bpm": 174,
+      "youtubeId": "JSY6vBPunpY",
+      "attribution": "Hellcat - Desmeon [NCS Release]"
+    },
+    {
+      "id": "ncs-aware",
+      "title": "Aware",
+      "artist": "Kontinuum",
+      "genre": "Electronic",
+      "mood": "Chill / Tracking",
+      "bpm": 130,
+      "youtubeId": "BWdZjZV6bEk",
+      "attribution": "Aware - Kontinuum [NCS Release]"
+    },
+    {
+      "id": "ncs-high",
+      "title": "High",
+      "artist": "JPB",
+      "genre": "Trap",
+      "mood": "Hype / Warmup",
+      "bpm": 140,
+      "youtubeId": "Tv6WImqSuxA",
+      "attribution": "High - JPB [NCS Release]"
+    },
+    {
+      "id": "ncs-forever",
+      "title": "Forever (feat. Brenton Mattheus)",
+      "artist": "Vanze",
+      "genre": "Melodic Dubstep",
+      "mood": "Chill / Tracking",
+      "bpm": 140,
+      "youtubeId": "RX7fZ5I709Y",
+      "attribution": "Forever (feat. Brenton Mattheus) - Vanze [NCS Release]"
+    },
+    {
+      "id": "ncs-puzzle",
+      "title": "Puzzle",
+      "artist": "RetroVision",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 128,
+      "youtubeId": "TN_8D-79BZg",
+      "attribution": "Puzzle - RetroVision [NCS Release]"
+    },
+    {
+      "id": "ncs-crazy",
+      "title": "Crazy",
+      "artist": "BEAUZ & JVNA",
+      "genre": "Phonk / Gaming",
+      "mood": "High BPM / Flicking",
+      "bpm": 140,
+      "youtubeId": "xgcLwtGlgLU",
+      "attribution": "Crazy - BEAUZ & JVNA [NCS Release]"
+    },
+    {
+      "id": "ncs-be-gone",
+      "title": "Be Gone (feat. Caravn)",
+      "artist": "Rival",
+      "genre": "Phonk / Gaming",
+      "mood": "High BPM / Flicking",
+      "bpm": 150,
+      "youtubeId": "p4M3Gle4NQ4",
+      "attribution": "Be Gone (feat. Caravn) - Rival [NCS Release]"
+    },
+    {
+      "id": "ncs-skyward-bound",
+      "title": "Skyward Bound (feat. Kédo Rebelle)",
+      "artist": "Itro",
+      "genre": "House",
+      "mood": "Chill / Tracking",
+      "bpm": 128,
+      "youtubeId": "uEiDBFu8FIw",
+      "attribution": "Skyward Bound (feat. Kédo Rebelle) - Itro [NCS Release]"
+    },
+    {
+      "id": "ncs-stronger",
+      "title": "Stronger",
+      "artist": "Prismo",
+      "genre": "Phonk / Gaming",
+      "mood": "High BPM / Flicking",
+      "bpm": 145,
+      "youtubeId": "IIwiM777OzQ",
+      "attribution": "Stronger - Prismo [NCS Release]"
+    },
+    {
+      "id": "ncs-turn-it-up",
+      "title": "Turn It Up",
+      "artist": "Anikdote",
+      "genre": "Phonk / Gaming",
+      "mood": "Hype / Warmup",
+      "bpm": 145,
+      "youtubeId": "S6RWY8OYwbk",
+      "attribution": "Turn It Up - Anikdote [NCS Release]"
+    },
+    {
+      "id": "ncs-fall-to-light",
+      "title": "Fall To Light",
+      "artist": "Laszlo",
+      "genre": "Drum & Bass",
+      "mood": "High BPM / Flicking",
+      "bpm": 175,
+      "youtubeId": "Lq2UrnDsI_s",
+      "attribution": "Fall To Light - Laszlo [NCS Release]"
+    },
+    {
+      "id": "ncs-feel-good",
+      "title": "Feel Good",
+      "artist": "Syn Cole",
+      "genre": "House",
+      "mood": "Hype / Warmup",
+      "bpm": 126,
+      "youtubeId": "q1qJLfsQlgc",
+      "attribution": "Feel Good - Syn Cole [NCS Release]"
+    }
+  ]
+}
