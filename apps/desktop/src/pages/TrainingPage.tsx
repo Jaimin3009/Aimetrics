@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
 import { useInRouterContext, useLocation } from 'react-router-dom';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
+import { createAimMode } from '@valo-sens-lab/engine';
 import { ArenaSession } from '../components/arena/ArenaSession';
 import { getDataService, makeTrainingConfigHash } from '../data/appData';
 import type { PersonalBestRecord, SessionRecord } from '../data/schemas';
-import { createAimMode } from '@valo-sens-lab/engine';
 import {
   MENU_MODES,
   TRAINING_MODE_IDS,
   menuModeFor,
   valorantPracticeDifficultyLabel,
 } from '../components/training/modeCatalog';
-import { ModePreview } from '../components/training/ModePreview';
+import { TrainingModeIcon } from '../components/training/TrainingModeIcon';
+import { TrainingModePanel } from '../components/training/TrainingModePanel';
 
 const DURATIONS: readonly number[] = [30000, 60000, 90000] as const;
 
@@ -49,7 +49,11 @@ function TrainingPageContent({ requestedModeId }: { readonly requestedModeId: st
   const [modeOptions, setModeOptions] = useState<Record<string, Record<string, unknown>>>({});
   const [modeData, setModeData] = useState<Record<string, ModeCardData>>({});
   const [loading, setLoading] = useState(true);
+  const [expandedModeId, setExpandedModeId] = useState<string | null>(null);
+  const [sourceRect, setSourceRect] = useState<DOMRect | null>(null);
 
+  const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lightRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const mounted = useRef(true);
   const handledRequestedMode = useRef<string | null>(requestedModeId);
 
@@ -61,7 +65,6 @@ function TrainingPageContent({ requestedModeId }: { readonly requestedModeId: st
     }
   }, [requestedModeId]);
 
-  /** Resolved options for a mode, falling back to its menu defaults. */
   const getModeOptions = useCallback(
     (modeId: string): Record<string, unknown> | null =>
       modeOptions[modeId] ?? menuModeFor(modeId).defaultOptions ?? null,
@@ -106,9 +109,7 @@ function TrainingPageContent({ requestedModeId }: { readonly requestedModeId: st
             sens: profile.sens,
             modeOptions: getModeOptions(modeId),
           });
-          const [personalBest] = await Promise.all([
-            dataService.getPersonalBest(profile.id, modeId, configHash),
-          ]);
+          const personalBest = await dataService.getPersonalBest(profile.id, modeId, configHash);
           if (!mounted.current) return;
           next[modeId] = {
             personalBest,
@@ -125,7 +126,46 @@ function TrainingPageContent({ requestedModeId }: { readonly requestedModeId: st
     };
   }, [selectedDuration, getModeOptions]);
 
+  const handleCardHoverMove = useCallback(
+    (modeId: string, event: MouseEvent<HTMLButtonElement>) => {
+      const card = cardRefs.current[modeId];
+      const light = lightRefs.current[modeId];
+      if (!card || !light) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const rect = card.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const px = x / rect.width - 0.5;
+      const py = y / rect.height - 0.5;
+      card.style.transform = `perspective(800px) rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 7).toFixed(2)}deg) translate3d(0, -4px, 0)`;
+      light.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    },
+    []
+  );
+
+  const handleCardLeave = useCallback((modeId: string) => {
+    const card = cardRefs.current[modeId];
+    const light = lightRefs.current[modeId];
+    if (card) card.style.transform = '';
+    if (light) light.style.transform = 'translate3d(-999px, -999px, 0)';
+  }, []);
+
+  const handleOpenPanel = useCallback((modeId: string) => {
+    const rect = cardRefs.current[modeId]?.getBoundingClientRect() ?? null;
+    setSourceRect(rect);
+    setExpandedModeId(modeId);
+  }, []);
+
+  const handleClosePanel = useCallback(() => {
+    const returnId = expandedModeId;
+    setExpandedModeId(null);
+    if (returnId) {
+      requestAnimationFrame(() => cardRefs.current[returnId]?.focus());
+    }
+  }, [expandedModeId]);
+
   const handleStart = useCallback((modeId: string) => {
+    setExpandedModeId(null);
     setSelectedModeId(modeId);
     setShowArena(true);
   }, []);
@@ -151,168 +191,80 @@ function TrainingPageContent({ requestedModeId }: { readonly requestedModeId: st
     );
   }
 
+  const expandedMode = expandedModeId ? menuModeFor(expandedModeId) : null;
+  const expandedData = expandedModeId ? modeData[expandedModeId] : undefined;
+  const expandedOptions = expandedModeId ? getModeOptions(expandedModeId) : null;
+  const expandedDifficulty =
+    expandedMode && expandedMode.modeId === 'valorant-practice' && expandedOptions?.['difficulty']
+      ? valorantPracticeDifficultyLabel(String(expandedOptions['difficulty']))
+      : (expandedMode?.difficulty ?? '');
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6" data-testid="training-page">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-bold text-[var(--text-primary)]">Aim Training</h1>
-        <p className="text-[var(--text-secondary)]">
-          Select a training mode to begin. All modes work fully offline.
-        </p>
+    <div className="training-shell" data-testid="training-page">
+      <header className="training-header">
+        <h1 className="training-title">Training Modes</h1>
+        <p className="training-subtitle">Select any drill to inspect details and launch offline.</p>
       </header>
 
       {loading ? (
         <div className="flex justify-center py-24">
           <span className="loading-spinner" aria-hidden="true" />
-          <span className="ml-3 text-[var(--text-secondary)]">Loading results…</span>
+          <span className="ml-3 text-[var(--text-secondary)]">Loading drills…</span>
         </div>
       ) : (
-        <>
-          <section aria-labelledby="modes-heading" className="space-y-4">
-            <h2 id="modes-heading" className="text-xl font-semibold text-[var(--text-primary)]">
-              Training Modes
-            </h2>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {MENU_MODES.map(mode => {
-                const data = modeData[mode.modeId];
-                const personalBest = data?.personalBest ?? null;
-                const lastResult = data?.lastResult ?? null;
-                const isGridshot = mode.modeId === 'gridshot';
-                const resolvedOptions = getModeOptions(mode.modeId);
-                // Display the actual selected difficulty for valorant-practice so the
-                // menu stays in sync with the arena selection (and its PB).
-                const displayedDifficulty =
-                  mode.modeId === 'valorant-practice' && resolvedOptions?.['difficulty']
-                    ? valorantPracticeDifficultyLabel(String(resolvedOptions['difficulty']))
-                    : mode.difficulty;
-                return (
-                  <Card
-                    key={mode.modeId}
-                    className="mode-card transition-colors duration-150 hover:border-[var(--border-opaque)]"
-                  >
-                    <CardHeader>
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="mb-2 flex items-center gap-2">
-                            <span
-                              className={`difficulty-chip difficulty-chip--${displayedDifficulty.toLowerCase()}`}
-                            >
-                              {displayedDifficulty}
-                            </span>
-                            <span className="ml-auto text-xs text-[var(--text-tertiary)]">
-                              {mode.durationLabel}
-                            </span>
-                          </div>
-                          <CardTitle className="text-base">{mode.name}</CardTitle>
-                          <CardDescription className="text-sm text-[var(--text-secondary)]">
-                            {mode.description}
-                          </CardDescription>
-                        </div>
-                        <ModePreview
-                          modeId={mode.modeId}
-                          className="h-11 w-20 shrink-0 opacity-75"
-                        />
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {isGridshot ? (
-                        <GridshotCardContent
-                          duration={selectedDuration}
-                          setDuration={setSelectedDuration}
-                        />
-                      ) : (
-                        <FixedModeMeta duration={mode.durationLabel} score={mode.scoreLabel} />
-                      )}
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-tertiary)] p-3 text-center">
-                          <p className="text-xs text-[var(--text-tertiary)]">Personal best</p>
-                          <p
-                            className="font-mono font-bold text-[var(--text-primary)]"
-                            data-testid={`pb-${mode.modeId}`}
-                          >
-                            {personalBest ? String(personalBest.best_score) : 'Unavailable'}
-                          </p>
-                        </div>
-                        <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-tertiary)] p-3 text-center">
-                          <p className="text-xs text-[var(--text-tertiary)]">Last result</p>
-                          <p
-                            className="font-mono font-bold text-[var(--text-primary)]"
-                            data-testid={`last-result-${mode.modeId}`}
-                          >
-                            {lastResult
-                              ? new Date(lastResult.started_at).toLocaleDateString()
-                              : 'Unavailable'}
-                          </p>
-                        </div>
-                      </div>
-                      <Button
-                        variant="primary"
-                        className="w-full"
-                        data-testid={`start-${mode.modeId}`}
-                        onClick={() => handleStart(mode.modeId)}
-                      >
-                        Start {mode.name}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="space-y-2 border-t border-[var(--border-subtle)] pt-6">
-            <h2 className="text-xl font-semibold text-[var(--text-primary)]">
-              Mode status — all {MENU_MODES.length} registered modes are implemented
-            </h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Select any card above to launch its mode through the arena session. Results save per
-              mode and config (duration × sensitivity), so personal bests compare only like with
-              like. Runs are fully local; nothing leaves the machine.
-            </p>
-          </section>
-        </>
+        <section aria-label="Training modes grid">
+          <div className="t-grid">
+            {MENU_MODES.map(mode => {
+              const resolvedOptions = getModeOptions(mode.modeId);
+              const displayedDifficulty =
+                mode.modeId === 'valorant-practice' && resolvedOptions?.['difficulty']
+                  ? valorantPracticeDifficultyLabel(String(resolvedOptions['difficulty']))
+                  : mode.difficulty;
+              return (
+                <button
+                  key={mode.modeId}
+                  ref={el => {
+                    cardRefs.current[mode.modeId] = el;
+                  }}
+                  type="button"
+                  className="tcard"
+                  data-testid={`mode-card-${mode.modeId}`}
+                  onMouseMove={e => handleCardHoverMove(mode.modeId, e)}
+                  onMouseLeave={() => handleCardLeave(mode.modeId)}
+                  onClick={() => handleOpenPanel(mode.modeId)}
+                >
+                  <span
+                    ref={el => {
+                      lightRefs.current[mode.modeId] = el;
+                    }}
+                    className="tcard-light"
+                    aria-hidden="true"
+                  />
+                  <TrainingModeIcon modeId={mode.modeId} />
+                  <span className="tcard-name">{mode.name}</span>
+                  <span className={`tcard-tag tcard-tag--${displayedDifficulty.toLowerCase()}`}>
+                    {displayedDifficulty}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
-    </div>
-  );
-}
 
-function GridshotCardContent({
-  duration,
-  setDuration,
-}: {
-  readonly duration: number;
-  readonly setDuration: (d: number) => void;
-}) {
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-4 text-sm text-[var(--text-secondary)]">
-        <span>⏱ {duration / 1000}s</span>
-        <span>📊 max(0, 100×hits − 50×misses)</span>
-      </div>
-      <div className="flex justify-center gap-3">
-        {DURATIONS.map(d => (
-          <button
-            key={d}
-            type="button"
-            onClick={() => setDuration(d)}
-            className={`border-color-[var(--border-subtle)] rounded-md border bg-[var(--bg-tertiary)] px-3 py-1.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)] ${
-              d === duration
-                ? 'border-[var(--accent-blue)] bg-[var(--accent-blue)] text-[var(--bg-base)]'
-                : ''
-            }`}
-          >
-            {d / 1000}s
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function FixedModeMeta({ duration, score }: { readonly duration: string; readonly score: string }) {
-  return (
-    <div className="flex items-center gap-4 text-sm text-[var(--text-secondary)]">
-      <span>⏱ {duration}</span>
-      <span>📊 {score}</span>
+      {expandedMode && (
+        <TrainingModePanel
+          mode={expandedMode}
+          displayedDifficulty={expandedDifficulty}
+          sourceRect={sourceRect}
+          personalBest={expandedData?.personalBest ?? null}
+          lastResult={expandedData?.lastResult ?? null}
+          selectedDuration={selectedDuration}
+          onDurationChange={setSelectedDuration}
+          onStart={() => handleStart(expandedMode.modeId)}
+          onClose={handleClosePanel}
+        />
+      )}
     </div>
   );
 }

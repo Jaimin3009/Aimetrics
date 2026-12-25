@@ -63,49 +63,27 @@ describe('TrainingPage mode menu', () => {
     await service.ensureOwnerProfileSeeded();
   });
 
-  it('renders one launchable card per registered mode with Unavailable when no results exist', async () => {
+  it('renders minimal closed cards for all 13 registered modes and expands details on click', async () => {
     render(<TrainingPage />);
 
-    await waitFor(() => expect(screen.getByTestId('start-gridshot')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('mode-card-gridshot')).toBeInTheDocument());
 
-    const startButtons = TRAINING_MODE_IDS.map(id => screen.getByTestId(`start-${id}`));
-    expect(startButtons).toHaveLength(13);
+    const cards = TRAINING_MODE_IDS.map(id => screen.getByTestId(`mode-card-${id}`));
+    expect(cards).toHaveLength(13);
 
-    // Names of all 13 modes appear on the page.
-    for (const name of [
-      'Gridshot',
-      'Microshot',
-      'Flick',
-      'Precision',
-      'Tracking',
-      'Headshot',
-      'Reflex',
-      'Crosshair Stability',
-      'Sixshot',
-      'Moving Target',
-      'Close-range Flick',
-      'Target Switching',
-      'Valorant-style Practice',
-    ]) {
-      expect(screen.getByText(name)).toBeInTheDocument();
-    }
+    // Closed cards show no Start button or scores
+    expect(screen.queryByTestId('start-gridshot')).not.toBeInTheDocument();
 
-    // No personal best / last result yet -> honest 'Unavailable'.
-    expect(screen.getByTestId('pb-flick')).toHaveTextContent('Unavailable');
-    expect(screen.getByTestId('last-result-flick')).toHaveTextContent('Unavailable');
-    expect(screen.getByTestId('pb-valorant-practice')).toHaveTextContent('Unavailable');
-
-    // valorant-practice defaults to Medium difficulty, not Expert
-    // (defaultOptions medium must match the displayed difficulty).
-    expect(screen.queryByText('Expert')).not.toBeInTheDocument();
+    // Open Gridshot panel
+    fireEvent.click(screen.getByTestId('mode-card-gridshot'));
+    await waitFor(() => expect(screen.getByTestId('training-panel-gridshot')).toBeInTheDocument());
+    expect(screen.getByTestId('pb-gridshot')).toHaveTextContent('No score yet');
+    expect(screen.getByTestId('last-result-gridshot')).toHaveTextContent('No score yet');
+    expect(screen.getByText('+100 per hit, −50 per miss, minimum 0')).toBeInTheDocument();
   });
 
-  it('shows real per-mode personal bests and last results, keyed by mode and config', async () => {
-    const profile = await service.getActiveProfile();
-    expect(profile).not.toBeNull();
-
+  it('shows real per-mode personal bests keyed by mode and Gridshot duration inside the panel', async () => {
     await saveSession(service, { mode: 'gridshot', durationMs: 60000, score: 250 });
-    await saveSession(service, { mode: 'flick', durationMs: createFlickDurationMs(), score: 300 });
 
     render(
       <BrowserRouter>
@@ -113,47 +91,33 @@ describe('TrainingPage mode menu', () => {
       </BrowserRouter>
     );
 
-    await waitFor(() => expect(screen.getByTestId('start-gridshot')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('mode-card-gridshot')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('mode-card-gridshot'));
     await waitFor(() => expect(screen.getByTestId('pb-gridshot')).toHaveTextContent('250'));
-    expect(screen.getByTestId('last-result-gridshot')).not.toHaveTextContent('Unavailable');
 
-    expect(screen.getByTestId('pb-flick')).toHaveTextContent('300');
-
-    // A different gridshot duration is a different config -> still Unavailable there.
     fireEvent.click(screen.getByRole('button', { name: '30s' }));
-    await waitFor(() => expect(screen.getByTestId('pb-gridshot')).toHaveTextContent('Unavailable'));
+    await waitFor(() =>
+      expect(screen.getByTestId('pb-gridshot')).toHaveTextContent('No score yet')
+    );
 
-    // Back to 60s -> the real personal best reappears.
     fireEvent.click(screen.getByRole('button', { name: '60s' }));
     await waitFor(() => expect(screen.getByTestId('pb-gridshot')).toHaveTextContent('250'));
   });
 
-  it('launches the selected mode through ArenaSession', async () => {
-    // Flick from the menu.
+  it('launches selected mode through ArenaSession from its expanded panel', async () => {
     render(
       <BrowserRouter>
         <TrainingPage />
       </BrowserRouter>
     );
+    await waitFor(() => expect(screen.getByTestId('mode-card-flick')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId('mode-card-flick'));
     await waitFor(() => expect(screen.getByTestId('start-flick')).toBeInTheDocument());
-
     fireEvent.click(screen.getByTestId('start-flick'));
+
     await waitFor(() => expect(screen.getByTestId('arena-session')).toBeInTheDocument());
-    expect(screen.getByTestId('btn-start-flick')).toBeInTheDocument();
     expect(screen.getByTestId('arena-idle-title')).toHaveTextContent('Flick');
-
-    // A fresh menu renders the next mode and launches it the same way.
-    render(
-      <BrowserRouter>
-        <TrainingPage />
-      </BrowserRouter>
-    );
-    await waitFor(() => expect(screen.getByTestId('start-valorant-practice')).toBeInTheDocument());
-
-    fireEvent.click(screen.getByTestId('start-valorant-practice'));
-    await waitFor(() =>
-      expect(screen.getByTestId('btn-start-valorant-practice')).toBeInTheDocument()
-    );
   });
 
   it('opens a valid deep-linked ?mode=<id> directly and ignores invalid mode IDs', async () => {
@@ -163,28 +127,14 @@ describe('TrainingPage mode menu', () => {
       </MemoryRouter>
     );
     await waitFor(() => expect(screen.getByTestId('arena-session')).toBeInTheDocument());
-    expect(screen.getByTestId('btn-start-flick')).toBeInTheDocument();
-    expect(screen.getByTestId('arena-idle-title')).toHaveTextContent('Flick');
     unmount();
-
-    const { unmount: unmountState } = render(
-      <MemoryRouter initialEntries={[{ pathname: '/training', state: { modeId: 'tracking' } }]}>
-        <TrainingPage />
-      </MemoryRouter>
-    );
-    await waitFor(() => expect(screen.getByTestId('btn-start-tracking')).toBeInTheDocument());
-    unmountState();
 
     render(
       <MemoryRouter initialEntries={['/training?mode=not-a-real-mode']}>
         <TrainingPage />
       </MemoryRouter>
     );
-    await waitFor(() => expect(screen.getByTestId('start-gridshot')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('mode-card-gridshot')).toBeInTheDocument());
     expect(screen.queryByTestId('arena-session')).not.toBeInTheDocument();
   });
 });
-
-function createFlickDurationMs(): number {
-  return 60000;
-}

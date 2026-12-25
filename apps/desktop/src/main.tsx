@@ -12,6 +12,7 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import './styles/index.css';
 import './styles/theme.css';
+import './styles/training.css';
 
 async function bootstrap() {
   if ('__TAURI_INTERNALS__' in window) {
