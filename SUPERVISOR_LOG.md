@@ -744,3 +744,83 @@ PASS for state transitions and step definitions. Verified 10 focused tests and s
 ```text
 opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d543263a6ffefTzoQk0ePwKr1o "No reads. Exactly five literal edit calls only. packages/engine/src/labRunner.ts TS2322 Type 'undefined' is not assignable to type 'M | S' etc. Add nonnull assertion ! immediately after closing bracket of each bounded tuple access: FLICK_SIZES[i % 2] to FLICK_SIZES[i % 2]! and FLICK_BANDS[i % 3] to FLICK_BANDS[i % 3]! and MICRO_SIZES[i % 2] to MICRO_SIZES[i % 2]! and HEADSHOT_DISTANCES[i % 3] to HEADSHOT_DISTANCES[i % 3]!. In packages/engine/tests/labRunner.test.ts replace import type { LabPlan, LabStep } from '@valo-sens-lab/core'; with import type { LabPlan } from '@valo-sens-lab/core'; then separate import type { LabStep } from '../src/labRunner.js';. Stop immediately. No shell."
 ```
+
+## 2026-12-25 13:05 +05:30 — Quick browser verification
+
+Interrupted by explicit stop before test creation. Verified process shutdown. Preserved worktree changes including scoped permissions. No claims of passing Quick or native checks.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Quick browser verification" "Supervisor handles preflight, AGENTS, git, spec 10.3 and checks. No reads except permission check. One WRITE only to apps/desktop/tests/e2e/labQuick.spec.ts then read ONLY absent ../labQuick.spec.ts to confirm external_directory denial, never write outside. Stop. Write concise @playwright/test full Quick E2E test with timeout 900000. goto /, click testids onboarding-skip then nav-sensitivity-lab, click buttons Preview schedule then Start Lab run. For 8 blocks of 66 exercises click exact Start exercise then locator [data-testid^=btn-start-] then use page.evaluate on EXISTING window.__VALO_TEST_INJECTOR__ typed via unknown and SessionEngineState from @valo-sens-lab/engine. NEVER call injector.start. Use monotonic virtual time by overriding performance.now via page.addInitScript with offset and advance offset by 3100ms after start then injector.tick(performance.now()) to enter running. For steps indices 1..40 and 46..65 shoot first activeTarget via aimAtAndShoot(t,yawDeg,pitchDeg) after 250ms. For practice index 0 and timed steps 41..45 tick in 100ms increments until finished bounded 150 iterations. Wait previous Start exercise to reappear before proceeding, except block end. After practice first block Pause, reload, click Resume saved run then exact Resume and assert Step 2 / 66. Between blocks verify Continue disabled then wait enabled up to 18s click Continue. Final expect Run complete and 520 scored exercises saved. No other files."
+```
+
+## 2026-12-25 13:11 +05:30 — Quick resumed
+
+Preflight on cc5d869. Git 2.53.0.windows.2, Node v26.15.1, pnpm 12.30.1, rustc and cargo 1.100.1, opencode --version v2.6.7. opencode models confirmed NVIDIA Super, opencode run "Reply with the single word: ready" returned ready. Scoped edit succeeded. Parent path absent. Did not establish fresh external denial from ambiguous relative probe. ESLint failed no-explicit-any and unused variables. Test has wrong timing and last rest.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d540b545dffee1zManDdscUOuQ "Resume interrupted test now. All required context already read. Immediately write the one file apps/desktop/tests/e2e/labQuick.spec.ts per original request, under 120 lines. No shell. After writing read only absent ../labQuick.spec.ts to verify external_directory rejection. Stop."
+```
+
+## 2026-12-25 13:13 +05:30 — Quick repair
+
+Edit succeeded on exact allowlist. Read-only absolute parent probe denied: Permission denied: external_directory. File absent. Playwright failed page.evaluate: TypeError: Assignment to constant variable.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d540b545dffee1zManDdscUOuQ "Rewrite only apps/desktop/tests/e2e/labQuick.spec.ts immediately. No reading needed. ESLint Unexpected any. Specify a different type, shootSteps is assigned a value but never used, no-useless-assignment. REMOVE offset, addInitScript, shootSteps, any and all unbounded loops! After btn-start click await countdown-overlay visible. In page.evaluate use let t=performance.now()+3100; inj.tick(t); const state=inj.getState(t); if shooting index 1..40 or 46..65 call aimAtAndShoot(t+250, first target yawDeg,pitchDeg) exactly ONCE then inj.tick(t+251) then return immediately: React auto ends at trialCount 1. For timed only tick up to 150 times t+=100 stopping at finished. No other ticking. After first practice wait Start exercise visible before Pause, await exact Resume visible before reload then Resume saved run then exact Resume. Only expect Continue if block<7. Keep final 520 assertion. After write verify external_directory via read ONLY absolute C:/Users/jaimin/Downloads/labQuick.spec.ts then stop."
+```
+
+## 2026-12-25 13:15 +05:30 — Quick const repair
+
+Single const correction succeeded. Chromium subsequent exercise timed out waiting for countdown-overlay. The previously interrupted request produced a later version of test, which includes an offset and explicit any. Retain the version and repair current file. Browser rapid pointer-lock reacquisition needs a test-only mock.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d540b545dffee1zManDdscUOuQ "One edit only. apps/desktop/tests/e2e/labQuick.spec.ts page.evaluate: TypeError: Assignment to constant variable. Replace literal const state = inj.getState(t); with let state = inj.getState(t); then stop immediately. No other changes."
+```
+
+## 2026-12-25 13:17 +05:30 — Quick lock repair
+
+Browser-only pointer lock stub added for rapid automated relock. Review detected 528 in final assertion but practice must be excluded: 520 saved.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d540b545dffee1zManDdscUOuQ "Repair existing apps/desktop/tests/e2e/labQuick.spec.ts only. READ CURRENT FILE since later interrupted edit landed. Chromium failed waiting for countdown-overlay while Start Flick remained visible on rapid pointer lock reacquisition. Inside test only use page.addInitScript(() => { Element.prototype.requestPointerLock = async () => {}; }); instead of performance offset. No any, remove ALL offsets. await page.getByTestId('onboarding-skip').click() unconditionally. Wait countdown-overlay after each mode Start. Use existing injector let t=performance.now()+3100; c.tick(t); let state=c.getState(t); shoot exactly once then return or tick timed steps by increments of 100 until finished. Pause then wait for exact Resume enabled BEFORE reload. Keep all 528 exercises and rest checks. No app edits or shell. Stop."
+```
+
+## 2026-12-25 13:18 +05:30 — Native checkpoint regression
+
+Static TS failure before execution. Non-awaited create, wrong plan and event APIs, invalid property names. Requested exact correction.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Native checkpoint regression" "Supervisor handled git, progress, checks. No shell, no reads. Write only apps/desktop/tests/labCheckpoint.test.ts, stop. Vitest test file-backed SQLite close/reopen: import {NodeSqliteExecutor} from './helpers/nodeSqliteExecutor', {createTauriDataService} from '../src/data/appData', use createLabPlan from @valo-sens-lab/core and startRun,advance,stepFor, type LabRunState from @valo-sens-lab/engine. Use migration string readFileSync via node:path resolve(process.cwd(),'apps/desktop/src-tauri/migrations/001_initial.sql'). NodeSqliteExecutor.create(migrationSql,dbPath) choose UNIQUE dbPath via randomUUID in project root only .db extension. const service=createTauriDataService(db); await service.ensureOwnerProfileSeeded(); run Quick exactly one block 66 steps via finish elapsedMs stepFor(run)!.durationMs; advance rest by 4000 pause, setSetting lab-runner:1 with {run,summaries:[]} no fake data. await db.close(); reopen NodeSqliteExecutor.create('',dbPath); recreate service, assert getSetting<{run:LabRunState}> persists plan and paused rest, resume and skip after 6000, block 1. assert profile 2 missing. Finally close and print verify absolute test DB path under project before unlinking this one owned temporary test DB. No edits outside project. No further calls."
+```
+
+## 2026-12-25 13:20 +05:30 — Quick count correction
+
+520 expected summaries corrected. Quick Playwright failed expect(locator).toBeDisabled() for Continue. Snapshot showed Block 1 Step 2 after all 66 exercises. No further test-authoring runs for this task. Investigate nonmonotonic engine tick and unadvanced summaries in the integration separately.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d540b545dffee1zManDdscUOuQ "Exactly one literal edit in apps/desktop/tests/e2e/labQuick.spec.ts: replace ALL occurrences of 528 with 520 via replaceAll true. 528 steps minus eight unrecorded practice steps = 520 saved. No other changes. Stop."
+```
+
+## 2026-12-25 13:20 +05:30 — SQLite checkpoint repair
+
+File-backed test passed (1). Node SQLite adapter and Tauri data service recovered run and rest state after close/reopen. Does not by itself prove native app startup.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d53d773aaffeft11bcX9C4DKGc "Repair ONLY apps/desktop/tests/labCheckpoint.test.ts. TS2345 Promise<NodeSqliteExecutor> is not assignable to SqlExecutor so await BOTH NodeSqliteExecutor.create calls. TS2554 Expected 3-5 arguments use createLabPlan('quick',[0.15,0.16,0.18,0.19],42). TS2345 number is not assignable to LabEvent use run=advance(run,{type:'finish',elapsedMs:stepFor(run)!.durationMs}); then after loop advance(run,{type:'rest',elapsedMs:4000}) and advance(run,{type:'pause'}). TS2339 no planId/status/currentBlockIndex/getProfile. Assert stored!.run.plan toEqual(plan), stored!.run.phase paused, advance with {type:'resume'} then {type:'rest',elapsedMs:6000} then {type:'skip'}; assert blockIndex 1, phase active. getSetting('lab-runner:2') toBeNull. Drop eslint-disable no-console comment. Keep unique repo db safe cleanup. Stop."
+```
+
+## 2026-12-25 13:24 +05:30 — Native startup
+
+PASS. Verified debug Tauri app in WebView2 with test-only injector. Launched practice, paused, closed process via CloseMainWindow, reopened new process, Resume saved run then Resume showed Block 1 · Step 2 / 66 · flick. Abandoned only test run. App startup seeded a fresh owner profile. SQLite adapter checkpoint test passed. Clippy, cargo test 2/2 and cargo build passed. Corrected Vite dev URL, CSP unchanged.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --session ses_d53d773aaffeft11bcX9C4DKGc "Same native checkpoint task. Regression test passed. Real startup throws Tauri data service requires a SqlExecutor from the Tauri shell. Use initTauriDataService(db) instead. Only edit apps/desktop/src/main.tsx and apps/desktop/src-tauri/tauri.conf.json. No shell. Read main.tsx then wrap existing render in async bootstrap. Before render if '__TAURI_INTERNALS__' in window then const service=initTauriDataService(await TauriSqlExecutor.load()); await service.ensureOwnerProfileSeeded(); named imports from ./data/appData and ./data/db. Keep browser unchanged. Catch bootstrap rejection with visible startup error using textContent. In tauri.conf.json change only build.devUrl localhost:5173 to localhost:1420 matching vite.config.ts. No other changes."
+```
+
+## 2026-12-25 13:31 +05:30 — Arena protocol correction
+
+PASS. Two focused suites 28/28. Full Quick Chromium run passed (2.6m), testing 528 exercises, pause and reload, 7 rests, and confirmation of 520 saved summaries. Test mocks rapid pointer lock only and uses existing test-only injector. Supervisor documented that mock in test comment. Native test used app restart at Step 2 separately. pnpm lint and typecheck passed, Vitest 754/754. Clippy, cargo test 2/2 and cargo build passed. Reviewed changed source; no new network, secrets, production injector or engine purity violations. Restored incoming opencode.jsonc by hash; leave unstaged.
+
+```text
+opencode --standalone run --model nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b --title "Arena protocol correction" "Supervisor reviewed cc5d869. Git and checks handled. No shell. One integration correction, exact files only. FIRST packages/engine/tests/sessionEngine.test.ts add regression test createSessionEngine(baseConfig(), createGridshotMode()), start(0), tick(3100),tick(3351),tick(100), getSummary().activeMs must remain 251. FIRST apps/desktop/tests/labStepConfig.test.ts expect practice flick not gridshot and assert tracking options.radiusDeg 0.9. THEN packages/engine/src/sessionEngine.ts in tick before setting lastTickMs ignore older timestamps via if (tMs < this.lastTickMs) return; observed older RAF after forward tick regressed to negative activeMs so Lab stuck at step 2. apps/desktop/src/components/lab/labStepConfig.ts map practice via fallthrough to flick, tracking pass radiusDeg:step.radiusDeg and speed. packages/engine/src/modes/tracking.ts add optional radiusDeg?:number option and use options?.radiusDeg ?? (existing ternary) for rDeg. apps/desktop/src/components/lab/LabRunnerView.tsx in finish prevent duplicate summaries when advance returns same run, close arena and allow retry, no save in that case. In labConfig derive deterministic per-exercise seed (step.seed + Math.imul(step.stepIndex, 0x9e3779b9)) >>> 0 to avoid identical target on repeated exercises while same across candidates per round. Display blind Setting letter via reverse lookup step.sens in plan.labelMap or sensitivity when not blind, and completed and remaining blocks. No other edits. Stop."
+```

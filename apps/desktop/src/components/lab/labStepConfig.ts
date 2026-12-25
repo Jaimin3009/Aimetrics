@@ -3,7 +3,6 @@ import type { LabStep } from '@valo-sens-lab/engine';
 export function labStepConfig(step: LabStep) {
   switch (step.kind) {
     case 'practice':
-      return { modeId: 'gridshot', options: {} };
     case 'flick':
       return {
         modeId: 'flick',
@@ -17,7 +16,10 @@ export function labStepConfig(step: LabStep) {
         options: { distance: step.distance, holdDurationMs: step.durationMs },
       };
     case 'tracking':
-      return { modeId: 'tracking', options: { speed: step.speed } };
+      return {
+        modeId: 'tracking',
+        options: { speed: step.speed, radiusDeg: step.radiusDeg },
+      };
     case 'headshot':
       return { modeId: 'headshot', options: { distance: step.distance } };
   }

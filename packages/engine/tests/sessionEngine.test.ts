@@ -313,6 +313,15 @@ describe('SessionEngine timing and pause', () => {
     expect(engine.getState(11000).yawDeg).not.toBe(yawBeforePause);
   });
 
+  it('ignores an older timestamp after a forward tick, keeping activeMs at 251', () => {
+    const engine = createSessionEngine(baseConfig(), createGridshotMode());
+    engine.start(0);
+    engine.tick(3100); // countdown done; running starts at 3100
+    engine.tick(3351); // activeMs = 251
+    engine.tick(100); // stale/older RAF timestamp -> must be ignored
+    expect(engine.getSummary().activeMs).toBe(251);
+  });
+
   it('paused movement is not appended to trajectory blobs', () => {
     const engine = createSessionEngine(baseConfig(), GRIDSHOT_MODE);
     toRunning(engine, 0);

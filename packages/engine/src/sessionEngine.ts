@@ -147,6 +147,9 @@ export class SessionEngine {
     this.currentTrajectory = [];
   }
   tick(tMs: number, frameTimeMs?: number): void {
+    // Ignore older timestamps (e.g. a delayed RAF after a forward tick) so
+    // lastTickMs never moves backwards and activeMs cannot regress negative.
+    if (tMs < this.lastTickMs) return;
     const previousTickMs = this.lastTickMs;
     this.lastTickMs = tMs;
     if (frameTimeMs !== undefined) {

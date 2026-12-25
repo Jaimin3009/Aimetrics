@@ -22,12 +22,14 @@ const DURATION_MS = 30000;
 export interface TrackingModeOptions {
   readonly speed?: TrackingSpeed;
   readonly radius?: TrackingRadius;
+  readonly radiusDeg?: number;
 }
 
 export function createTrackingMode(options?: TrackingModeOptions): AimModeDefinition {
   const speed = SPEED[options?.speed ?? 'medium'];
   const rDeg =
-    (options?.radius ?? 'L') === 'L' ? TARGET_RADIUS_PRESETS.L : TARGET_RADIUS_PRESETS.head15m;
+    options?.radiusDeg ??
+    ((options?.radius ?? 'L') === 'L' ? TARGET_RADIUS_PRESETS.L : TARGET_RADIUS_PRESETS.head15m);
   let yaw = 0;
   let pitch = 0;
   let vx = 0;

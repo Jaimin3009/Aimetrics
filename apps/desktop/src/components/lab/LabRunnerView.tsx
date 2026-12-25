@@ -94,6 +94,12 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
     const step = stepFor(checkpoint.run);
     if (!step) return;
     const run = advance(checkpoint.run, { type: 'finish', elapsedMs: summary.activeMs });
+    if (run === checkpoint.run) {
+      // advance was a no-op (e.g. minimum duration not met): do not record a duplicate
+      // summary and do not save. Close the arena so the exercise can be retried.
+      setArenaOpen(false);
+      return;
+    }
     const next = {
       run,
       summaries: step.record ? [...checkpoint.summaries, summary] : checkpoint.summaries,
@@ -117,7 +123,7 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
         modeOptions={config.options}
         {...(step.durationMs > 0 ? { durationMs: step.durationMs } : {})}
         labConfig={{
-          seed: step.seed,
+          seed: (step.seed + Math.imul(step.stepIndex, 0x9e3779b9)) >>> 0,
           sens: step.sens,
           finishAfterTrial: ['flick', 'micro', 'headshot'].includes(step.kind),
         }}
@@ -128,6 +134,9 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
   }
 
   const round = Math.floor(run.blockIndex / plan.candidates.length) + 1;
+  const totalBlocks = plan.schedule.length * plan.candidates.length;
+  const completedBlocks = run.blockIndex;
+  const remainingBlocks = totalBlocks - completedBlocks;
   const change = (type: 'pause' | 'resume' | 'skip' | 'abandon') => {
     void save({ ...checkpoint, run: advance(run, { type }) }).then(ok => {
       if (ok && type === 'abandon') onClose();
@@ -137,7 +146,8 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
     <section className="lab-card" aria-label="Lab run">
       <h2>Sensitivity Lab run</h2>
       <p>
-        Round {Math.min(round, plan.rounds)} of {plan.rounds}
+        Round {Math.min(round, plan.rounds)} of {plan.rounds} ·{completedBlocks} completed ·{' '}
+        {remainingBlocks} remaining
       </p>
       {error && <p role="alert">{error}</p>}
       {pending && !busy && (
@@ -148,7 +158,13 @@ export function LabRunnerView({ plan, profileId, onClose }: Props) {
       {!pending && run.phase === 'active' && step && (
         <>
           <p>
-            Block {run.blockIndex + 1} · Step {run.stepIndex + 1} / 66 · {step.kind}
+            {plan.blind
+              ? `Setting ${
+                  Object.entries(plan.labelMap).find(([, value]) => value === step.sens)?.[0] ?? '?'
+                }`
+              : `Sensitivity ${step.sens.toFixed(2)}`}
+            · Block {run.blockIndex + 1} of {totalBlocks} · Step {run.stepIndex + 1} / 66 ·{' '}
+            {step.kind}
           </p>
           <Button
             disabled={busy}

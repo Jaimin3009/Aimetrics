@@ -46,7 +46,7 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 ### Phase 6 — Sensitivity Lab
 
-- [ ] Run planner (presets, candidate editor, blind mode, weights), block runner, rest screens, resume/abandon.
+- [x] Run planner (presets, candidate editor, blind mode, weights), block runner, rest screens, resume/abandon.
 - [ ] Analysis (Section 10.5–10.6), results page, charts, comparison view, validation plan, export. Acceptance: an end-to-end test using the test-only input injector completes a Quick run and produces a recommendation; the confidence-rule tests pass.
 
 ### Phase 7 — Analytics, coach, daily plan
@@ -1020,3 +1020,31 @@ Tests  750 passed (750)
 **Next** — Verify a full interactive Quick run and native disk resume, then connect analysis, recommendations and export.
 
 **Open issues** — Full browser and native Lab runs remain unverified. Unit tests emit existing jsdom Canvas warnings. Phase 6 remains unchecked.
+
+## 2026-12-25 13:31 IST — Phase 6.1f Quick and native verification
+
+**Completed** — Reviewed cc5d869. Fixed Tauri SQLite startup and Vite port, applied Flick practice, tracking radius and repeatable exercise seeds. Ignore late frames and reject duplicate checkpoint entries. Native WebView2 resumed at Block 1 · Step 2 / 66 · flick after process restart. Tested file-backed SQLite rest resume separately.
+
+**Checks**
+
+```text
+pnpm test:e2e --reporter=line --workers=2 labQuick.spec.ts
+1 passed (2.6m)
+pnpm lint
+All matched files use Prettier code style!
+pnpm typecheck
+types=0
+pnpm test
+Test Files  45 passed (45)
+Tests  754 passed (754)
+cargo test
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cargo build
+Finished `dev` profile [optimized + debuginfo] target(s) in 5.40s
+```
+
+**Decisions** — Browser test uses test-only injector and simulates pointer lock for rapid exercises. It runs all eight blocks and expects 520 recorded summaries. Native test used a fresh owner profile and abandoned the test run.
+
+**Next** — Analysis, results, comparison and export.
+
+**Open issues** — Native pointer feel remains unchecked. Original uncommitted permission file restored after lint. No recommendation tested yet.
