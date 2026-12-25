@@ -11,17 +11,17 @@ export const MenuTriggerButton = forwardRef<HTMLButtonElement, MenuTriggerButton
     <button
       ref={ref}
       type="button"
-      className="lux-trigger"
+      className="menu-trigger"
       aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
       aria-expanded={isOpen}
       aria-controls={controlsId}
-      data-testid="lux-menu-trigger"
+      data-testid="menu-trigger"
       onClick={onToggle}
     >
-      <span className="lux-trigger-bars" aria-hidden="true">
-        <span className="lux-bar lux-bar--top" />
-        <span className="lux-bar lux-bar--mid" />
-        <span className="lux-bar lux-bar--bot" />
+      <span className="menu-bars" aria-hidden="true">
+        <span className="menu-bar menu-bar--top" />
+        <span className="menu-bar menu-bar--mid" />
+        <span className="menu-bar menu-bar--bot" />
       </span>
     </button>
   )

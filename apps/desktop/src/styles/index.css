@@ -471,170 +471,11 @@
     min-height: 100vh;
   }
 
-  .sidebar {
-    width: 260px;
-    min-width: 260px;
-    background-color: var(--color-surface);
-    border-right: 1px solid var(--color-border);
-    display: flex;
-    flex-direction: column;
-    transition:
-      width var(--transition-base) ease,
-      min-width var(--transition-base) ease;
-    z-index: 10;
-  }
-
-  .sidebar.collapsed {
-    width: 64px;
-    min-width: 64px;
-  }
-
-  .sidebar-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--spacing-4);
-    border-bottom: 1px solid var(--color-border);
-    min-height: 64px;
-  }
-
-  .logo {
-    font-size: 1.25rem;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-
-  .collapse-toggle {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-base);
-    color: var(--text-primary);
-    cursor: pointer;
-    transition:
-      background-color var(--transition-fast) ease,
-      border-color var(--transition-fast) ease;
-    flex-shrink: 0;
-  }
-
-  .collapse-toggle:hover {
-    background-color: var(--bg-hover);
-    border-color: var(--border-opaque);
-  }
-
-  .collapse-toggle:focus-visible {
-    outline: 2px solid var(--accent-blue);
-    outline-offset: 2px;
-  }
-
-  .sidebar-nav {
-    flex: 1;
-    padding: var(--spacing-3);
-    overflow-y: auto;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-1);
-  }
-
-  .nav-item {
-    width: 100%;
-  }
-
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-3);
-    padding: var(--spacing-2) var(--spacing-3);
-    border-radius: var(--radius-base);
-    color: var(--text-secondary);
-    text-decoration: none;
-    border: 1px solid transparent;
-    transition:
-      background-color var(--transition-fast) ease,
-      border-color var(--transition-fast) ease,
-      color var(--transition-fast) ease;
-    white-space: nowrap;
-  }
-
-  .nav-link:hover {
-    background-color: var(--bg-hover);
-    color: var(--text-primary);
-  }
-
-  .nav-link.active {
-    background-color: var(--bg-hover);
-    color: var(--accent-blue);
-    border: 1px solid var(--accent-blue);
-  }
-
-  .nav-link:focus-visible {
-    outline: 2px solid var(--accent-blue);
-    outline-offset: 2px;
-  }
-
-  .nav-icon {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-  }
-
-  .nav-label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .coming-soon-badge {
-    font-size: 0.625rem;
-    font-weight: 600;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background-color: rgb(245 158 11 / 0.2);
-    color: var(--color-warn);
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-  }
-
-  .sidebar-footer {
-    padding: var(--spacing-4);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .version-info {
-    font-size: 0.75rem;
-    color: var(--color-muted);
-    margin: 0;
-    text-align: center;
-  }
-
   .main-content {
     flex: 1;
     min-width: 0;
     padding: var(--spacing-6);
     overflow-x: hidden;
-  }
-
-  /* Phase 5.3a: liquid glass surfaces for navigation and floating controls */
-  .glass-nav {
-    background-color: var(--bg-glass);
-    border-right: 1px solid var(--border-subtle);
-    backdrop-filter: blur(28px) saturate(1.05);
-    -webkit-backdrop-filter: blur(28px) saturate(1.05);
   }
 
   .glass-pane {
@@ -650,7 +491,6 @@
 
   /* Opaque fallback for WebViews without backdrop-filter support. */
   @supports not ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
-    .glass-nav,
     .glass-pane {
       background-color: var(--bg-elevated);
       backdrop-filter: none;

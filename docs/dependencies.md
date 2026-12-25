@@ -55,6 +55,7 @@ This file records every dependency added to the project with its version and jus
 | `@valo-sens-lab/engine`  | workspace:* | Pure aim engine: session state machine + Gridshot mode (arena runner)   |
 | `@fontsource/rajdhani`   | 5.3.1       | Locally bundled heading & tabular-stat font (offline CSP safe)          |
 | `@fontsource/inter`      | 6.0.0       | Locally bundled sans-serif body font (offline CSP safe)                 |
+| `gsap`                   | 3.15.1      | Signature slash reveal, scroll-linked slides, and pinned showcase       |
 | `valibot`                | 1.6.0       | Schema validation for DB rows and import/export JSON (smaller than zod) |
 
 ## Development Dependencies (Root)
