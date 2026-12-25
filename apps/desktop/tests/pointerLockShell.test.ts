@@ -273,10 +273,12 @@ describe('createPointerLockShell', () => {
 });
 
 describe('InputStatusOverlays', () => {
-  it('renders the fallback banner with the exact text when input mode is adjusted', () => {
+  it('renders the fallback banner with warning text when input mode is adjusted', () => {
     render(createElement(InputStatusBanner, { inputMode: 'adjusted' }));
     const banner = screen.getByTestId('input-fallback-banner');
-    expect(banner.textContent).toBe('OS pointer acceleration may affect measurements.');
+    expect(banner.textContent).toBe(
+      'Adjusted mouse input — OS pointer acceleration may affect results.'
+    );
     expect(banner).toHaveAttribute('role', 'status');
   });
 
@@ -285,15 +287,22 @@ describe('InputStatusOverlays', () => {
     expect(screen.queryByTestId('input-fallback-banner')).toBeNull();
   });
 
-  it('renders the pause overlay with Click to resume and Resume/Restart/Exit hooks when paused', () => {
+  it('renders the pause overlay with Resume/Restart/Settings/Exit hooks when paused', () => {
     const onResume = vi.fn();
     const onRestart = vi.fn();
     const onExit = vi.fn();
     render(createElement(PauseOverlay, { paused: true, onResume, onRestart, onExit }));
     const overlay = screen.getByTestId('pause-overlay');
-    expect(screen.getByTestId('pause-message')).toHaveTextContent('Click to resume');
+    expect(screen.getByTestId('pause-message')).toHaveTextContent(
+      'Choose an option below to continue'
+    );
     expect(overlay).toHaveAttribute('role', 'dialog');
     expect(overlay).toHaveAttribute('aria-modal', 'true');
+
+    fireEvent.click(screen.getByTestId('btn-pause-settings'));
+    expect(screen.getByTestId('pause-settings-panel')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('btn-pause-settings'));
+    expect(screen.queryByTestId('pause-settings-panel')).toBeNull();
 
     fireEvent.click(screen.getByTestId('btn-resume'));
     fireEvent.click(screen.getByTestId('btn-restart'));

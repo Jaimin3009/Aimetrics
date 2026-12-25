@@ -7,6 +7,7 @@ export type CrosshairStyle = 'dot' | 'cross' | 'both';
 export type TargetColor =
   'red' | 'green' | 'blue' | 'yellow' | 'purple' | 'orange' | 'cyan' | 'white';
 export type Theme = 'dark';
+export type ArenaTheme = 'daylight' | 'dark';
 
 export interface SettingsState {
   crosshair: {
@@ -21,6 +22,8 @@ export interface SettingsState {
   hfov: number;
   invertY: boolean;
   soundEnabled: boolean;
+  soundVolume: number;
+  arenaTheme: ArenaTheme;
   debugOverlay: boolean;
   theme: Theme;
   setCrosshairStyle: (style: CrosshairStyle) => void;
@@ -31,6 +34,8 @@ export interface SettingsState {
   setHfov: (hfov: number) => void;
   setInvertY: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setSoundVolume: (volume: number) => void;
+  setArenaTheme: (theme: ArenaTheme) => void;
   setDebugOverlay: (enabled: boolean) => void;
   resetToDefaults: () => void;
   playTestBeep: () => void;
@@ -50,6 +55,8 @@ const DEFAULT_SETTINGS = {
   hfov: 103,
   invertY: false,
   soundEnabled: true,
+  soundVolume: 0.4,
+  arenaTheme: 'daylight' as ArenaTheme,
   debugOverlay: false,
   theme: 'dark' as Theme,
 };
@@ -131,6 +138,14 @@ export function setSettingsStoreDataService(service: DataService): void {
     if (storedSound !== null) {
       useSettingsStore.setState({ soundEnabled: storedSound });
     }
+    const storedVolume = await _dataService!.getSetting<number>('ui.soundVolume');
+    if (storedVolume !== null && Number.isFinite(storedVolume)) {
+      useSettingsStore.setState({ soundVolume: Math.max(0, Math.min(1, storedVolume)) });
+    }
+    const storedArenaTheme = await _dataService!.getSetting<ArenaTheme>('ui.arenaTheme');
+    if (storedArenaTheme === 'daylight' || storedArenaTheme === 'dark') {
+      useSettingsStore.setState({ arenaTheme: storedArenaTheme });
+    }
     const storedDebug = await _dataService!.getSetting<boolean>('ui.debugOverlay');
     if (storedDebug !== null) {
       useSettingsStore.setState({ debugOverlay: storedDebug });
@@ -163,14 +178,19 @@ export const useSettingsStore = create<SettingsState>()(
       setHfov: hfov => set({ hfov: Math.max(60, Math.min(130, hfov)) }),
       setInvertY: invertY => set({ invertY }),
       setSoundEnabled: soundEnabled => set({ soundEnabled }),
+      setSoundVolume: soundVolume =>
+        set({
+          soundVolume: Math.max(0, Math.min(1, Number.isFinite(soundVolume) ? soundVolume : 0.4)),
+        }),
+      setArenaTheme: arenaTheme => set({ arenaTheme }),
       setDebugOverlay: debugOverlay => set({ debugOverlay }),
 
       resetToDefaults: () => set(DEFAULT_SETTINGS),
 
       playTestBeep: () => {
-        const { soundEnabled } = get();
+        const { soundEnabled, soundVolume } = get();
         if (!soundEnabled) return;
-        playBeep(880, 150, 0.3);
+        playBeep(880, 150, Math.max(0, Math.min(1, soundVolume)) * 0.5);
       },
 
       setDataService: (service: DataService) => {
@@ -208,6 +228,12 @@ useSettingsStore.subscribe((state, prevState) => {
   }
   if (state.soundEnabled !== prevState.soundEnabled) {
     void _dataService.setSetting('ui.soundEnabled', state.soundEnabled);
+  }
+  if (state.soundVolume !== prevState.soundVolume) {
+    void _dataService.setSetting('ui.soundVolume', state.soundVolume);
+  }
+  if (state.arenaTheme !== prevState.arenaTheme) {
+    void _dataService.setSetting('ui.arenaTheme', state.arenaTheme);
   }
   if (state.debugOverlay !== prevState.debugOverlay) {
     void _dataService.setSetting('ui.debugOverlay', state.debugOverlay);

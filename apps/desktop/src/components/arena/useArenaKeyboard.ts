@@ -19,7 +19,7 @@ export function useArenaKeyboard(props: UseArenaKeyboardProps): (e: KeyboardEven
       if (e.key === 'Escape') {
         if (phaseRef.current === 'running') {
           onPause();
-        } else if (phaseRef.current === 'paused') {
+        } else if (phaseRef.current === 'paused' || phaseRef.current === 'idle') {
           onExit();
         }
         return;

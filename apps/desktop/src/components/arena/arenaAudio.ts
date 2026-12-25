@@ -41,10 +41,14 @@ export function playTone(frequency: number, durationMs: number, volume: number):
   oscillator.stop(now + durationMs / 1000);
 }
 
-export function playHitBeep(): void {
-  playTone(880, 80, 0.12);
+export function playHitBeep(volume = 0.4): void {
+  const scaled = Math.max(0, Math.min(1, volume)) * 0.3;
+  if (scaled <= 0) return;
+  playTone(880, 80, scaled);
 }
 
-export function playMissBeep(): void {
-  playTone(220, 160, 0.12);
+export function playMissBeep(volume = 0.4): void {
+  const scaled = Math.max(0, Math.min(1, volume)) * 0.25;
+  if (scaled <= 0) return;
+  playTone(220, 140, scaled);
 }

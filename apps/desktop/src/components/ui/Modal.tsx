@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon } from './icons';
+
+const MODAL_CLOSE_MS = 140;
 
 export interface ModalProps {
   isOpen: boolean;
@@ -24,6 +26,19 @@ export function Modal({
   const overlayRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+  const [rendered, setRendered] = useState(isOpen);
+  const [closing, setClosing] = useState(false);
+
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
+    if (isOpen) {
+      setRendered(true);
+      setClosing(false);
+    } else if (rendered) {
+      setClosing(true);
+    }
+  }
 
   const trapFocus = (e: KeyboardEvent) => {
     if (!contentRef.current) return;
@@ -44,30 +59,45 @@ export function Modal({
   };
 
   useEffect(() => {
-    if (isOpen) {
-      previousActiveElement.current = document.activeElement as HTMLElement;
-      document.body.style.overflow = 'hidden';
-      contentRef.current?.focus();
+    if (!closing) return;
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(
+      () => {
+        setRendered(false);
+        setClosing(false);
+      },
+      reduceMotion ? 0 : MODAL_CLOSE_MS
+    );
+    return () => clearTimeout(timer);
+  }, [closing]);
 
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          onClose();
-        }
-        if (e.key === 'Tab') {
-          trapFocus(e);
-        }
-      };
+  useEffect(() => {
+    if (!isOpen) return;
+    previousActiveElement.current = document.activeElement as HTMLElement;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = requestAnimationFrame(() => contentRef.current?.focus());
 
-      document.addEventListener('keydown', handleKeyDown);
-      return () => {
-        document.removeEventListener('keydown', handleKeyDown);
-        document.body.style.overflow = '';
-        previousActiveElement.current?.focus();
-      };
-    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+      if (e.key === 'Tab') {
+        trapFocus(e);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      cancelAnimationFrame(focusTimer);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+      previousActiveElement.current?.focus();
+    };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!rendered) return null;
 
   const sizeClasses = {
     sm: 'max-w-sm',
@@ -80,7 +110,7 @@ export function Modal({
   const modalContent = (
     <div
       ref={overlayRef}
-      className="modal-overlay"
+      className={`modal-overlay${closing ? 'is-closing' : ''}`}
       role="presentation"
       onClick={e => {
         if (e.target === overlayRef.current) {
@@ -90,10 +120,10 @@ export function Modal({
     >
       <div
         ref={contentRef}
-        className={`modal-content ${sizeClasses}`}
+        className={`modal-content ${sizeClasses}${closing ? 'is-closing' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={description ? 'modal-title' : undefined}
+        aria-labelledby="modal-title"
         aria-describedby={description ? 'modal-description' : undefined}
         tabIndex={-1}
       >

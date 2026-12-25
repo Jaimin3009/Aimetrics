@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useSettingsStore, getTargetColor } from '../state/useSettingsStore';
-import type { CrosshairStyle, TargetColor } from '../state/useSettingsStore';
+import type { ArenaTheme, CrosshairStyle, TargetColor } from '../state/useSettingsStore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -46,6 +46,8 @@ export function SettingsPage() {
     hfov,
     invertY,
     soundEnabled,
+    soundVolume,
+    arenaTheme,
     debugOverlay,
     setCrosshairStyle,
     setCrosshairSize,
@@ -55,6 +57,8 @@ export function SettingsPage() {
     setHfov,
     setInvertY,
     setSoundEnabled,
+    setSoundVolume,
+    setArenaTheme,
     setDebugOverlay,
     playTestBeep,
     resetToDefaults,
@@ -351,23 +355,48 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle>Sound Effects</CardTitle>
             <CardDescription>
-              Enable synthesized beep sounds for UI feedback and training events.
+              Enable synthesized hit and miss cues for training events.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-4">
-            <Toggle
-              checked={soundEnabled}
-              onChange={setSoundEnabled}
-              label="Enable sound effects"
-            />
-            <Button
-              variant="secondary"
-              onClick={playTestBeep}
-              disabled={!soundEnabled}
-              data-testid="test-beep-button"
-            >
-              Test Beep
-            </Button>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <Toggle
+                checked={soundEnabled}
+                onChange={setSoundEnabled}
+                label="Enable sound effects"
+              />
+              <Button
+                variant="secondary"
+                onClick={playTestBeep}
+                disabled={!soundEnabled}
+                data-testid="test-beep-button"
+              >
+                Test Beep
+              </Button>
+            </div>
+            <div className="flex items-center gap-4">
+              <label
+                htmlFor="sound-volume"
+                className="min-w-[6rem] text-sm font-medium text-[var(--color-text)]"
+              >
+                Volume
+              </label>
+              <input
+                id="sound-volume"
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(soundVolume * 100)}
+                disabled={!soundEnabled}
+                onChange={e => setSoundVolume(Number(e.target.value) / 100)}
+                className="flex-1"
+                aria-label="Sound volume slider"
+                data-testid="sound-volume-slider"
+              />
+              <span className="w-12 text-right font-mono text-sm text-[var(--color-muted)] tabular-nums">
+                {Math.round(soundVolume * 100)}%
+              </span>
+            </div>
           </CardContent>
         </Card>
       </section>
@@ -399,6 +428,40 @@ export function SettingsPage() {
         <h2 id="theme-heading" className="text-xl font-semibold text-[var(--color-text)]">
           Appearance
         </h2>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Drill Background</CardTitle>
+            <CardDescription>
+              Choose the static background used during aim training drills. Daylight adds soft warm
+              sunlight from the top left over dark gray; Dark uses a solid dark canvas.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Drill background">
+              {(['daylight', 'dark'] as ArenaTheme[]).map(mode => {
+                const selected = arenaTheme === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    data-testid={`arena-theme-${mode}`}
+                    onClick={() => setArenaTheme(mode)}
+                    className={`rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+                      selected
+                        ? 'border-[var(--crimson)] bg-[var(--crimson)] text-[#ECEAE6]'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:border-[var(--ember)]'
+                    }`}
+                  >
+                    {mode === 'daylight' ? 'Daylight (Default)' : 'Dark'}
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>

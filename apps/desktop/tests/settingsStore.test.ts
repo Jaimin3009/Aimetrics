@@ -18,6 +18,8 @@ describe('useSettingsStore', () => {
     expect(state.hfov).toBe(103);
     expect(state.invertY).toBe(false);
     expect(state.soundEnabled).toBe(true);
+    expect(state.soundVolume).toBe(0.4);
+    expect(state.arenaTheme).toBe('daylight');
     expect(state.debugOverlay).toBe(false);
     expect(state.theme).toBe('dark');
   });
@@ -95,6 +97,21 @@ describe('useSettingsStore', () => {
 
     useSettingsStore.getState().setDebugOverlay(false);
     expect(useSettingsStore.getState().debugOverlay).toBe(false);
+  });
+
+  it('should update and clamp soundVolume and switch arenaTheme', () => {
+    useSettingsStore.getState().setSoundVolume(1.5);
+    expect(useSettingsStore.getState().soundVolume).toBe(1);
+    useSettingsStore.getState().setSoundVolume(-0.2);
+    expect(useSettingsStore.getState().soundVolume).toBe(0);
+    useSettingsStore.getState().setSoundVolume(0.75);
+    expect(useSettingsStore.getState().soundVolume).toBe(0.75);
+
+    useSettingsStore.getState().setArenaTheme('dark');
+    expect(useSettingsStore.getState().arenaTheme).toBe('dark');
+    useSettingsStore.getState().resetToDefaults();
+    expect(useSettingsStore.getState().arenaTheme).toBe('daylight');
+    expect(useSettingsStore.getState().soundVolume).toBe(0.4);
   });
 
   it('should reset to defaults', () => {

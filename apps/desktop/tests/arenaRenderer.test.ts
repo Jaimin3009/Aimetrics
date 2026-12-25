@@ -181,7 +181,8 @@ describe('renderArena target visibility', () => {
     expect(ctx.calls.filter(c => c.method === 'fillStyle' && c.args[0] === '#ff453a')).toHaveLength(
       0
     );
-    expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(1);
+    // Only the crosshair dot outline + dot fill are drawn (no target fill).
+    expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(2);
   });
 
   it('draws only visible targets when one is behind the camera', () => {
@@ -246,49 +247,61 @@ describe('renderArena crosshair', () => {
   const cx = 400;
   const cy = 300;
 
-  it('dot draws an arc at the canvas center only', () => {
+  it('dot draws an outlined arc at the canvas center only', () => {
     const ctx = renderCalls({
       targets: [],
       crosshair: { style: 'dot', size: 4, color: '#FFFFFF' },
     });
-    const arc = ctx.calls.find(c => c.method === 'arc');
-    expect(arc).toBeDefined();
-    expect(arc.args).toEqual([cx, cy, 4, 0, 2 * Math.PI]);
-    expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(1);
+    const arcs = ctx.calls.filter(c => c.method === 'arc');
+    expect(arcs).toHaveLength(2);
+    expect(arcs[0]!.args).toEqual([cx, cy, 5.25, 0, 2 * Math.PI]);
+    expect(arcs[1]!.args).toEqual([cx, cy, 4, 0, 2 * Math.PI]);
+    expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(2);
   });
 
-  it('cross draws four arms through the canvas center only', () => {
+  it('cross draws four outlined arms through the canvas center only', () => {
     const ctx = renderCalls({
       targets: [],
       crosshair: { style: 'cross', size: 6, color: '#FFFFFF' },
     });
+    const arm = Math.max(4, 6 * 2.2);
     const lineToArgs = ctx.calls.filter(c => c.method === 'lineTo').map(c => c.args);
     const moveToArgs = ctx.calls.filter(c => c.method === 'moveTo').map(c => c.args);
-    expect(lineToArgs).toContainEqual([cx + 6, cy]);
-    expect(lineToArgs).toContainEqual([cx, cy + 6]);
-    expect(moveToArgs).toContainEqual([cx - 6, cy]);
-    expect(moveToArgs).toContainEqual([cx, cy - 6]);
+    expect(lineToArgs).toContainEqual([cx + arm, cy]);
+    expect(lineToArgs).toContainEqual([cx, cy + arm]);
+    expect(moveToArgs).toContainEqual([cx - arm, cy]);
+    expect(moveToArgs).toContainEqual([cx, cy - arm]);
     expect(ctx.calls.filter(c => c.method === 'arc')).toHaveLength(0);
     expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(0);
-    expect(ctx.calls.filter(c => c.method === 'stroke').length).toBeGreaterThanOrEqual(1);
+    expect(ctx.calls.filter(c => c.method === 'stroke').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('both draws a dot and a cross at the canvas center', () => {
+  it('both draws an outlined dot and cross at the canvas center', () => {
     const ctx = renderCalls({
       targets: [],
       crosshair: { style: 'both', size: 2, color: '#FFFFFF' },
     });
-    expect(ctx.calls.filter(c => c.method === 'arc')).toHaveLength(1);
+    const arm = Math.max(4, 2 * 2.2);
+    const arcs = ctx.calls.filter(c => c.method === 'arc');
+    expect(arcs).toHaveLength(2);
     const bothLineToArgs = ctx.calls.filter(c => c.method === 'lineTo').map(c => c.args);
-    expect(bothLineToArgs).toContainEqual([cx + 2, cy]);
-    expect(bothLineToArgs).toContainEqual([cx, cy + 2]);
+    expect(bothLineToArgs).toContainEqual([cx + arm, cy]);
+    expect(bothLineToArgs).toContainEqual([cx, cy + arm]);
     const bothMoveToArgs = ctx.calls.filter(c => c.method === 'moveTo').map(c => c.args);
-    expect(bothMoveToArgs).toContainEqual([cx - 2, cy]);
-    expect(bothMoveToArgs).toContainEqual([cx, cy - 2]);
-    expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(1);
-    expect(ctx.calls.filter(c => c.method === 'stroke').length).toBeGreaterThanOrEqual(1);
-    const arc = ctx.calls.find(c => c.method === 'arc');
-    expect(arc.args.slice(0, 2)).toEqual([cx, cy]);
+    expect(bothMoveToArgs).toContainEqual([cx - arm, cy]);
+    expect(bothMoveToArgs).toContainEqual([cx, cy - arm]);
+    expect(ctx.calls.filter(c => c.method === 'fill')).toHaveLength(2);
+    expect(ctx.calls.filter(c => c.method === 'stroke').length).toBeGreaterThanOrEqual(2);
+    expect(arcs[1]!.args.slice(0, 2)).toEqual([cx, cy]);
+  });
+
+  it('draws a hit pop ring when hitFlash is active', () => {
+    const ctx = renderCalls({
+      targets: [],
+      crosshair: { style: 'dot', size: 2, color: '#FFFFFF' },
+      hitFlash: 0.8,
+    });
+    expect(ctx.calls.filter(c => c.method === 'arc')).toHaveLength(3);
   });
 });
 

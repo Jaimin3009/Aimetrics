@@ -62,9 +62,18 @@ describe('ResultsScreen', () => {
 
   it('shows save status saved', () => {
     renderResults();
-    expect(screen.getByTestId('results-save-status')).toHaveTextContent(
-      'Session saved to database'
-    );
+    expect(screen.getByTestId('results-save-status')).toHaveTextContent('Saved locally');
+  });
+
+  it('renders a performance SVG chart when 2+ points are provided', () => {
+    renderResults({
+      performanceSeries: [
+        { label: '1', accuracyPct: 100 },
+        { label: '2', accuracyPct: 50 },
+        { label: '3', accuracyPct: 66.7 },
+      ],
+    });
+    expect(screen.getByRole('img', { name: /accuracy over drill progress/i })).toBeInTheDocument();
   });
 
   it('calls onPlayAgain, onBackToTraining, onViewDashboard', () => {

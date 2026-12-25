@@ -2,7 +2,7 @@
 // Returns the container element to render (full-screen overlay) plus
 // start/stop controls and the collected move events. Production-only path:
 // no test injection, no Date.now (timestamps from event.timeStamp).
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerLockShell } from '../../input/pointerLockShell';
 import { createPointerLockShell } from '../../input/pointerLockShell';
 
@@ -15,9 +15,19 @@ export interface PointerLockCaptureReturn {
   stop: () => { readonly dx: number; readonly dy: number; readonly t: number }[];
 }
 
-export function usePointerLockCapture(): PointerLockCaptureReturn {
+export interface UsePointerLockCaptureOptions {
+  readonly onUnlock?: () => void;
+}
+
+export function usePointerLockCapture(
+  options: UsePointerLockCaptureOptions = {}
+): PointerLockCaptureReturn {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const shellRef = useRef<PointerLockShell | null>(null);
+  const onUnlockRef = useRef(options.onUnlock);
+  useEffect(() => {
+    onUnlockRef.current = options.onUnlock;
+  }, [options.onUnlock]);
   const movesRef = useRef<{ readonly dx: number; readonly dy: number; readonly t: number }[]>([]);
   const [locked, setLocked] = useState(false);
   const [inputMode, setInputMode] = useState<'unadjusted' | 'adjusted' | null>(null);
@@ -42,6 +52,7 @@ export function usePointerLockCapture(): PointerLockCaptureReturn {
       onPause: () => {
         setLocked(false);
         setInputMode(null);
+        onUnlockRef.current?.();
       },
     });
     shellRef.current = shell;

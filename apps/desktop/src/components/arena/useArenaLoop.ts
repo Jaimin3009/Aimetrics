@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import type {
   createSessionEngine,
   SessionConfig,
@@ -57,6 +57,8 @@ export interface UseArenaLoopProps {
   readonly setDebugStats: Dispatch<SetStateAction<DebugStats>>;
   readonly setRefreshHz: Dispatch<SetStateAction<number>>;
   readonly soundEnabled: boolean;
+  readonly soundVolume?: number;
+  readonly arenaTheme?: 'daylight' | 'dark';
   readonly crosshair: {
     readonly style: CrosshairStyle;
     readonly size: number;
@@ -88,6 +90,8 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
     setDebugStats,
     setRefreshHz,
     soundEnabled,
+    soundVolume = 0.4,
+    arenaTheme = 'daylight',
     crosshair,
     target,
     onKeyDown,
@@ -95,6 +99,24 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
     defaultHfovDeg,
     hudThrottleMs,
   } = props;
+
+  // Keep visual & audio settings live inside the single rAF loop so Pause Settings changes take effect immediately.
+  const settingsRef = useRef({
+    soundEnabled,
+    soundVolume,
+    arenaTheme,
+    crosshair,
+    target,
+  });
+  useEffect(() => {
+    settingsRef.current = {
+      soundEnabled,
+      soundVolume,
+      arenaTheme,
+      crosshair,
+      target,
+    };
+  }, [soundEnabled, soundVolume, arenaTheme, crosshair, target]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -114,6 +136,8 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
           const eng = engineRef.current;
           if (eng && phaseRef.current === 'running') {
             eng.pause(performance.now());
+            shellRef.current?.exitLock();
+            phaseRef.current = 'paused';
             setPhase('paused');
           }
         },
@@ -133,6 +157,8 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
     let rafId: number | null = null;
     let stopped = false;
     let lastMs = performance.now();
+    let hitFlash = 0;
+    let missFlash = 0;
 
     const step = (nowMs: number) => {
       if (stopped) return;
@@ -144,10 +170,49 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
       }
       const eng = engineRef.current;
       const ctx = canvas.getContext('2d');
-      if (eng && ctx && shellNonNull) {
+      const live = settingsRef.current;
+      if (ctx && !eng) {
+        const viewport: ArenaViewport = {
+          cssWidth: canvas.clientWidth,
+          cssHeight: canvas.clientHeight,
+          devicePixelRatio: dpr,
+        };
+        renderArena(
+          ctx,
+          {
+            camera: { yawDeg: 0, pitchDeg: 0, hfovDeg: defaultHfovDeg },
+            targets: [],
+            crosshair: {
+              style: live.crosshair.style,
+              size: 0,
+              color: 'transparent',
+            },
+            targetColor: live.target.color,
+            colorblindSafe: live.target.colorblindSafe,
+            arenaTheme: live.arenaTheme,
+            hitFlash: 0,
+            missFlash: 0,
+            viewport,
+          },
+          scratchRef.current
+        );
+        lastMs = nowMs;
+      } else if (eng && ctx && shellNonNull) {
+        const dtMs = Math.max(0, Math.min(100, nowMs - lastMs));
         eng.tick(nowMs, nowMs - lastMs);
         const state = eng.getState(nowMs);
         lastMs = nowMs;
+
+        if (state.hits > lastShotsRef.current.hits) {
+          hitFlash = 1;
+          if (live.soundEnabled) playHitBeep(live.soundVolume);
+        } else if (state.misses > lastShotsRef.current.misses) {
+          missFlash = 1;
+          if (live.soundEnabled) playMissBeep(live.soundVolume);
+        }
+        lastShotsRef.current = { hits: state.hits, misses: state.misses };
+        hitFlash = Math.max(0, hitFlash - dtMs / 150);
+        missFlash = Math.max(0, missFlash - dtMs / 180);
 
         const viewport: ArenaViewport = {
           cssWidth: canvas.clientWidth,
@@ -164,23 +229,20 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
             },
             targets: state.activeTargets,
             crosshair: {
-              style: crosshair.style,
-              size: crosshair.size,
-              color: crosshair.color,
+              style: live.crosshair.style,
+              size: live.crosshair.size,
+              color: live.crosshair.color,
             },
-            targetColor: target.color,
-            colorblindSafe: target.colorblindSafe,
+            targetColor: live.target.color,
+            colorblindSafe: live.target.colorblindSafe,
+            arenaTheme: live.arenaTheme,
+            hitFlash,
+            missFlash,
             viewport,
           },
           scratchRef.current
         );
         eng.markRendered(nowMs);
-
-        if (soundEnabled) {
-          if (state.hits > lastShotsRef.current.hits) playHitBeep();
-          else if (state.misses > lastShotsRef.current.misses) playMissBeep();
-          lastShotsRef.current = { hits: state.hits, misses: state.misses };
-        }
 
         if (shouldUpdateHud(lastHudMsRef.current, nowMs, hudThrottleMs)) {
           lastHudMsRef.current = nowMs;

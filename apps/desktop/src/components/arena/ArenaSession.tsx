@@ -21,7 +21,7 @@ import { ArenaHud } from './ArenaHud';
 import { ArenaIdlePanel } from './ArenaIdlePanel';
 import { InputStatusBanner, PauseOverlay } from './InputStatusOverlays';
 import { DebugOverlay } from './DebugOverlay';
-import { ResultsScreen } from './ResultsScreen';
+import { ResultsScreen, type PerformancePoint } from './ResultsScreen';
 import { useArenaKeyboard } from './useArenaKeyboard';
 import { useArenaLoop, type DebugStats, type HudSnapshot } from './useArenaLoop';
 
@@ -57,6 +57,8 @@ export function ArenaSession({
     target,
     invertY,
     soundEnabled,
+    soundVolume,
+    arenaTheme,
     debugOverlay: debugOverlayEnabled,
   } = useSettingsStore();
   const { activeProfile } = useProfileStore();
@@ -78,6 +80,7 @@ export function ArenaSession({
   const phaseRef = useRef<SessionPhase>('idle');
   const finishedRef = useRef(false);
   const finalizingRef = useRef(false);
+  const resumeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const labCompleteRef = useRef(onLabComplete);
   const labFinishedRef = useRef<((state: SessionEngineState) => boolean) | null>(null);
   useEffect(() => {
@@ -96,11 +99,23 @@ export function ArenaSession({
   });
 
   const [phase, setPhase] = useState<SessionPhase>('idle');
+  const [resumeCountdown, setResumeCountdown] = useState<number | null>(null);
+
+  const clearResumeTimer = useCallback(() => {
+    if (resumeTimerRef.current !== null) {
+      clearInterval(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+    setResumeCountdown(null);
+  }, []);
+
+  useEffect(() => clearResumeTimer, [clearResumeTimer]);
 
   // Pause menu & background CSS animations while an aim drill is active so
   // input timing and frame pacing stay undisturbed.
   useEffect(() => {
-    const active = phase === 'countdown' || phase === 'running';
+    const active =
+      phase === 'idle' || phase === 'countdown' || phase === 'running' || phase === 'paused';
     document.body.classList.toggle('arena-active', active);
     return () => {
       document.body.classList.remove('arena-active');
@@ -140,46 +155,71 @@ export function ArenaSession({
     personalBest: PersonalBestRecord | null;
     personalBestUpdated: boolean;
     holdTrajectories?: readonly HoldTrajectory[];
+    performanceSeries?: readonly PerformancePoint[];
   } | null>(null);
 
   const handlePause = useCallback(() => {
     const eng = engineRef.current;
     if (eng && phaseRef.current === 'running') {
+      clearResumeTimer();
       eng.pause(performance.now());
+      shellRef.current?.exitLock();
       phaseRef.current = 'paused';
       setPhase('paused');
     }
-  }, []);
+  }, [clearResumeTimer]);
 
   const handleResume = useCallback(() => {
     const eng = engineRef.current;
-    if (eng && phaseRef.current === 'paused') {
-      eng.resume(performance.now());
-      setPhase('running');
-    }
+    if (!eng || phaseRef.current !== 'paused' || resumeTimerRef.current !== null) return;
+    void shellRef.current?.requestLock();
+    let remaining = 3;
+    setResumeCountdown(remaining);
+    resumeTimerRef.current = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        if (resumeTimerRef.current !== null) {
+          clearInterval(resumeTimerRef.current);
+          resumeTimerRef.current = null;
+        }
+        setResumeCountdown(null);
+        const currentEng = engineRef.current;
+        if (currentEng && phaseRef.current === 'paused') {
+          currentEng.resume(performance.now());
+          phaseRef.current = 'running';
+          setPhase('running');
+        }
+      } else {
+        setResumeCountdown(remaining);
+      }
+    }, 350);
   }, []);
 
   const handleRestart = useCallback(() => {
+    clearResumeTimer();
     const eng = engineRef.current;
     if (eng) {
       eng.restart(performance.now());
       finishedRef.current = false;
       finalizingRef.current = false;
+      phaseRef.current = 'countdown';
       setPhase('countdown');
       setResults(null);
     }
-  }, []);
+  }, [clearResumeTimer]);
 
   const handleExit = useCallback(() => {
+    clearResumeTimer();
     const eng = engineRef.current;
     if (eng) eng.abort(performance.now());
     shellRef.current?.exitLock();
     finishedRef.current = false;
     finalizingRef.current = false;
+    phaseRef.current = 'idle';
     setPhase('idle');
     setResults(null);
     onExit?.(modeOptions ?? {});
-  }, [modeOptions, onExit]);
+  }, [clearResumeTimer, modeOptions, onExit]);
 
   const finalizeSession = useCallback(
     async (state: SessionEngineState) => {
@@ -200,6 +240,14 @@ export function ArenaSession({
       try {
         const dataService = getDataService();
         const trials = engineRef.current!.getSummary().trials;
+        let runningHits = 0;
+        const performanceSeries: PerformancePoint[] = trials.map((t, i) => {
+          if (t.outcome === 'hit') runningHits += 1;
+          return {
+            label: String(i + 1),
+            accuracyPct: (runningHits / (i + 1)) * 100,
+          };
+        });
         const configHash = makeTrainingConfigHash({
           modeId: config.modeId,
           durationMs: config.durationMs,
@@ -239,11 +287,21 @@ export function ArenaSession({
           refreshHz: config.refreshHz,
           lowFps: state.lowFps,
           ...(holdTrajectories !== undefined ? { holdTrajectories } : {}),
+          performanceSeries,
           saveStatus: 'saved',
           personalBest: result.personalBest,
           personalBestUpdated: result.personalBestUpdated,
         });
       } catch {
+        const trials = engineRef.current?.getSummary().trials ?? [];
+        let runningHits = 0;
+        const performanceSeries: PerformancePoint[] = trials.map((t, i) => {
+          if (t.outcome === 'hit') runningHits += 1;
+          return {
+            label: String(i + 1),
+            accuracyPct: (runningHits / (i + 1)) * 100,
+          };
+        });
         setResults({
           mode: config.modeId,
           score: state.score,
@@ -255,6 +313,7 @@ export function ArenaSession({
           refreshHz: config.refreshHz,
           lowFps: state.lowFps,
           ...(holdTrajectories !== undefined ? { holdTrajectories } : {}),
+          performanceSeries,
           saveStatus: 'error',
           personalBest: null,
           personalBestUpdated: false,
@@ -358,6 +417,8 @@ export function ArenaSession({
     setDebugStats,
     setRefreshHz,
     soundEnabled,
+    soundVolume,
+    arenaTheme,
     crosshair,
     target,
     onKeyDown: handleKeyDown,
@@ -389,6 +450,7 @@ export function ArenaSession({
           modeOptions={modeOptions}
           onModeOptionsChange={setModeOptions}
           onStart={handleStart}
+          onBack={handleExit}
         />
       )}
 
@@ -413,6 +475,7 @@ export function ArenaSession({
           <ArenaHud
             visible={phase === 'running'}
             remainingMs={hud.remainingMs}
+            totalDurationMs={durationMs}
             score={hud.score}
             accuracy={hud.accuracy}
             hits={hud.hits}
@@ -437,19 +500,29 @@ export function ArenaSession({
               role="status"
               aria-label="Low FPS warning"
               data-testid="low-fps-warning"
-              className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[var(--color-red)] bg-[var(--color-red)]/10 px-3 py-2 text-sm text-[var(--color-red)] shadow-md"
+              className="pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded border border-[var(--color-red)]/60 bg-[rgba(9,9,11,0.84)] px-3 py-1.5 text-xs text-[var(--color-red)] shadow-md"
             >
               Low FPS &mdash; results may be less precise (p95 frame time &gt; 12 ms)
             </div>
           )}
-          {phase === 'paused' && (
-            <PauseOverlay
-              paused
-              onResume={handleResume}
-              onRestart={handleRestart}
-              onExit={handleExit}
-            />
-          )}
+          {phase === 'paused' &&
+            (resumeCountdown !== null ? (
+              <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/35">
+                <div
+                  data-testid="resume-countdown-overlay"
+                  className="font-display text-9xl font-bold text-[#ECEAE6]"
+                >
+                  {resumeCountdown}
+                </div>
+              </div>
+            ) : (
+              <PauseOverlay
+                paused
+                onResume={handleResume}
+                onRestart={handleRestart}
+                onExit={handleExit}
+              />
+            ))}
         </>
       )}
 

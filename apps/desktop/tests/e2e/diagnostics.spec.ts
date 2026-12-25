@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 
 test.describe('Diagnostics page + Calibration Wizard (E2E with test injector)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('menu-trigger').waitFor({ state: 'visible', timeout: 30000 });
     // Dismiss onboarding if present
     if ((await page.locator('[data-testid="onboarding-skip"]').count()) > 0) {
       await page.click('[data-testid="onboarding-skip"]');
@@ -12,6 +12,8 @@ test.describe('Diagnostics page + Calibration Wizard (E2E with test injector)', 
     }
     // The app uses hash routing; open the circle-reveal menu to reach diagnostics.
     await page.getByTestId('menu-trigger').click();
+    await expect(page.locator('.menu-overlay.is-open')).toBeVisible();
+    await page.waitForTimeout(350);
     await page.getByTestId('menu-link-diagnostics').click();
     await expect(page.locator('[data-testid="diagnostics-page"]')).toBeVisible();
   });

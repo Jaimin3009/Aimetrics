@@ -18,8 +18,10 @@ test.describe('Gridshot arena (E2E with test-only input injector)', () => {
   test('full session lifecycle: countdown -> running -> F3 overlay -> scripted hits/miss -> results -> persistence across reload', async ({
     page,
   }) => {
-    // Launch Gridshot arena
-    await page.click('[data-testid="start-gridshot"]');
+    // Launch Gridshot arena via expanded panel
+    await page.getByTestId('mode-card-gridshot').click();
+    await expect(page.getByTestId('training-panel-gridshot')).toBeVisible();
+    await page.getByTestId('start-gridshot').click();
     await expect(page.locator('[data-testid="arena-session"]')).toBeVisible();
     await expect(page.locator('[data-testid="btn-start-gridshot"]')).toBeVisible();
 
@@ -31,12 +33,12 @@ test.describe('Gridshot arena (E2E with test-only input injector)', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-testid="pause-overlay"]')).toBeVisible();
     await expect(
-      page.locator('[data-testid="pause-overlay"]').getByText('Click to resume')
+      page.locator('[data-testid="pause-overlay"]').getByText('Choose an option below to continue')
     ).toBeVisible();
     const resumeBtn = page.locator('[data-testid="btn-resume"]');
     await expect(resumeBtn).toBeVisible();
-    await resumeBtn.dispatchEvent('click');
-    await expect(page.locator('[data-testid="arena-hud"]')).toBeVisible();
+    await resumeBtn.click();
+    await expect(page.locator('[data-testid="arena-hud"]')).toBeVisible({ timeout: 5000 });
 
     // Helper to call test-only injector methods in the page context
     const inject = async (name: string, ...args: unknown[]) => {
@@ -92,10 +94,12 @@ test.describe('Gridshot arena (E2E with test-only input injector)', () => {
     // Personal best should have been updated (first session)
     await expect(page.locator('[data-testid="results-personal-best"]')).toBeVisible();
 
-    // Persistence across reload: personal best and last result survive
+    // Persistence across reload: personal best and last result survive inside expanded panel
     await page.reload();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('[data-testid="training-page"]')).toBeVisible();
-    await expect(page.getByText('250')).toBeVisible();
+    await page.getByTestId('mode-card-gridshot').click();
+    await expect(page.getByTestId('training-panel-gridshot')).toBeVisible();
+    await expect(page.getByTestId('pb-gridshot')).toContainText('250');
   });
 });

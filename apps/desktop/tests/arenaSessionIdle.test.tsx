@@ -54,8 +54,8 @@ describe('ArenaSession idle panel (mode wiring)', () => {
     expect(screen.getByTestId('arena-idle-title')).toHaveTextContent('Flick');
     expect(screen.getByTestId('arena-idle')).toBeInTheDocument();
     expect(screen.getByTestId('btn-start-flick')).toBeInTheDocument();
-    expect(screen.getByText('Intermediate')).toBeInTheDocument();
-    expect(screen.getByText(/40 trials/)).toBeInTheDocument();
+    expect(screen.getByTestId('arena-idle-title')).toHaveTextContent('Intermediate');
+    expect(screen.getByTestId('arena-idle-title')).toHaveTextContent(/40 trials/);
     unmount();
   });
 
@@ -68,8 +68,8 @@ describe('ArenaSession idle panel (mode wiring)', () => {
     await flushMockedRefreshRate();
     expect(screen.getByTestId('arena-idle-title')).toHaveTextContent('Gridshot');
     expect(screen.getByTestId('btn-start-gridshot')).toBeInTheDocument();
-    expect(screen.getByText('Beginner')).toBeInTheDocument();
-    expect(screen.getByText(/30s/)).toBeInTheDocument();
+    expect(screen.getByTestId('arena-idle-title')).toHaveTextContent('Beginner');
+    expect(screen.getByTestId('arena-idle-title')).toHaveTextContent(/30s/);
     unmount();
   });
 
@@ -93,7 +93,7 @@ describe('ArenaSession idle panel (mode wiring)', () => {
     );
     await flushMockedRefreshRate();
     expect(screen.getByTestId('difficulty-medium')).toBeInTheDocument();
-    expect(screen.getByTestId('difficulty-medium')).toHaveClass(/bg-\[var\(--accent-blue\)\]/);
+    expect(screen.getByTestId('difficulty-medium')).toHaveClass(/bg-\[var\(--crimson\)\]/);
     expect(screen.getByTestId('difficulty-easy')).toBeInTheDocument();
     expect(screen.getByTestId('difficulty-hard')).toBeInTheDocument();
     expect(screen.getByTestId('difficulty-expert')).toBeInTheDocument();
@@ -108,8 +108,8 @@ describe('ArenaSession idle panel (mode wiring)', () => {
     );
     await flushMockedRefreshRate();
     fireEvent.click(screen.getByTestId('difficulty-easy'));
-    expect(screen.getByTestId('difficulty-easy')).toHaveClass(/bg-\[var\(--accent-blue\)\]/);
-    expect(screen.getByTestId('difficulty-medium')).not.toHaveClass(/bg-\[var\(--accent-blue\)\]/);
+    expect(screen.getByTestId('difficulty-easy')).toHaveClass(/bg-\[var\(--crimson\)\]/);
+    expect(screen.getByTestId('difficulty-medium')).not.toHaveClass(/bg-\[var\(--crimson\)\]/);
     unmount();
   });
 
