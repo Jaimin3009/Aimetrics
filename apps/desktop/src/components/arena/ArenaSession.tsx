@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   createSessionEngine,
@@ -8,6 +8,7 @@ import {
   type SessionEngineState,
   type SessionPhase,
   type HoldTrajectory,
+  type SessionSummary,
 } from '@valo-sens-lab/engine';
 import type { PointerLockShell } from '../../input/pointerLockShell';
 import { createArenaScratch, type ArenaScratch } from '../../render/arenaRenderer';
@@ -32,6 +33,12 @@ export interface ArenaSessionProps {
   readonly modeId: string;
   readonly durationMs?: number;
   readonly modeOptions?: Record<string, unknown> | null;
+  readonly labConfig?: {
+    readonly seed: number;
+    readonly sens: number;
+    readonly finishAfterTrial?: boolean;
+  };
+  readonly onLabComplete?: (summary: SessionSummary) => void;
   /** Called when leaving the arena, with the final mode options so the menu
     can keep them in sync (and show matching personal bests). */
   readonly onExit?: (modeOptions: Record<string, unknown>) => void;
@@ -41,6 +48,8 @@ export function ArenaSession({
   modeId,
   durationMs: durationMsProp,
   modeOptions: initialModeOptions,
+  labConfig,
+  onLabComplete,
   onExit,
 }: ArenaSessionProps) {
   const {
@@ -69,6 +78,14 @@ export function ArenaSession({
   const phaseRef = useRef<SessionPhase>('idle');
   const finishedRef = useRef(false);
   const finalizingRef = useRef(false);
+  const labCompleteRef = useRef(onLabComplete);
+  const labFinishedRef = useRef<((state: SessionEngineState) => boolean) | null>(null);
+  useEffect(() => {
+    labCompleteRef.current = onLabComplete;
+    labFinishedRef.current = labConfig?.finishAfterTrial
+      ? state => state.phase === 'running' && state.trialCount > 0
+      : null;
+  }, [onLabComplete, labConfig?.finishAfterTrial]);
   const lastShotsRef = useRef({ hits: 0, misses: 0 });
   const hudRef = useRef<HudSnapshot>({
     remainingMs: 0,
@@ -158,6 +175,10 @@ export function ArenaSession({
     async (state: SessionEngineState) => {
       if (finalizingRef.current) return;
       finalizingRef.current = true;
+      if (labCompleteRef.current && engineRef.current) {
+        labCompleteRef.current(engineRef.current.getSummary());
+        return;
+      }
       const profile = activeProfile;
       const config = configRef.current;
       const holdTrajectories = state.extraMetrics['holdTrajectories'] as
@@ -255,11 +276,11 @@ export function ArenaSession({
           shell.exitLock();
           return;
         }
-        const seed = Math.floor(Math.random() * 1000000);
+        const seed = labConfig?.seed ?? Math.floor(Math.random() * 1000000);
         const config: SessionConfig = {
           modeId,
           seed,
-          sens: profile.sens,
+          sens: labConfig?.sens ?? profile.sens,
           countScale: profile.count_scale,
           hfovDeg: profile.hfov_deg,
           invertY,
@@ -284,7 +305,7 @@ export function ArenaSession({
       phaseRef.current = 'countdown';
       setPhase('countdown');
     },
-    [activeProfile, modeId, durationMs, invertY, refreshHz, modeOptions]
+    [activeProfile, modeId, durationMs, invertY, refreshHz, modeOptions, labConfig]
   );
 
   const handleStart = useCallback(() => {
@@ -331,6 +352,7 @@ export function ArenaSession({
     target,
     onKeyDown: handleKeyDown,
     finalizeSession,
+    labFinishedRef,
     defaultHfovDeg: DEFAULT_HFOV_DEG,
     hudThrottleMs: HUD_THROTTLE_MS,
   });

@@ -65,6 +65,7 @@ export interface UseArenaLoopProps {
   readonly target: { readonly color: string; readonly colorblindSafe: boolean };
   readonly onKeyDown: (e: KeyboardEvent) => void;
   readonly finalizeSession: (state: SessionEngineState) => void;
+  readonly labFinishedRef?: RefObject<((state: SessionEngineState) => boolean) | null>;
   readonly defaultHfovDeg: number;
   readonly hudThrottleMs: number;
 }
@@ -205,7 +206,10 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
           }));
         }
 
-        if (state.phase === 'finished' && !finishedRef.current) {
+        if (
+          (state.phase === 'finished' || props.labFinishedRef?.current?.(state)) &&
+          !finishedRef.current
+        ) {
           finishedRef.current = true;
           phaseRef.current = 'results';
           shellNonNull.exitLock();

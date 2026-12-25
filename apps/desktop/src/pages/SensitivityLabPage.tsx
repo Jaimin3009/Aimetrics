@@ -4,6 +4,9 @@ import { CardHeader, CardTitle, CardDescription, CardContent } from '../componen
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useProfileStore } from '../state/useProfileStore';
+import { LabRunnerView } from '../components/lab/LabRunnerView';
+import { getDataService } from '../data/appData';
+import type { LabRunState } from '@valo-sens-lab/engine';
 import {
   presetCandidates,
   createLabPlan,
@@ -57,6 +60,25 @@ function Editor({ profile }: { profile: { id: number; sens: number } }) {
     return w;
   });
   const [plan, setPlan] = useState<LabPlan | null>(null);
+  const [running, setRunning] = useState(false);
+  const [resumeError, setResumeError] = useState<string | null>(null);
+
+  const resumeSaved = async () => {
+    try {
+      const saved = await getDataService().getSetting<{ run: LabRunState }>(
+        `lab-runner:${profile.id}`
+      );
+      if (!saved?.run?.plan || ['completed', 'abandoned'].includes(saved.run.phase)) {
+        setResumeError('No unfinished Lab run found.');
+        return;
+      }
+      setPlan(saved.run.plan);
+      setRunning(true);
+      setResumeError(null);
+    } catch {
+      setResumeError('Could not load saved Lab progress.');
+    }
+  };
 
   const currentSens = profile.sens;
 
@@ -175,6 +197,19 @@ function Editor({ profile }: { profile: { id: number; sens: number } }) {
     full: { label: 'Full', time: 'Multiple sittings' },
   };
 
+  if (running && plan) {
+    return (
+      <LabRunnerView
+        plan={plan}
+        profileId={profile.id}
+        onClose={() => {
+          setRunning(false);
+          setPlan(null);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="lab-page" data-testid="sensitivity-lab-page">
       <h1>Sensitivity Lab</h1>
@@ -203,6 +238,7 @@ function Editor({ profile }: { profile: { id: number; sens: number } }) {
             ))}
           </div>
           <div className="lab-actions">
+            <Button onClick={() => setRunning(true)}>Start Lab run</Button>
             <Button variant="secondary" onClick={handleEdit}>
               Edit plan
             </Button>
@@ -332,6 +368,10 @@ function Editor({ profile }: { profile: { id: number; sens: number } }) {
             <Button onClick={handlePreview} disabled={!!validationError}>
               Preview schedule
             </Button>
+            <Button variant="secondary" onClick={() => void resumeSaved()}>
+              Resume saved run
+            </Button>
+            {resumeError && <p role="alert">{resumeError}</p>}
           </div>
         </>
       )}

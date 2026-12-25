@@ -998,3 +998,25 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 **Next** — Connect steps to real training sessions and the canvas, capture measured outcomes, then integrate rest controls and repository-backed checkpoints.
 
 **Open issues** — Only in-memory state and JSON round trips verified. No interactive run or disk resume yet. Existing jsdom Canvas warnings persist. Native checks remain open.
+
+### 2026-12-25 — Phase 6.1e: Lab canvas connection
+
+**Completed** — Added a Lab view that launches scheduled exercises in the arena with the planned seed and sensitivity. Lab sessions return their measured summaries without saving ordinary training records. The view advances the runner, displays rest and pause controls, and saves checkpoints through the existing settings repository. Resume loads the saved plan and completed exercises.
+
+**Checks**
+
+```text
+pnpm typecheck
+core, engine and desktop: exit 0
+pnpm lint
+All matched files use Prettier code style!
+pnpm test
+Test Files  44 passed (44)
+Tests  750 passed (750)
+```
+
+**Decisions** — Each exercise starts with a user action to request pointer lock. Leaving during an exercise retains the last completed checkpoint. The existing settings repository stores one checkpoint per profile.
+
+**Next** — Verify a full interactive Quick run and native disk resume, then connect analysis, recommendations and export.
+
+**Open issues** — Full browser and native Lab runs remain unverified. Unit tests emit existing jsdom Canvas warnings. Phase 6 remains unchecked.
