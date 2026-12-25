@@ -963,3 +963,38 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 **Next** — Phase 6 block runner, rest and saved progress.
 
 **Open issues** — Preview may require scrolling. At 1280×820 its bottom edge starts about 6 px below the viewport. Native checks remain open. jsdom Canvas warnings persist. No run execution or results yet.
+
+## 2026-12-25 11:56 IST — Phase 6.1d runner state and target settings
+
+**Completed** — OpenCode implemented the pure run progression logic in packages/engine/src/labRunner.ts and exported it through index.ts. Added packages/engine/tests/labRunner.test.ts. Practice is marked unrecorded. Each block has 65 scored steps after practice, using the scheduled sensitivity and the shared round seed. Rest starts only between blocks, with skip at 10 seconds and automatic continuation at 20 seconds. Pause and resume preserve the current step or rest state. Abandon and completion are terminal.
+
+**Checks**
+
+```text
+pnpm exec vitest run packages/engine/tests/labRunner.test.ts
+Tests  10 passed (10)
+Independent Node assertions on the built engine across all presets and 2–10 candidates
+{ steps: 28512, blocks: 432, rests: 405 }
+pnpm lint
+All matched files use Prettier code style!
+pnpm typecheck
+types=0
+pnpm test
+Test Files  43 passed (43)
+Tests  749 passed (749)
+pnpm --filter @valo-sens-lab/engine build
+Tests  140 passed (140)
+Type Errors  no errors
+pnpm build
+✓ built in 753ms
+cargo clippy -- -D warnings
+Finished `dev` profile [optimized + debuginfo] target(s) in 13.68s
+cargo test
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+```
+
+**Decisions** — The caller supplies elapsed milliseconds and signals trial completion. Timed steps enforce minimum durations. A zero duration identifies an outcome-driven step. Each round repeats the same target settings for every candidate.
+
+**Next** — Connect steps to real training sessions and the canvas, capture measured outcomes, then integrate rest controls and repository-backed checkpoints.
+
+**Open issues** — Only in-memory state and JSON round trips verified. No interactive run or disk resume yet. Existing jsdom Canvas warnings persist. Native checks remain open.

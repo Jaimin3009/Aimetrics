@@ -81,3 +81,5 @@ export type {
 } from './types.js';
 
 export const ENGINE_NAME = '@valo-sens-lab/engine';
+
+export * from './labRunner.js';
