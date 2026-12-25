@@ -37,6 +37,18 @@ export default defineConfig({
           setupFiles: ['apps/desktop/tests/setup.ts'],
         },
       },
+      {
+        test: {
+          name: 'metric-registry',
+          include: ['packages/metric-registry/tests/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'riot-adapter',
+          include: ['packages/riot-adapter/tests/**/*.test.ts'],
+        },
+      },
     ],
   },
 });

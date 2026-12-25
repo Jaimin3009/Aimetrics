@@ -7,6 +7,7 @@ export { createPersonalBestsRepo } from './personalBestsRepo';
 export { createTrainingPlansRepo } from './trainingPlansRepo';
 export { createDiagnosticsRepo } from './diagnosticsRepo';
 export { createMaintenanceRepo } from './maintenanceRepo';
+export { createTrackerRepo } from './trackerRepo';
 
 export type {
   Profile,
@@ -25,3 +26,17 @@ export type {
   DiagnosticRecord,
   ExportBundleV1,
 } from '../schemas';
+export type {
+  TrackerSource,
+  SyncStatus,
+  TrackerAvailabilityState,
+  MatchResult,
+  SyncedMatchRecord,
+  MatchPlayerStatsRecord,
+  CachedContentRecord,
+  SyncStateRecord,
+  LocalMetricSnapshotRecord,
+  SyncedMatchWithStats,
+  UpsertMatchInput,
+  ListMatchesQuery,
+} from './trackerRepo';

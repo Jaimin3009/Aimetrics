@@ -22,6 +22,8 @@
     "zustand": "5.1.0",
     "@valo-sens-lab/core": "workspace:*",
     "@valo-sens-lab/engine": "workspace:*",
+    "@valo-sens-lab/metric-registry": "workspace:*",
+    "@valo-sens-lab/riot-adapter": "workspace:*",
     "valibot": "1.6.0"
   },
   "devDependencies": {

@@ -144,16 +144,17 @@ test.describe('Sidebar Navigation', () => {
     await expect(page.locator('[data-testid="settings-page"] h1')).toContainText('Settings');
   });
 
-  test('should navigate to Tracker page with Coming Soon badge', async ({ page }) => {
+  test('should navigate to Tracker page with Stage 2 mock banner and controls', async ({
+    page,
+  }) => {
     await page.click('[data-testid="nav-tracker"]');
     await expect(page.locator('[data-testid="tracker-page"]')).toBeVisible();
     await expect(page.locator('[data-testid="tracker-page"] h1')).toContainText('Valorant Tracker');
-    await expect(page.locator('[data-testid="tracker-page"] .badge-warn')).toContainText(
-      'Coming Soon'
+    await expect(page.locator('[data-testid="mock-data-banner"]')).toContainText(
+      'SAMPLE / FICTIONAL DATA'
     );
-    await expect(page.locator('[data-testid="tracker-page"]')).toContainText(
-      'Valorant Tracker — Coming Soon (Stage 2)'
-    );
+    await expect(page.getByRole('button', { name: 'Sync Sample Data' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Match History' })).toBeVisible();
   });
 
   test('should have active state on current page', async ({ page }) => {

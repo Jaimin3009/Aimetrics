@@ -71,6 +71,58 @@ fn migration_registration_is_valid() {
 
     // eDPI is always computed, never a typed column (Section 1.1).
     assert!(!sql.contains("edpi"), "eDPI must not be a typed column");
+
+    // Stage 2 migration (version 2): optional tracker tables.
+    assert!(
+        migrations.len() >= 2,
+        "stage 2 migration must be registered"
+    );
+    let m2 = &migrations[1];
+    assert_eq!(m2.version, 2, "tracker migration must be version 2");
+    assert!(
+        matches!(m2.kind, tauri_plugin_sql::MigrationKind::Up),
+        "tracker migration must be MigrationKind::Up"
+    );
+    let sql2 = m2.sql;
+    for table in [
+        "synced_matches",
+        "match_player_stats",
+        "cached_content",
+        "sync_state",
+        "local_metric_snapshots",
+    ] {
+        assert!(
+            sql2.contains(&format!("CREATE TABLE IF NOT EXISTS {table}")),
+            "missing Stage 2 table {table}"
+        );
+    }
+    for index in [
+        "idx_synced_matches_profile_id",
+        "idx_synced_matches_profile_started",
+        "idx_synced_matches_map_name",
+        "idx_match_player_stats_synced_match_id",
+        "idx_match_player_stats_profile_id",
+        "idx_match_player_stats_agent",
+        "idx_sync_state_profile_id",
+        "idx_local_metric_snapshots_profile_id",
+        "idx_local_metric_snapshots_metric_date",
+    ] {
+        assert!(sql2.contains(index), "missing Stage 2 index {index}");
+    }
+    assert!(
+        sql2.contains("UNIQUE(profile_id, source, match_id)"),
+        "missing idempotent match uniqueness constraint"
+    );
+    assert!(
+        sql2.contains("UNIQUE(synced_match_id, profile_id)"),
+        "missing idempotent match stats uniqueness constraint"
+    );
+    assert!(
+        sql2.contains(
+            "(source = 'mock' AND is_mock = 1) OR (source = 'riot_official' AND is_mock = 0)"
+        ),
+        "missing mock/official consistency CHECK constraint"
+    );
 }
 
 #[test]
