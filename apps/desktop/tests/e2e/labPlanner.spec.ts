@@ -4,7 +4,8 @@ test.describe('Sensitivity Lab planner', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('onboarding-skip').click();
-    await page.getByTestId('nav-sensitivity-lab').click();
+    await page.getByTestId('menu-trigger').click();
+    await page.getByTestId('menu-link-sensitivity-lab').click();
   });
 
   test('opens on Quick plan with four candidate spinbuttons', async ({ page }) => {

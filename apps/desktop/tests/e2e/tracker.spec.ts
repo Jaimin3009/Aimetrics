@@ -4,11 +4,12 @@ test.describe('Tracker UI (Stage 2 mock data)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    // Dismiss onboarding if present so the sidebar is reachable
+    // Dismiss onboarding if present, then open the single circle-reveal menu
     if ((await page.locator('[data-testid="onboarding-skip"]').count()) > 0) {
       await page.getByTestId('onboarding-skip').click();
     }
-    await page.getByTestId('nav-tracker').click();
+    await page.getByTestId('menu-trigger').click();
+    await page.getByTestId('menu-link-tracker').click();
     await expect(page.locator('[data-testid="tracker-page"]')).toBeVisible();
   });
 
@@ -63,6 +64,8 @@ test.describe('Tracker UI (Stage 2 mock data)', () => {
     await expect(page.getByText('Not conclusive').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Rank & Status' }).click();
-    await expect(page.getByText('Not authorized — requires approved Riot access').first()).toBeVisible();
+    await expect(
+      page.getByText('Not authorized — requires approved Riot access').first()
+    ).toBeVisible();
   });
 });

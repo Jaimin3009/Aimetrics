@@ -9,7 +9,8 @@ test.describe('Gridshot arena (E2E with test-only input injector)', () => {
       await page.click('[data-testid="onboarding-skip"]');
       await page.waitForTimeout(500);
     }
-    await page.click('[data-testid="nav-training"]');
+    await page.getByTestId('menu-trigger').click();
+    await page.getByTestId('menu-link-training').click();
     await page.waitForSelector('[data-testid="training-page"]', { timeout: 15000 });
     await expect(page.locator('[data-testid="training-page"]')).toBeVisible();
   });

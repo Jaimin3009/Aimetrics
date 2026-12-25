@@ -10,8 +10,9 @@ test.describe('Diagnostics page + Calibration Wizard (E2E with test injector)', 
       await page.click('[data-testid="onboarding-skip"]');
       await page.waitForTimeout(500);
     }
-    // The app uses hash routing; click the sidebar link to reach diagnostics.
-    await page.click('[data-testid="nav-diagnostics"]');
+    // The app uses hash routing; open the circle-reveal menu to reach diagnostics.
+    await page.getByTestId('menu-trigger').click();
+    await page.getByTestId('menu-link-diagnostics').click();
     await expect(page.locator('[data-testid="diagnostics-page"]')).toBeVisible();
   });
 

@@ -14,7 +14,8 @@ test.describe('Sensitivity Lab quick run', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.getByTestId('onboarding-skip').click();
-    await page.getByTestId('nav-sensitivity-lab').click();
+    await page.getByTestId('menu-trigger').click();
+    await page.getByTestId('menu-link-sensitivity-lab').click();
     await expect(page.getByTestId('sensitivity-lab-page')).toBeVisible({ timeout: 15000 });
 
     await page.getByRole('button', { name: 'Preview schedule' }).click();
