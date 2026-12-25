@@ -203,6 +203,17 @@ export function useArenaLoop(props: UseArenaLoopProps): void {
         const state = eng.getState(nowMs);
         lastMs = nowMs;
 
+        // Guard against engine resets (restart / play again) so hit/miss feedback never goes silent.
+        if (state.hits < lastShotsRef.current.hits || state.misses < lastShotsRef.current.misses) {
+          lastShotsRef.current = { hits: state.hits, misses: state.misses };
+        }
+        // Guard against engine resets (restart / play again) so hit/miss feedback never goes silent.
+        if (
+          state.hits < lastShotsRef.current.hits ||
+          state.misses < lastShotsRef.current.misses
+        ) {
+          lastShotsRef.current = { hits: state.hits, misses: state.misses };
+        }
         if (state.hits > lastShotsRef.current.hits) {
           hitFlash = 1;
           if (live.soundEnabled) playHitBeep(live.soundVolume);

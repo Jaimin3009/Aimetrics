@@ -272,6 +272,29 @@ describe('createPointerLockShell', () => {
         { type: 'down', t: 100, button: 0 },
       ]);
     });
+
+    it('emits a single down event even when captured on document and element', async () => {
+      await shell.requestLock();
+      const evt = pointerDown(2500, 0);
+      element.dispatchEvent(evt);
+      expect(downCalls(onInput.mock.calls.map(([e]) => e))).toEqual([
+        { type: 'down', t: 2500, button: 0 },
+      ]);
+    });
+
+    it('syncs movementX/movementY on pointerdown before emitting the shot', async () => {
+      await shell.requestLock();
+      const evt = new Event('pointerdown', { bubbles: true }) as PointerEvent;
+      Object.defineProperty(evt, 'timeStamp', { value: 3000 });
+      Object.defineProperty(evt, 'button', { value: 0 });
+      Object.defineProperty(evt, 'movementX', { value: 12 });
+      Object.defineProperty(evt, 'movementY', { value: -4 });
+      element.dispatchEvent(evt);
+      expect(onInput.mock.calls.map(([e]) => e)).toEqual([
+        { type: 'move', t: 3000, dx: 12, dy: -4 },
+        { type: 'down', t: 3000, button: 0 },
+      ]);
+    });
   });
 
   describe('exitLock and dispose', () => {

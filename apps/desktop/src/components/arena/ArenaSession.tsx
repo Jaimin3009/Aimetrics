@@ -17,6 +17,7 @@ import { useProfileStore } from '../../state/useProfileStore';
 import { getDataService, makeTrainingConfigHash } from '../../data/appData';
 import type { PersonalBestRecord } from '../../data/schemas';
 import { menuModeFor } from '../training/modeCatalog';
+import { getAudioContext } from './arenaAudio';
 import { ArenaHud } from './ArenaHud';
 import { ArenaIdlePanel } from './ArenaIdlePanel';
 import { InputStatusBanner, PauseOverlay } from './InputStatusOverlays';
@@ -199,7 +200,9 @@ export function ArenaSession({
     clearResumeTimer();
     const eng = engineRef.current;
     if (eng) {
+      void shellRef.current?.resume(performance.now()).catch(() => undefined);
       eng.restart(performance.now());
+      lastShotsRef.current = { hits: 0, misses: 0 };
       finishedRef.current = false;
       finalizingRef.current = false;
       phaseRef.current = 'countdown';
@@ -213,6 +216,7 @@ export function ArenaSession({
     const eng = engineRef.current;
     if (eng) eng.abort(performance.now());
     shellRef.current?.exitLock();
+    lastShotsRef.current = { hits: 0, misses: 0 };
     finishedRef.current = false;
     finalizingRef.current = false;
     phaseRef.current = 'idle';
@@ -365,16 +369,24 @@ export function ArenaSession({
       }
       if (restart) {
         eng.restart(now);
+        lastShotsRef.current = { hits: 0, misses: 0 };
         finishedRef.current = false;
         finalizingRef.current = false;
         setResults(null);
       } else {
+        lastShotsRef.current = { hits: 0, misses: 0 };
         eng.start(now);
+      }
+      if (soundEnabled) {
+        const audio = getAudioContext();
+        if (audio?.state === 'suspended') {
+          void audio.resume().catch(() => undefined);
+        }
       }
       phaseRef.current = 'countdown';
       setPhase('countdown');
     },
-    [activeProfile, modeId, durationMs, invertY, refreshHz, modeOptions, labConfig]
+    [activeProfile, modeId, durationMs, invertY, refreshHz, modeOptions, labConfig, soundEnabled]
   );
 
   const handleStart = useCallback(() => {

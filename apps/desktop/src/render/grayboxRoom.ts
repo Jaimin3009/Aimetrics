@@ -117,7 +117,7 @@ function drawRoomTilesBackWall(
 ): void {
   const light = isDaylight ? '#565a60' : '#181b20';
   const dark = isDaylight ? '#474a4f' : '#121519';
-  const gridLine = isDaylight ? 'rgba(20, 22, 26, 0.22)' : 'rgba(90, 98, 112, 0.28)';
+  const gridLine = isDaylight ? undefined : 'rgba(90, 98, 112, 0.28)';
   const cols = Math.ceil((HALF_W * 2) / TILE);
   const rows = Math.ceil((CEIL_Y - LEDGE_TOP_Y) / TILE);
 
@@ -160,7 +160,7 @@ function drawRoomLedge(ctx: CanvasRenderingContext2D, view: CameraView, isDaylig
   const topB = isDaylight ? '#6e7073' : '#1b1f25';
   const frontA = isDaylight ? '#595b60' : '#181b20';
   const frontB = isDaylight ? '#4c4e53' : '#121519';
-  const gridLine = isDaylight ? 'rgba(20, 22, 26, 0.24)' : 'rgba(92, 100, 114, 0.28)';
+  const gridLine = isDaylight ? undefined : 'rgba(92, 100, 114, 0.28)';
   const cols = Math.ceil((HALF_W * 2) / TILE);
 
   for (let c = 0; c < cols; c++) {
@@ -205,7 +205,7 @@ function drawRoomLedge(ctx: CanvasRenderingContext2D, view: CameraView, isDaylig
 function drawRoomFloor(ctx: CanvasRenderingContext2D, view: CameraView, isDaylight: boolean): void {
   const cols = Math.ceil((HALF_W * 2) / TILE);
   const rows = Math.ceil((LEDGE_Z - NEAR_Z) / TILE);
-  const gridLine = isDaylight ? 'rgba(26, 28, 34, 0.2)' : 'rgba(104, 114, 130, 0.34)';
+  const gridLine = isDaylight ? undefined : 'rgba(104, 114, 130, 0.34)';
 
   for (let r = 0; r < rows; r++) {
     const z0 = NEAR_Z + r * TILE;
@@ -251,7 +251,7 @@ function drawRoomSideWalls(
 ): void {
   const rows = Math.ceil((CEIL_Y - FLOOR_Y) / TILE);
   const depthSteps = Math.ceil((WALL_Z - NEAR_Z) / TILE);
-  const gridLine = isDaylight ? 'rgba(20, 22, 26, 0.2)' : 'rgba(90, 98, 112, 0.26)';
+  const gridLine = isDaylight ? undefined : 'rgba(90, 98, 112, 0.26)';
 
   for (const side of [-1, 1] as const) {
     const x = side * HALF_W;
@@ -288,7 +288,7 @@ function drawRoomCeiling(
 ): void {
   const cols = Math.ceil((HALF_W * 2) / TILE);
   const rows = Math.ceil((WALL_Z - 6.5) / TILE);
-  const gridLine = isDaylight ? 'rgba(24, 26, 30, 0.2)' : 'rgba(84, 92, 108, 0.22)';
+  const gridLine = isDaylight ? undefined : 'rgba(84, 92, 108, 0.22)';
   const light = isDaylight ? '#62656a' : '#14171c';
   const dark = isDaylight ? '#55585d' : '#101217';
 

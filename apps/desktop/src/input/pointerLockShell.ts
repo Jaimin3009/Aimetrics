@@ -84,6 +84,7 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
 
   const rawMoveTimes: number[] = [];
   const coalescedMoveTimes: number[] = [];
+  const seenDownEvents = new WeakSet<Event>();
 
   const pause = (reason: string): void => {
     paused = true;
@@ -140,6 +141,7 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
   };
 
   const handlePointerDown = (event: PointerEvent): void => {
+    if (seenDownEvents.has(event)) return;
     if (event.button !== 0) return;
     const isLocked = locked || document.pointerLockElement === element;
     if (paused || !isLocked) return;
@@ -148,6 +150,7 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
       if (elapsed >= 0 && elapsed < ACCIDENTAL_CLICK_GUARD_MS) return;
       resumedAtMs = null;
     }
+    seenDownEvents.add(event);
     const dx = event.movementX || 0;
     const dy = event.movementY || 0;
     if (dx !== 0 || dy !== 0) {
@@ -162,14 +165,15 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
   };
 
   const handleDocumentPointerDown = (event: PointerEvent): void => {
-    if (event.target === element) return;
-    if (document.pointerLockElement !== element) return;
+    if (document.pointerLockElement !== element && !locked) return;
+    // Only intercept clicks inside the locked session (not unrelated UI before lock).
+    if (document.pointerLockElement !== element && event.target !== element) return;
     handlePointerDown(event);
   };
 
   element.addEventListener('pointermove', handlePointerMove);
   element.addEventListener('pointerdown', handlePointerDown);
-  document.addEventListener('pointerdown', handleDocumentPointerDown);
+  document.addEventListener('pointerdown', handleDocumentPointerDown, { capture: true });
   document.addEventListener('pointerlockchange', handlePointerLockChange);
   document.addEventListener('pointerlockerror', handlePointerLockError);
   window.addEventListener('blur', handleWindowBlur);
@@ -231,7 +235,7 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
   function dispose(): void {
     element.removeEventListener('pointermove', handlePointerMove);
     element.removeEventListener('pointerdown', handlePointerDown);
-    document.removeEventListener('pointerdown', handleDocumentPointerDown);
+    document.removeEventListener('pointerdown', handleDocumentPointerDown, { capture: true });
     document.removeEventListener('pointerlockchange', handlePointerLockChange);
     document.removeEventListener('pointerlockerror', handlePointerLockError);
     window.removeEventListener('blur', handleWindowBlur);
