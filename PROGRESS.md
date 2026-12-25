@@ -66,9 +66,19 @@ Checklist copied from `NEMOTRON_PROMPT.md` Section 20. Tick items only when veri
 
 ### Phase 9 — Metric registry, mock adapter, tracker UI, local DB migration, sync engine against mocks.
 
+- [x] `packages/metric-registry` (`0.1.0`, zero external deps) with derived calculators, `UNAVAILABLE`/`PARTIAL` HS% gating, `deaths === 0` K/D guard, and `coachFacts.ts`.
+- [x] `packages/riot-adapter` (`0.1.0`, zero external deps) with `MockRiotAdapter` (fictional fixtures), `RealRiotAdapter` (`NOT_IMPLEMENTED_UNTIL_APPROVED` stubs), and manual-only `runManualSync`.
+- [x] Local DB migration `002_stage2_tracker.sql` (5 tables, FKs, indexes, `UNIQUE`, mock/official `CHECK` constraints) registered in `lib.rs` and tested in `migration_test.rs` + `trackerRepo.ts`.
+- [x] Tabbed desktop Tracker UI (`TrackerPage.tsx`, `components/tracker/`) with persistent `SAMPLE / FICTIONAL DATA` banner, registry-driven metrics, honest `"Unavailable"` / `"Not conclusive"` / rank-gated states, and private-by-default preview.
+
 ### Phase 10 — Backend with mock auth, consent, privacy enforcement, public profile endpoints, tests.
 
+- [x] `apps/backend` (Fastify `5.12.10`, `pg` `8.23.1`, Valibot `1.6.0`, `@types/pg` `8.23.1`), migration `001_initial.sql` (9 tables, `CHECK (is_mock = TRUE)`), mock-RSO CSRF auth, consent, link/unlink, sync jobs, private-by-default public profile endpoints, export/delete cascade, secret-redacted logging, rate limiting, and Docker self-hosting files. (Tested against in-memory repo; live Postgres/Docker run pending.)
+
 ### Phase 11 — Website, legal drafts, Riot application checklist, STAGE2_REPORT.md. STOP.
+
+- [x] `docs/riot-api.md`, `docs/riot-application-checklist.md`, `docs/terms-draft.md` (`NEEDS HUMAN/LEGAL REVIEW`), `docs/dependencies.md`, and zero-dependency static `apps/website/` (8 HTML pages, 0 broken links, 0 external URLs).
+- [x] `STAGE2_REPORT.md` written with real verification evidence. **STOPPED before Stage 3 awaiting Riot approval.**
 
 ## Stage 3 (only after the human confirms Riot approval)
 
@@ -1109,3 +1119,25 @@ Decisions: Left Windows installer checkbox unchecked because NSIS/WiX tools are 
 Next: Address release/installer items (NSIS/WiX or CI installer, `parse5`, `cargo-audit`, `0.1.0` version bump) and human checklist, then **STOP and wait for `START STAGE 2`**.
 
 Open issues: NSIS/WiX installer not built locally; `parse5` dev-only advisory; `cargo-audit` not installed; versions remain `0.0.0`; 29 unchecked items in `docs/HUMAN_TESTS.md`.
+
+### 2026-12-25 — Stage 2 complete (Phases 9, 10, 11): Mock Tracker, Backend, Website & Riot Docs
+
+Changed: `packages/metric-registry/*`, `packages/riot-adapter/*`, `vitest.config.ts`, `apps/desktop/package.json`, `apps/desktop/src-tauri/{migrations/002_stage2_tracker.sql,src/lib.rs,src/migration_test.rs}`, `apps/desktop/src/data/repositories/{trackerSchemas.ts,trackerRepo.ts,index.ts}`, `apps/desktop/src/components/tracker/*`, `apps/desktop/src/pages/TrackerPage.tsx`, `apps/desktop/tests/{trackerRepo.test.ts,trackerPage.test.tsx,e2e/navigation.spec.ts}`, `apps/backend/*`, `apps/website/*`, `docs/{riot-api.md,riot-application-checklist.md,terms-draft.md,dependencies.md}`, `STAGE2_REPORT.md`, `PROGRESS.md`
+
+Commands run (verified by `@verifier` #46/#52/#55/#62/#64 and `@lab-ui` #61):
+- `pnpm typecheck` (EXIT 0)
+- `pnpm test` across all 5 projects (EXIT 0 — 59/59 files, 849/849 passed, 18.31s)
+- `pnpm --filter @valo-sens-lab/backend typecheck` (EXIT 0); `pnpm --filter @valo-sens-lab/backend test` (EXIT 0 — 3/3 files, 12/12 passed, 2.53s)
+- `pnpm exec playwright test --config apps/desktop/playwright.config.ts tests/e2e/navigation.spec.ts --reporter=line` (35 passed, 41.6s)
+- Rust `cargo fmt --check; cargo clippy -- -D warnings; cargo test` (EXIT 0 — 2/2 passed)
+- `pnpm build` (EXIT 0 — 183 modules, 747ms; 17 JS + 2 CSS, 0 `.map`, 0 injectors, 0 forbidden constant, 728,699 B / 711.62 KB, gzip 214,492 B / 209.46 KB)
+- `apps/website` & Phase 11 docs: Prettier EXIT 0, 0 broken links, 0 external URLs, 0 secrets
+- `pnpm lint` (EXIT 1 in #64: 17 errors in `apps/backend/dist/**` + 2 in `apps/website/site.js`; ESLint config fix in progress via #65)
+
+Results: All Stage 2 packages, DB migration 002, Tracker UI, mock-RSO backend, static website, and Riot policy docs verified cleanly with zero Riot keys, secrets, or real Riot API calls.
+
+Decisions: Strictly isolated mock vs official data via DB `CHECK` constraints, `RealRiotAdapter` stubs (`NOT_IMPLEMENTED_UNTIL_APPROVED`), and persistent `SAMPLE / FICTIONAL DATA` UI labels. Recorded all Stage 2 dependencies in `docs/dependencies.md`.
+
+Next: Complete `eslint.config.js` fix (#65), then **STOP before Stage 3 (Phase 12) awaiting human confirmation of official Riot API/RSO approval.**
+
+Open issues: Live PostgreSQL/Docker run not tested locally; full Tracker E2E beyond navigation pending; legal review pending for `docs/terms-draft.md` & privacy docs; Stage 1 installer/`parse5`/`cargo-audit`/`0.0.0`/29 human tests remain open.

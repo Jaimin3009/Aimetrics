@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Features — Valo Sens Lab</title>
+    <meta
+      name="description"
+      content="Aim trainer modes, Sensitivity Lab protocol, mouse diagnostics, local analytics, rule-based coach, and gated Stage 2 tracker overview."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="nav-bar container">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">+</span>
+          <span>Valo <span class="accent">Sens</span> Lab</span>
+        </a>
+        <button
+          type="button"
+          class="nav-toggle"
+          data-nav-toggle
+          aria-expanded="false"
+          aria-controls="site-nav"
+        >
+          Menu
+        </button>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="site-nav" data-nav-links>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html" aria-current="page">Features</a></li>
+            <li><a href="download.html">Download</a></li>
+            <li><a href="docs.html">Docs</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="terms.html">Terms</a></li>
+            <li><a href="support.html">Support</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <div class="page-header">
+        <h1>Features</h1>
+        <p>
+          Honest overview of what is built in Stage 1 (offline desktop app) and what is in mock
+          Stage 2 development pending official Riot approval.
+        </p>
+      </div>
+
+      <section class="section">
+        <h2>Stage 1 &mdash; Offline Core <span class="badge badge-ok">Implemented</span></h2>
+        <div class="grid-2">
+          <article class="card">
+            <h3>13 First-Person Aim Training Modes</h3>
+            <p>
+              Canvas 2D rotating-camera engine using Pointer Lock with
+              <code>unadjustedMovement: true</code> (and visible fallback warning when unavailable).
+            </p>
+            <ul>
+              <li>Gridshot, Microshot, Flick, Precision, Tracking, Headshot, Reflex</li>
+              <li>Crosshair Stability (with trajectory plot), Sixshot, Moving Target</li>
+              <li>Close-range Flick, Target Switching, and Valorant-style Practice</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Controlled Sensitivity Lab</h3>
+            <p>
+              Structured experiments comparing 2&ndash;10 candidates in <code>0.01</code> steps with
+              Quick, Standard, and Full presets.
+            </p>
+            <ul>
+              <li>Williams-design balanced block ordering and shared round seeds</li>
+              <li>Blind mode ON by default (labels A, B, C&hellip;)</li>
+              <li>20 s enforced rest (skip after 10 s), checkpoint/resume across restarts</li>
+              <li>Robust z-score normalization, SE bars, plateau range, confidence rules</li>
+              <li>Feasibility, edge-bias, and fatigue warnings plus JSON/CSV export</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Calibration &amp; Mouse Diagnostics</h3>
+            <p>
+              Measure your mouse baseline locally without modifying OS settings. Jitter tests are
+              measurement tools only, never medical assessments.
+            </p>
+            <ul>
+              <li>Profile check, idle noise test, swipe distance DPI check</li>
+              <li>Optional <code>countScale</code> correction (never auto-applied)</li>
+              <li>Acceleration check and browser event-rate estimate</li>
+              <li>Stability hold, click-response, and movement smoothness tests</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Local Analytics, Coach &amp; Daily Plan</h3>
+            <p>
+              All insights derive strictly from your local history in SQLite
+              (<code>valo_sens_lab.db</code>).
+            </p>
+            <ul>
+              <li>SVG line, bar, sparkline, and scatter charts with &plusmn;1 SE bars</li>
+              <li>Canvas 2D stability trajectory plot and like-for-like personal bests</li>
+              <li>Rule-based coaching cards separating measured facts from suggestions</li>
+              <li>Strict 3-session minimum before making any trend claim</li>
+              <li>Adaptive daily plan with neutral, non-guilt streak tracking</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>
+          Stage 2 &mdash; Optional Tracker <span class="badge badge-warn">Mock Data Only</span>
+        </h2>
+        <div class="card">
+          <p>
+            The optional VALORANT tracker is architecturally separate from the offline trainer.
+            Because personal VALORANT API keys are not offered and official production + RSO
+            approval does not exist yet, Stage 2 uses <strong>fictional mock data</strong> and mock
+            authentication only.
+          </p>
+          <ul>
+            <li>Metric registry labeling every metric by source and availability state</li>
+            <li>Private-by-default profile settings with field-level visibility toggles</li>
+            <li>Instant unpublish, data export, and cascading account deletion</li>
+            <li>Real Riot integration (Stage 3) remains strictly gated until approved</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Explicit Non-Goals</h2>
+        <div class="card">
+          <ul>
+            <li>No Valorant memory reading, code injection, overlays, hooks, or automation.</li>
+            <li>No live opponent scouting or real-time in-match advantages.</li>
+            <li>No telemetry, ads, or remote font/asset tracking.</li>
+            <li>No Riot API keys or RSO secrets in the desktop client or website bundle.</li>
+            <li>No Riot logos, art, or official assets.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <h3>Valo Sens Lab</h3>
+            <p>
+              Open-source Windows desktop aim trainer and sensitivity lab built with Tauri 2, React,
+              TypeScript, Canvas 2D, and SQLite.
+            </p>
+          </div>
+          <div>
+            <h3>Product</h3>
+            <ul>
+              <li><a href="features.html">Features</a></li>
+              <li><a href="download.html">Download</a></li>
+              <li><a href="docs.html">Documentation</a></li>
+              <li><a href="support.html">Support</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal &amp; Project</h3>
+            <ul>
+              <li><a href="privacy.html">Privacy Policy</a></li>
+              <li><a href="terms.html">Terms Draft</a></li>
+              <li><a href="contact.html">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="disclaimer">
+          <strong>Not affiliated with Riot Games.</strong> Valo Sens Lab isn&rsquo;t endorsed by
+          Riot Games and doesn&rsquo;t reflect the views or opinions of Riot Games or anyone
+          officially involved in producing or managing Riot Games properties. Riot Games, VALORANT,
+          and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
+      </div>
+    </footer>
+    <script src="site.js"></script>
+  </body>
+</html>

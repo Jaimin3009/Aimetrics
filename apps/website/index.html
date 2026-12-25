@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valo Sens Lab — Offline-First Aim Trainer &amp; Sensitivity Lab</title>
+    <meta
+      name="description"
+      content="Open-source, offline-first Windows desktop aim trainer, Sensitivity Lab, mouse diagnostics, and local analytics."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="nav-bar container">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">+</span>
+          <span>Valo <span class="accent">Sens</span> Lab</span>
+        </a>
+        <button
+          type="button"
+          class="nav-toggle"
+          data-nav-toggle
+          aria-expanded="false"
+          aria-controls="site-nav"
+        >
+          Menu
+        </button>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="site-nav" data-nav-links>
+            <li><a href="index.html" aria-current="page">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="download.html">Download</a></li>
+            <li><a href="docs.html">Docs</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="terms.html">Terms</a></li>
+            <li><a href="support.html">Support</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <section class="hero">
+        <span class="eyebrow">Stage 1 Offline Core &bull; Open Source (MIT)</span>
+        <h1>Stop guessing. Start measuring.</h1>
+        <p class="lead">
+          Valo Sens Lab is an open-source, offline-first Windows desktop aim trainer and controlled
+          Sensitivity Lab. Measure mouse control, test candidate sensitivities fairly, and keep all
+          your data on your own machine.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="download.html">Get Stage 1</a>
+          <a class="btn btn-secondary" href="features.html">Explore Features</a>
+        </div>
+      </section>
+
+      <div class="notice notice-accent">
+        <strong>Stage 2 tracker uses mock data only pending Riot approval</strong>
+        <p>
+          The core aim trainer, Sensitivity Lab, calibration wizard, analytics, and coach run 100%
+          offline with zero network requests. Optional VALORANT match tracking is currently in mock
+          development and does not connect to real Riot accounts.
+        </p>
+      </div>
+
+      <section class="section" aria-labelledby="pillars-heading">
+        <h2 id="pillars-heading">Core Principles</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Offline-First &amp; Private</h3>
+            <p>
+              Stage 1 requires no account, collects no telemetry, and makes zero outbound network
+              calls. Profiles, sessions, and lab results stay in local SQLite.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Controlled Sensitivity Lab</h3>
+            <p>
+              Compare candidate sensitivities using a Williams-design balanced order, blind mode,
+              shared per-round seeds, enforced rest, and confidence-gated results.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Honest Measurement</h3>
+            <p>
+              No fabricated stats, no invented coaching causes, and no trend claims below 3
+              sessions. Missing metrics always show &ldquo;Unavailable&rdquo;.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Never Touches Game Files</h3>
+            <p>
+              No memory reading, injection, overlays, hooks, or automation. Valo Sens Lab never
+              modifies Windows or VALORANT settings automatically.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="formula-heading">
+        <h2 id="formula-heading">Verified Sensitivity Formulas</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>eDPI</h3>
+            <p class="formula">eDPI = DPI &times; sens</p>
+          </div>
+          <div class="card">
+            <h3>cm / 360&deg;</h3>
+            <p class="formula">cm/360 = 914.4 / (0.07 &times; eDPI)</p>
+          </div>
+          <div class="card">
+            <h3>in / 360&deg;</h3>
+            <p class="formula">in/360 = cm/360 / 2.54</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <h3>Valo Sens Lab</h3>
+            <p>
+              Open-source Windows desktop aim trainer and sensitivity lab built with Tauri 2, React,
+              TypeScript, Canvas 2D, and SQLite.
+            </p>
+          </div>
+          <div>
+            <h3>Product</h3>
+            <ul>
+              <li><a href="features.html">Features</a></li>
+              <li><a href="download.html">Download</a></li>
+              <li><a href="docs.html">Documentation</a></li>
+              <li><a href="support.html">Support</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal &amp; Project</h3>
+            <ul>
+              <li><a href="privacy.html">Privacy Policy</a></li>
+              <li><a href="terms.html">Terms Draft</a></li>
+              <li><a href="contact.html">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="disclaimer">
+          <strong>Not affiliated with Riot Games.</strong> Valo Sens Lab isn&rsquo;t endorsed by
+          Riot Games and doesn&rsquo;t reflect the views or opinions of Riot Games or anyone
+          officially involved in producing or managing Riot Games properties. Riot Games, VALORANT,
+          and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
+      </div>
+    </footer>
+    <script src="site.js"></script>
+  </body>
+</html>

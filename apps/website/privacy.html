@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — Valo Sens Lab</title>
+    <meta
+      name="description"
+      content="Valo Sens Lab privacy stance: zero network in Stage 1, local SQLite storage, export and delete controls, and private-by-default Stage 2 tracker design."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="nav-bar container">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">+</span>
+          <span>Valo <span class="accent">Sens</span> Lab</span>
+        </a>
+        <button
+          type="button"
+          class="nav-toggle"
+          data-nav-toggle
+          aria-expanded="false"
+          aria-controls="site-nav"
+        >
+          Menu
+        </button>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="site-nav" data-nav-links>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="download.html">Download</a></li>
+            <li><a href="docs.html">Docs</a></li>
+            <li><a href="privacy.html" aria-current="page">Privacy</a></li>
+            <li><a href="terms.html">Terms</a></li>
+            <li><a href="support.html">Support</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <div class="page-header">
+        <h1>Privacy Policy</h1>
+        <p>
+          Technical summary of what stays on your device and what is never collected. Pending legal
+          review before any online Stage 2 service launches.
+        </p>
+      </div>
+
+      <div class="notice notice-ok">
+        <strong>Stage 1 Desktop App: Zero Network &amp; Zero Telemetry</strong>
+        <p>
+          The offline desktop app makes no outbound network requests, sets no tracking cookies,
+          loads no remote fonts, and requires no account.
+        </p>
+      </div>
+
+      <section class="section">
+        <h2>What Is Stored Locally (Stage 1)</h2>
+        <div class="card">
+          <p>
+            In Tauri 2 desktop mode, data is stored in a local SQLite database
+            (<code>valo_sens_lab.db</code>) inside your Windows app config directory for
+            <code>com.valosenslab.desktop</code>:
+          </p>
+          <ul>
+            <li>
+              Player profile configuration (name, DPI, sensitivity, count scale, mousepad, HFOV)
+            </li>
+            <li>UI settings (crosshair, target colors, audio toggle, debug overlay)</li>
+            <li>
+              Training sessions, trials, scores, personal bests, and optional trajectory blobs
+            </li>
+            <li>Calibration measurements, diagnostic test outputs, and Sensitivity Lab runs</li>
+            <li>Daily training plans and completion state</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>What Is Never Collected</h2>
+        <div class="card">
+          <ul>
+            <li>No telemetry, analytics events, crash reports, or advertising identifiers.</li>
+            <li>No Riot passwords, API keys, or session tokens in the desktop app.</li>
+            <li>No mouse or keyboard input outside active app windows.</li>
+            <li>No access to VALORANT game memory, files, or processes.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Your Data Controls</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Export All Data</h3>
+            <p>
+              Export all local tables as a validated JSON bundle from
+              <strong>Settings &rarr; Export All Data (JSON)</strong>.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Clear Cached Trajectories</h3>
+            <p>
+              Remove training trajectory blobs to reclaim space while keeping scores and
+              stability-hold plots.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Delete All Data</h3>
+            <p>
+              Permanently wipe local database rows in a single transaction and reset onboarding from
+              Settings.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Future Optional Stage 2 Tracker</h2>
+        <div class="card">
+          <p>
+            Any future online tracker uses <strong>mock data only</strong> until official Riot
+            approval. When enabled later, everything will remain <strong>private by default</strong>
+            with explicit RSO opt-in, field-level visibility toggles, instant unpublish, export, and
+            cascading deletion. Training data stays local unless you explicitly choose to share it.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <h3>Valo Sens Lab</h3>
+            <p>
+              Open-source Windows desktop aim trainer and sensitivity lab built with Tauri 2, React,
+              TypeScript, Canvas 2D, and SQLite.
+            </p>
+          </div>
+          <div>
+            <h3>Product</h3>
+            <ul>
+              <li><a href="features.html">Features</a></li>
+              <li><a href="download.html">Download</a></li>
+              <li><a href="docs.html">Documentation</a></li>
+              <li><a href="support.html">Support</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal &amp; Project</h3>
+            <ul>
+              <li><a href="privacy.html">Privacy Policy</a></li>
+              <li><a href="terms.html">Terms Draft</a></li>
+              <li><a href="contact.html">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="disclaimer">
+          <strong>Not affiliated with Riot Games.</strong> Valo Sens Lab isn&rsquo;t endorsed by
+          Riot Games and doesn&rsquo;t reflect the views or opinions of Riot Games or anyone
+          officially involved in producing or managing Riot Games properties. Riot Games, VALORANT,
+          and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
+      </div>
+    </footer>
+    <script src="site.js"></script>
+  </body>
+</html>

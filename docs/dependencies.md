@@ -85,3 +85,23 @@ This file records every dependency added to the project with its version and jus
 | `tauri-build`      | 2.8.1   | Build-time code generation for Tauri 2                                             |
 | `serde`            | 1.0.230 | Serialization framework (with derive feature)                                      |
 | `serde_json`       | 1.0.157 | JSON serialization support                                                         |
+
+## Stage 2 Workspace Packages (Zero External Runtime Dependencies)
+
+| Package                          | Version | Reason                                                                                           |
+| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `@valo-sens-lab/metric-registry` | 0.1.0   | Internal pure package: tracker metric registry, derived calculators, and coach facts (zero deps) |
+| `@valo-sens-lab/riot-adapter`    | 0.1.0   | Internal pure package: `RiotAdapter` interface, `MockRiotAdapter`, `RealRiotAdapter` stubs, sync |
+
+_(Both reuse workspace root devDependencies: `typescript 5.9.3`, `vitest 5.1.2`.)_
+
+## apps/backend Dependencies (Stage 2)
+
+| Package     | Version | License | Reason                                                                 |
+| ----------- | ------- | ------- | ---------------------------------------------------------------------- |
+| `fastify`   | 5.12.10 | MIT     | HTTP server, structured Pino logging, and `inject()` integration tests |
+| `pg`        | 8.23.1  | MIT     | PostgreSQL client pool                                                 |
+| `valibot`   | 1.6.0   | MIT     | Request and environment schema validation (reused from lockfile)       |
+| `@types/pg` | 8.23.1  | MIT     | TypeScript type definitions for `pg` (devDependency)                   |
+
+_(Also reuses workspace devDependencies: `@types/node 26.6.12`, `typescript 5.9.3`, `vitest 5.1.2`.)_

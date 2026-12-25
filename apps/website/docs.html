@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Documentation — Valo Sens Lab</title>
+    <meta
+      name="description"
+      content="Documentation overview for Valo Sens Lab architecture, metrics, Sensitivity Lab protocol, privacy, security, and Riot API policies."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="nav-bar container">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">+</span>
+          <span>Valo <span class="accent">Sens</span> Lab</span>
+        </a>
+        <button
+          type="button"
+          class="nav-toggle"
+          data-nav-toggle
+          aria-expanded="false"
+          aria-controls="site-nav"
+        >
+          Menu
+        </button>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="site-nav" data-nav-links>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="download.html">Download</a></li>
+            <li><a href="docs.html" aria-current="page">Docs</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="terms.html">Terms</a></li>
+            <li><a href="support.html">Support</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <div class="page-header">
+        <h1>Documentation</h1>
+        <p>
+          Full technical guides live in the repository under <code>docs/</code>. Below is a summary
+          of each document.
+        </p>
+      </div>
+
+      <div class="grid">
+        <article class="card">
+          <h3>Architecture</h3>
+          <p>
+            <code>docs/architecture.md</code> &mdash; Workspace boundaries, pure <code>core</code> /
+            <code>engine</code> packages, Tauri 2 + React + Canvas 2D + SQLite data flow, and Stage
+            1/2/3 gating.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Development Guide</h3>
+          <p>
+            <code>docs/development.md</code> &mdash; Windows setup, workspace scripts, testing
+            pyramid, coding conventions, ADR workflow, and CI pipeline.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Sensitivity Lab Protocol</h3>
+          <p>
+            <code>docs/sensitivity-protocol.md</code> &mdash; Williams-design Latin square, Quick /
+            Standard / Full presets, blind mode, rest rules, weights, and confidence thresholds.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Metrics Reference</h3>
+          <p>
+            <code>docs/metrics.md</code> &mdash; Exact formulas for flick, stability, tracking,
+            reaction, consistency, and signal filtering.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Privacy &amp; Security</h3>
+          <p>
+            <code>docs/privacy.md</code> and <code>docs/security-review.md</code> &mdash; Local
+            SQLite tables, CSP, deny-by-default Tauri capabilities, static grep results, and audit
+            status.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Riot API &amp; Checklist</h3>
+          <p>
+            <code>docs/riot-api.md</code> and <code>docs/riot-application-checklist.md</code>
+            &mdash; Official policy notes, RSO opt-in requirements, rate-limit headers, and Stage 3
+            pre-approval gates.
+          </p>
+        </article>
+      </div>
+
+      <section class="section">
+        <h2>Core Sensitivity Formulas</h2>
+        <div class="card">
+          <p class="formula">eDPI = DPI &times; sens</p>
+          <p class="formula">cm/360 = 914.4 / (0.07 &times; eDPI)</p>
+          <p class="formula">in/360 = cm/360 / 2.54</p>
+          <p class="formula">degPerCount = 0.07 &times; sens &times; countScale</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <h3>Valo Sens Lab</h3>
+            <p>
+              Open-source Windows desktop aim trainer and sensitivity lab built with Tauri 2, React,
+              TypeScript, Canvas 2D, and SQLite.
+            </p>
+          </div>
+          <div>
+            <h3>Product</h3>
+            <ul>
+              <li><a href="features.html">Features</a></li>
+              <li><a href="download.html">Download</a></li>
+              <li><a href="docs.html">Documentation</a></li>
+              <li><a href="support.html">Support</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal &amp; Project</h3>
+            <ul>
+              <li><a href="privacy.html">Privacy Policy</a></li>
+              <li><a href="terms.html">Terms Draft</a></li>
+              <li><a href="contact.html">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="disclaimer">
+          <strong>Not affiliated with Riot Games.</strong> Valo Sens Lab isn&rsquo;t endorsed by
+          Riot Games and doesn&rsquo;t reflect the views or opinions of Riot Games or anyone
+          officially involved in producing or managing Riot Games properties. Riot Games, VALORANT,
+          and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
+      </div>
+    </footer>
+    <script src="site.js"></script>
+  </body>
+</html>
