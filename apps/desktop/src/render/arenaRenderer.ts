@@ -1,3 +1,4 @@
+import { drawGrayboxRoom, drawTargetFloorShadow, fillShadedSphere } from './grayboxRoom';
 import { resolveTargetColor } from './targetColors';
 import type { CameraView } from '@valo-sens-lab/core';
 import {
@@ -64,64 +65,6 @@ export function createArenaScratch(segments = 24): ArenaScratch {
 export const COLOR_RED = '#ff453a';
 export const COLOR_ORANGE = '#ff9f0a';
 export const COLOR_GREEN = '#30d158';
-
-const BG_COLOR_DARK = '#09090B';
-const BG_COLOR_DAYLIGHT = '#2B2D31';
-
-let cachedSunCanvas: HTMLCanvasElement | null = null;
-let cachedSunW = 0;
-let cachedSunH = 0;
-
-function drawArenaBackground(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  arenaTheme: 'daylight' | 'dark'
-): void {
-  if (arenaTheme !== 'daylight') {
-    ctx.fillStyle = BG_COLOR_DARK;
-    ctx.fillRect(0, 0, width, height);
-    return;
-  }
-
-  // Static Daylight backdrop: #2B2D31 base + warm top-left sunlight gradient.
-  // Cached to an offscreen canvas on resize so per-frame draw is a single fast blit.
-  if (
-    typeof document !== 'undefined' &&
-    (!cachedSunCanvas || cachedSunW !== width || cachedSunH !== height)
-  ) {
-    try {
-      const off = document.createElement('canvas');
-      off.width = Math.max(1, Math.round(width));
-      off.height = Math.max(1, Math.round(height));
-      const octx = off.getContext('2d');
-      if (octx) {
-        octx.fillStyle = BG_COLOR_DAYLIGHT;
-        octx.fillRect(0, 0, off.width, off.height);
-        const radius = Math.hypot(off.width, off.height) * 0.92;
-        const grad = octx.createRadialGradient(0, 0, 0, 0, 0, radius);
-        grad.addColorStop(0, 'rgba(255, 226, 176, 0.30)');
-        grad.addColorStop(0.32, 'rgba(245, 206, 150, 0.14)');
-        grad.addColorStop(0.68, 'rgba(180, 148, 112, 0.04)');
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        octx.fillStyle = grad;
-        octx.fillRect(0, 0, off.width, off.height);
-        cachedSunCanvas = off;
-        cachedSunW = width;
-        cachedSunH = height;
-      }
-    } catch {
-      cachedSunCanvas = null;
-    }
-  }
-
-  if (cachedSunCanvas) {
-    ctx.drawImage(cachedSunCanvas, 0, 0, width, height);
-  } else {
-    ctx.fillStyle = BG_COLOR_DAYLIGHT;
-    ctx.fillRect(0, 0, width, height);
-  }
-}
 
 /** Valorant-style practice body silhouette: semi-transparent fill with a
  *  subtle stroke. Matches the body hit zone angular radius (2.2x head). */
@@ -256,11 +199,24 @@ export function renderArena(
   const view: CameraView = { yawDeg, pitchDeg, hfovDeg, width, height };
 
   const arenaTheme = props.arenaTheme ?? 'daylight';
-  drawArenaBackground(ctx, width, height, arenaTheme);
+  drawGrayboxRoom(ctx, view, arenaTheme);
 
   drawPitchReference(ctx, width, height, focalLength, pitchDeg);
 
   const baseColor = resolveTargetColor(props.targetColor, props.colorblindSafe);
+
+  // Grounded oval shadows beneath floating spheres for instant Aimlabs-like depth perception.
+  for (const target of props.targets) {
+    if (target.variant === 'body' || target.shape === 'diamond') continue;
+    drawTargetFloorShadow(
+      ctx,
+      target.yawDeg,
+      target.pitchDeg,
+      target.rDeg,
+      view,
+      arenaTheme === 'daylight'
+    );
+  }
 
   // Cover is scenery. Draw it behind all hit zones, anchored at spawn.
   for (const target of props.targets) {
@@ -323,9 +279,9 @@ export function renderArena(
     }
     ctx.closePath();
     const body = target.variant === 'body';
-    ctx.fillStyle = target.color ?? (body ? BODY_FILL : baseColor);
-    ctx.fill();
     if (body) {
+      ctx.fillStyle = target.color ?? BODY_FILL;
+      ctx.fill();
       // Trace the actual hit boundary. The matching head has its own target.
       ctx.strokeStyle = BODY_STROKE;
       ctx.lineWidth = 1;
@@ -337,9 +293,12 @@ export function renderArena(
       ctx.lineTo(center.x + r * 0.8, center.y - r * 0.42);
       ctx.stroke();
     } else {
-      // High-contrast dark outline keeps targets crisp in Daylight warm highlight.
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.lineWidth = 1.6;
+      const r = angularRadiusToPx(view, target.rDeg);
+      fillShadedSphere(ctx, center.x, center.y, r, target.color ?? baseColor);
+      // Clean subtle edge keeps overlapping spheres legible against lit or shaded checks.
+      ctx.strokeStyle =
+        arenaTheme === 'daylight' ? 'rgba(0, 0, 0, 0.45)' : 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     }
   }

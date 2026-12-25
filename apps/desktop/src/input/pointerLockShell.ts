@@ -116,19 +116,21 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
   };
 
   const handlePointerMove = (event: PointerEvent): void => {
-    if (paused || !locked) return;
+    const isLocked = locked || document.pointerLockElement === element;
+    if (paused || !isLocked) return;
     const now = event.timeStamp;
     pruneWindow(rawMoveTimes, now);
     rawMoveTimes.push(now);
     pruneWindow(rawMoveTimes, now);
 
-    const coalesced = event.getCoalescedEvents ? event.getCoalescedEvents() : [event];
+    const rawCoalesced = event.getCoalescedEvents?.();
+    const coalesced = rawCoalesced && rawCoalesced.length > 0 ? rawCoalesced : [event];
     for (const source of coalesced) {
       const moveEvent: EngineMoveEvent = {
         type: 'move',
         t: source.timeStamp,
-        dx: source.movementX,
-        dy: source.movementY,
+        dx: source.movementX || 0,
+        dy: source.movementY || 0,
       };
       onInput(moveEvent);
       pruneWindow(coalescedMoveTimes, moveEvent.t);
@@ -139,13 +141,35 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
 
   const handlePointerDown = (event: PointerEvent): void => {
     if (event.button !== 0) return;
-    if (paused || !locked) return;
-    if (resumedAtMs !== null && event.timeStamp - resumedAtMs < ACCIDENTAL_CLICK_GUARD_MS) return;
+    const isLocked = locked || document.pointerLockElement === element;
+    if (paused || !isLocked) return;
+    if (resumedAtMs !== null) {
+      const elapsed = event.timeStamp - resumedAtMs;
+      if (elapsed >= 0 && elapsed < ACCIDENTAL_CLICK_GUARD_MS) return;
+      resumedAtMs = null;
+    }
+    const dx = event.movementX || 0;
+    const dy = event.movementY || 0;
+    if (dx !== 0 || dy !== 0) {
+      onInput({
+        type: 'move',
+        t: event.timeStamp,
+        dx,
+        dy,
+      });
+    }
     onInput({ type: 'down', t: event.timeStamp, button: 0 });
+  };
+
+  const handleDocumentPointerDown = (event: PointerEvent): void => {
+    if (event.target === element) return;
+    if (document.pointerLockElement !== element) return;
+    handlePointerDown(event);
   };
 
   element.addEventListener('pointermove', handlePointerMove);
   element.addEventListener('pointerdown', handlePointerDown);
+  document.addEventListener('pointerdown', handleDocumentPointerDown);
   document.addEventListener('pointerlockchange', handlePointerLockChange);
   document.addEventListener('pointerlockerror', handlePointerLockError);
   window.addEventListener('blur', handleWindowBlur);
@@ -166,6 +190,7 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
       inputMode = 'unadjusted';
       adjustedFallback = false;
       locked = true;
+      paused = false;
       return;
     } catch {
       // fall through to the adjusted fallback
@@ -175,6 +200,7 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
       inputMode = 'adjusted';
       adjustedFallback = true;
       locked = true;
+      paused = false;
     } catch (error) {
       locked = false;
       throw error;
@@ -205,6 +231,7 @@ export function createPointerLockShell(options: PointerLockShellOptions): Pointe
   function dispose(): void {
     element.removeEventListener('pointermove', handlePointerMove);
     element.removeEventListener('pointerdown', handlePointerDown);
+    document.removeEventListener('pointerdown', handleDocumentPointerDown);
     document.removeEventListener('pointerlockchange', handlePointerLockChange);
     document.removeEventListener('pointerlockerror', handlePointerLockError);
     window.removeEventListener('blur', handleWindowBlur);

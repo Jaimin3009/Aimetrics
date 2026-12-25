@@ -252,6 +252,26 @@ describe('createPointerLockShell', () => {
         { type: 'down', t: 1150, button: 0 },
       ]);
     });
+
+    it('clears paused when requestLock succeeds after blur pause so clicks register', async () => {
+      await shell.requestLock();
+      window.dispatchEvent(new Event('blur'));
+      expect(shell.paused).toBe(true);
+      await shell.requestLock();
+      expect(shell.paused).toBe(false);
+      element.dispatchEvent(pointerDown(2000, 0));
+      expect(downCalls(onInput.mock.calls.map(([e]) => e))).toEqual([
+        { type: 'down', t: 2000, button: 0 },
+      ]);
+    });
+
+    it('does not permanently drop clicks if resumedAtMs exceeds event.timeStamp', async () => {
+      await shell.resume(5000);
+      element.dispatchEvent(pointerDown(100, 0));
+      expect(downCalls(onInput.mock.calls.map(([e]) => e))).toEqual([
+        { type: 'down', t: 100, button: 0 },
+      ]);
+    });
   });
 
   describe('exitLock and dispose', () => {

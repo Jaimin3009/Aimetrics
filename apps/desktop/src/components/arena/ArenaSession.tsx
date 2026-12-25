@@ -172,7 +172,7 @@ export function ArenaSession({
   const handleResume = useCallback(() => {
     const eng = engineRef.current;
     if (!eng || phaseRef.current !== 'paused' || resumeTimerRef.current !== null) return;
-    void shellRef.current?.requestLock();
+    void shellRef.current?.resume(performance.now()).catch(() => undefined);
     let remaining = 3;
     setResumeCountdown(remaining);
     resumeTimerRef.current = setInterval(() => {
@@ -434,8 +434,9 @@ export function ArenaSession({
     <div
       data-testid="arena-session"
       tabIndex={-1}
-      className="fixed inset-0 z-[60] bg-[var(--bg-base)] text-[var(--text-primary)] outline-none"
+      className="fixed inset-0 z-[60] bg-[var(--bg-base)] text-[var(--text-primary)] outline-none select-none"
       style={{ touchAction: 'none' }}
+      onContextMenu={e => e.preventDefault()}
       onKeyDown={e => handleKeyDown(e.nativeEvent)}
     >
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />

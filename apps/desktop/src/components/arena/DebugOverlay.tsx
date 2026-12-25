@@ -31,7 +31,7 @@ export function DebugOverlay({
       role="region"
       aria-label="Debug overlay"
       data-testid="debug-overlay"
-      className="fixed top-4 left-4 z-50 max-w-xs rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]/90 p-4 font-mono text-xs text-[var(--color-text)] shadow-lg backdrop-blur-sm"
+      className="pointer-events-none fixed top-4 left-4 z-50 max-w-xs rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]/90 p-4 font-mono text-xs text-[var(--color-text)] shadow-lg backdrop-blur-sm"
     >
       <h3 className="mb-3 text-sm font-semibold tracking-wider text-[var(--color-accent)] uppercase">
         Debug
