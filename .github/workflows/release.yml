@@ -58,12 +58,19 @@ jobs:
           pnpm --filter @valo-sens-lab/riot-adapter exec tsc -p tsconfig.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Read app version
+        id: version
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "app_version=$v" >> $env:GITHUB_OUTPUT
+
       - name: Build and publish Tauri release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VITE_GITHUB_OWNER: Jaimin3009
           VITE_GITHUB_REPO: Aimetrics
+          VITE_APP_VERSION: ${{ steps.version.outputs.app_version }}
         with:
           projectPath: apps/desktop
           tagName: v__VERSION__
