@@ -1,0 +1,2 @@
+# Keep SQL migration line endings LF so sqlx checksums match across OS and CI
+*.sql text eol=lf
