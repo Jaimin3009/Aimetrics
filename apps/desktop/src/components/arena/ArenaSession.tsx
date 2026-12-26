@@ -13,7 +13,6 @@ import {
 import type { PointerLockShell } from '../../input/pointerLockShell';
 import { createArenaScratch, type ArenaScratch } from '../../render/arenaRenderer';
 import { useSettingsStore } from '../../state/useSettingsStore';
-import { useMusicStore } from '../../state/useMusicStore';
 import { useProfileStore } from '../../state/useProfileStore';
 import { getDataService, makeTrainingConfigHash } from '../../data/appData';
 import type { PersonalBestRecord } from '../../data/schemas';
@@ -119,10 +118,8 @@ export function ArenaSession({
     const active =
       phase === 'idle' || phase === 'countdown' || phase === 'running' || phase === 'paused';
     document.body.classList.toggle('arena-active', active);
-    useMusicStore.getState().setInDrill(phase === 'countdown' || phase === 'running');
     return () => {
       document.body.classList.remove('arena-active');
-      useMusicStore.getState().setInDrill(false);
     };
   }, [phase]);
   const [refreshHz, setRefreshHz] = useState(0);
