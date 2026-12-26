@@ -1,6 +1,6 @@
 import { createClient, type Session, type SupabaseClient, type User } from '@supabase/supabase-js';
 
-export type OAuthProvider = 'google' | 'github' | 'discord';
+export type OAuthProvider = 'google' | 'discord';
 
 export const OAUTH_REDIRECT_URL = 'fpsapp://auth/callback';
 

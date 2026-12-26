@@ -84,11 +84,11 @@ describe('authService', () => {
     expect(ignored.isAuthCallback).toBe(false);
   });
 
-  it('LoginScreen renders Google, GitHub, Discord, Guest buttons and handles cancel/validation', () => {
+  it('LoginScreen renders Google, Discord, Guest buttons (no GitHub) and handles validation', () => {
     render(<LoginScreen />);
     expect(screen.getByTestId('login-screen')).toBeInTheDocument();
     expect(screen.getByTestId('auth-oauth-google')).toBeInTheDocument();
-    expect(screen.getByTestId('auth-oauth-github')).toBeInTheDocument();
+    expect(screen.queryByTestId('auth-oauth-github')).toBeNull();
     expect(screen.getByTestId('auth-oauth-discord')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('auth-submit-btn'));
