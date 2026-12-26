@@ -20,8 +20,10 @@ import { Select, type SelectOption } from '../components/ui/Select';
 import { Toggle } from '../components/ui/Toggle';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
+import { ProfileEditorModal } from '../components/ProfileEditorModal';
 import { getDataService, initDataService } from '../data/appData';
 import { useProfileStore } from '../state/useProfileStore';
+import { edpi, cmPer360, inPer360 } from '@valo-sens-lab/core';
 
 const CROSSHAIR_STYLES: SelectOption[] = [
   { value: 'dot', label: 'Dot only' },
@@ -102,9 +104,49 @@ export function SettingsPage() {
   const {
     profiles,
     activeProfile,
+    updateProfile,
     setDataService: setProfileService,
     setOnboardingCompleted,
   } = useProfileStore();
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [sensDraft, setSensDraft] = useState<{ dpi: string; sens: string } | null>(null);
+  const [sensSavedMsg, setSensSavedMsg] = useState<string | null>(null);
+  const [sensErrorMsg, setSensErrorMsg] = useState<string | null>(null);
+
+  const quickDpi = sensDraft?.dpi ?? (activeProfile ? String(activeProfile.dpi) : '');
+  const quickSens = sensDraft?.sens ?? (activeProfile ? String(activeProfile.sens) : '');
+
+  const parsedQuickDpi = Number(quickDpi);
+  const parsedQuickSens = Number(quickSens);
+  const quickValid =
+    Number.isFinite(parsedQuickDpi) &&
+    parsedQuickDpi >= 100 &&
+    parsedQuickDpi <= 32000 &&
+    Number.isFinite(parsedQuickSens) &&
+    parsedQuickSens >= 0.005 &&
+    parsedQuickSens <= 10;
+
+  const handleQuickSensSave = useCallback(async () => {
+    if (!activeProfile) return;
+    if (!quickValid) {
+      setSensErrorMsg('Enter a valid DPI (100–32000) and sensitivity (0.005–10).');
+      setSensSavedMsg(null);
+      return;
+    }
+    try {
+      await updateProfile(activeProfile.id, {
+        dpi: parsedQuickDpi,
+        sens: parsedQuickSens,
+      });
+      setSensDraft(null);
+      setSensErrorMsg(null);
+      setSensSavedMsg('Saved!');
+      setTimeout(() => setSensSavedMsg(null), 2000);
+    } catch (err) {
+      setSensErrorMsg(err instanceof Error ? err.message : 'Failed to save sensitivity.');
+      setSensSavedMsg(null);
+    }
+  }, [activeProfile, parsedQuickDpi, parsedQuickSens, quickValid, updateProfile]);
   const {
     status: updateStatus,
     currentVersion,
@@ -207,6 +249,103 @@ export function SettingsPage() {
           Configure your aim trainer experience. All settings are stored locally.
         </p>
       </header>
+
+      {activeProfile && (
+        <section aria-labelledby="sensitivity-heading" className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 id="sensitivity-heading" className="text-xl font-semibold text-[var(--color-text)]">
+              Sensitivity &amp; Profile
+            </h2>
+            <Button
+              variant="secondary"
+              onClick={() => setProfileEditorOpen(true)}
+              data-testid="edit-profile-button"
+            >
+              Edit Full Profile
+            </Button>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>DPI &amp; Sensitivity</CardTitle>
+              <CardDescription>
+                Active profile: <span className="font-medium">{activeProfile.name}</span>. Changes
+                apply immediately across all aim training modes and Sensitivity Lab.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Input
+                  id="settings-dpi"
+                  label="Mouse DPI"
+                  type="number"
+                  min={100}
+                  max={32000}
+                  step={50}
+                  value={quickDpi}
+                  onChange={e => setSensDraft({ dpi: e.target.value, sens: quickSens })}
+                />
+                <Input
+                  id="settings-sens"
+                  label="In-Game Sensitivity"
+                  type="number"
+                  min={0.005}
+                  max={10}
+                  step={0.01}
+                  value={quickSens}
+                  onChange={e => setSensDraft({ dpi: quickDpi, sens: e.target.value })}
+                />
+                <div className="flex items-end">
+                  <Button
+                    onClick={() => void handleQuickSensSave()}
+                    disabled={!quickValid}
+                    data-testid="save-sensitivity-button"
+                    className="w-full"
+                  >
+                    Save Sensitivity
+                  </Button>
+                </div>
+              </div>
+
+              {sensErrorMsg && (
+                <p className="text-sm text-[var(--color-error)]" role="alert">
+                  {sensErrorMsg}
+                </p>
+              )}
+              {sensSavedMsg && (
+                <p className="text-sm text-[var(--color-success)]" role="status">
+                  {sensSavedMsg}
+                </p>
+              )}
+
+              <div className="grid grid-cols-3 gap-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm">
+                <div>
+                  <div className="text-[var(--color-muted)]">eDPI</div>
+                  <div className="font-mono text-base font-semibold text-[var(--color-text)] tabular-nums">
+                    {quickValid ? edpi(parsedQuickDpi, parsedQuickSens).toFixed(1) : '—'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[var(--color-muted)]">cm/360</div>
+                  <div className="font-mono text-base font-semibold text-[var(--color-text)] tabular-nums">
+                    {quickValid
+                      ? `${cmPer360(parsedQuickDpi, parsedQuickSens).toFixed(2)} cm`
+                      : '—'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[var(--color-muted)]">in/360</div>
+                  <div className="font-mono text-base font-semibold text-[var(--color-text)] tabular-nums">
+                    {quickValid
+                      ? `${inPer360(parsedQuickDpi, parsedQuickSens).toFixed(2)} in`
+                      : '—'}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+      )}
 
       <section aria-labelledby="crosshair-heading" className="space-y-6">
         <h2 id="crosshair-heading" className="text-xl font-semibold text-[var(--color-text)]">
@@ -818,6 +957,15 @@ export function SettingsPage() {
           </Button>
         </div>
       </Modal>
+
+      {activeProfile && (
+        <ProfileEditorModal
+          key={`${activeProfile.id}-${activeProfile.dpi}-${activeProfile.sens}`}
+          isOpen={profileEditorOpen}
+          onClose={() => setProfileEditorOpen(false)}
+          profile={activeProfile}
+        />
+      )}
 
       {profiles.length > 0 && activeProfile && (
         <div className="mt-4 text-sm text-[var(--color-muted)]">

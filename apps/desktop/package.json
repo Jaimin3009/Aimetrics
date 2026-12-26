@@ -1,6 +1,6 @@
 {
   "name": "@valo-sens-lab/desktop",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Aimetrics — Train. Measure. Master. Desktop app (React + Vite + Tailwind + Tauri 2)",
   "type": "module",
