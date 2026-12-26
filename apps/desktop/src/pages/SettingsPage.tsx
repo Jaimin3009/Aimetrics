@@ -12,6 +12,7 @@ import type {
   TargetColor,
 } from '../state/useSettingsStore';
 import { useMusicStore } from '../state/useMusicStore';
+import { useUpdateStore } from '../state/useUpdateStore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -104,6 +105,12 @@ export function SettingsPage() {
     setDataService: setProfileService,
     setOnboardingCompleted,
   } = useProfileStore();
+  const {
+    status: updateStatus,
+    currentVersion,
+    error: updateError,
+    checkForUpdates,
+  } = useUpdateStore();
 
   const currentTargetColor = getTargetColor({ target });
 
@@ -727,6 +734,42 @@ export function SettingsPage() {
                 Delete All Data
               </Button>
             </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section
+        aria-labelledby="updates-heading"
+        className="space-y-6 border-t border-[var(--color-border)] pt-4"
+      >
+        <h2 id="updates-heading" className="text-xl font-semibold text-[var(--color-text)]">
+          Updates
+        </h2>
+
+        <Card data-testid="settings-updates-card">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
+            <div>
+              <p className="font-medium text-[var(--color-text)]">
+                Aimetrics v{currentVersion.replace(/^v/i, '')}
+              </p>
+              <p className="text-sm text-[var(--color-muted)]">
+                {updateStatus === 'checking'
+                  ? 'Checking GitHub Releases...'
+                  : updateStatus === 'up-to-date'
+                    ? 'You are on the latest version.'
+                    : updateError
+                      ? updateError
+                      : 'Checks automatically 3s after launch (never during active drills).'}
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              disabled={updateStatus === 'checking'}
+              onClick={() => void checkForUpdates({ manual: true })}
+              data-testid="settings-check-updates-btn"
+            >
+              {updateStatus === 'checking' ? 'Checking...' : 'Check for Updates'}
+            </Button>
           </CardContent>
         </Card>
       </section>

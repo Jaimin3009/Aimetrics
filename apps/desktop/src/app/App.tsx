@@ -3,8 +3,11 @@ import { Routes, Route } from 'react-router-dom';
 import { routes } from './routes';
 import { Layout } from '../components/layout/Layout';
 import { OnboardingModal } from '../components/OnboardingModal';
+import { LoginScreen } from '../components/auth/LoginScreen';
+import { UpdateHost } from '../components/updater/UpdateHost';
 import { useProfileStore } from '../state/useProfileStore';
 import { useSettingsStore } from '../state/useSettingsStore';
+import { useAuthStore } from '../state/useAuthStore';
 import { initDataService } from '../data/appData';
 
 const ONBOARDING_COMPLETE_EVENT = 'valo-sens-lab:onboarding-complete';
@@ -22,6 +25,9 @@ function App() {
 
     // Load profiles + onboarding state (reactively sets onboardingCompleted in store)
     void useProfileStore.getState().load();
+
+    // Non-blocking session restore (auto-logs in returning users / guests).
+    void useAuthStore.getState().hydrate();
 
     // Backup signal: when the modal dismisses onboarding, mark it completed.
     const handler = () => {
@@ -47,6 +53,8 @@ function App() {
         </Route>
       </Routes>
       <OnboardingModal isOpen={!onboardingCompleted} onCompleteEvent={ONBOARDING_COMPLETE_EVENT} />
+      <LoginScreen />
+      <UpdateHost />
     </>
   );
 }

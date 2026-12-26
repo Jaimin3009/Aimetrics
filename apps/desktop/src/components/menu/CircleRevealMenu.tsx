@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MenuTriggerButton } from './MenuTriggerButton';
+import { useAuthStore } from '../../state/useAuthStore';
 
 interface MenuNavItem {
   readonly path: string;
@@ -48,6 +49,7 @@ export function CircleRevealMenu() {
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const { status: authStatus, user: authUser, openLoginModal, signOut } = useAuthStore();
   const ringRef = useRef<HTMLDivElement>(null);
   const circleAnimRef = useRef<Animation | null>(null);
   const ringAnimRef = useRef<Animation | null>(null);
@@ -299,6 +301,56 @@ export function CircleRevealMenu() {
                 );
               })}
             </ul>
+            <div
+              className="menu-profile-bar menu-stagger"
+              style={{ '--menu-idx': MENU_ITEMS.length + 1 } as CSSProperties}
+              data-testid="menu-profile-bar"
+            >
+              <div className="menu-profile-info">
+                <div className="menu-avatar-badge" aria-hidden="true">
+                  {authStatus === 'authenticated' && authUser
+                    ? authUser.displayName.charAt(0).toUpperCase()
+                    : 'G'}
+                </div>
+                <div className="min-w-0">
+                  <p className="menu-profile-name">
+                    {authStatus === 'authenticated' && authUser
+                      ? authUser.displayName
+                      : 'Guest (Offline)'}
+                  </p>
+                  <p className="menu-profile-sub">
+                    {authStatus === 'authenticated' && authUser
+                      ? authUser.email
+                      : 'Local stats only'}
+                  </p>
+                </div>
+              </div>
+              {authStatus === 'authenticated' ? (
+                <button
+                  type="button"
+                  className="menu-auth-btn"
+                  data-testid="menu-logout-btn"
+                  onClick={() => {
+                    closeMenu();
+                    void signOut();
+                  }}
+                >
+                  Logout
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="menu-auth-btn"
+                  data-testid="menu-signin-btn"
+                  onClick={() => {
+                    closeMenu();
+                    openLoginModal();
+                  }}
+                >
+                  Sign In
+                </button>
+              )}
+            </div>
           </nav>
         </div>
       </div>

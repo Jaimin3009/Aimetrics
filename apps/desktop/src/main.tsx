@@ -14,6 +14,7 @@ import './styles/index.css';
 import './styles/theme.css';
 import './styles/training.css';
 import './styles/music.css';
+import './styles/auth-updater.css';
 
 async function bootstrap() {
   if ('__TAURI_INTERNALS__' in window) {
