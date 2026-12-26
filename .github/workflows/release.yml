@@ -47,6 +47,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build workspace packages
+        run: |
+          pnpm --filter @valo-sens-lab/core exec tsc -p tsconfig.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --filter @valo-sens-lab/engine exec tsc -p tsconfig.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --filter @valo-sens-lab/metric-registry exec tsc -p tsconfig.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --filter @valo-sens-lab/riot-adapter exec tsc -p tsconfig.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Build and publish Tauri release
         uses: tauri-apps/tauri-action@v0
         env:
