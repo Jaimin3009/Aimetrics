@@ -67,11 +67,13 @@ jobs:
         with:
           projectPath: apps/desktop
           tagName: v__VERSION__
-          releaseName: 'Aimetrics v__VERSION__'
+          releaseName: 'Aimetrics v__VERSION__ (Beta)'
           releaseDraft: false
           prerelease: false
           releaseBody: |
-            ## Aimetrics v__VERSION__
+            ## Aimetrics v__VERSION__ (Beta)
+
+            > **Beta:** Aimetrics is currently in beta. Expect active updates and please report any bugs on GitHub Issues.
 
             **Train. Measure. Master.**
 
