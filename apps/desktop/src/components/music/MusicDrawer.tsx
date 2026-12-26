@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
-import { LayeredBackground } from '../ui/LayeredBackground';
 import {
   NCS_GENRES,
   NCS_MOODS,
@@ -30,7 +29,9 @@ function getTriggerGeometry(button: HTMLElement | null) {
 
 function prefersReducedMotion(): boolean {
   return (
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    typeof window !== 'undefined' &&
+    (document.body.classList.contains('perf-mode') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   );
 }
 
@@ -257,8 +258,6 @@ export function MusicDrawer({
         data-testid="music-drawer"
         className={drawerOpen ? 'ncs-overlay is-rendered is-open' : 'ncs-overlay is-rendered'}
       >
-        <LayeredBackground className="layered-bg--menu" />
-
         <div className="ncs-overlay-inner">
           <div className="ncs-overlay-grid">
             {/* Left column: Now Playing & Controls */}

@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useSettingsStore, getTargetColor } from '../src/state/useSettingsStore';
+import {
+  useSettingsStore,
+  getTargetColor,
+  isPerformanceModeActive,
+} from '../src/state/useSettingsStore';
 
 describe('useSettingsStore', () => {
   beforeEach(() => {
@@ -185,5 +189,18 @@ describe('getTargetColor', () => {
     expect(red).not.toBe(green);
     expect(green).not.toBe(blue);
     expect(red).not.toBe(blue);
+  });
+});
+
+describe('performanceMode', () => {
+  it('defaults to auto and toggles explicit on/off accurately', () => {
+    expect(useSettingsStore.getState().performanceMode).toBe('auto');
+    expect(isPerformanceModeActive('on')).toBe(true);
+    expect(isPerformanceModeActive('off')).toBe(false);
+
+    useSettingsStore.getState().setPerformanceMode('on');
+    expect(useSettingsStore.getState().performanceMode).toBe('on');
+    useSettingsStore.getState().setPerformanceMode('off');
+    expect(useSettingsStore.getState().performanceMode).toBe('off');
   });
 });

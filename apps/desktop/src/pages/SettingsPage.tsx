@@ -1,6 +1,16 @@
 import { useState, useCallback, useEffect } from 'react';
-import { useSettingsStore, getTargetColor } from '../state/useSettingsStore';
-import type { ArenaTheme, CrosshairStyle, TargetColor } from '../state/useSettingsStore';
+import {
+  useSettingsStore,
+  getTargetColor,
+  detectLowEndHardware,
+  isPerformanceModeActive,
+} from '../state/useSettingsStore';
+import type {
+  ArenaTheme,
+  CrosshairStyle,
+  PerformanceMode,
+  TargetColor,
+} from '../state/useSettingsStore';
 import { useMusicStore } from '../state/useMusicStore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -49,6 +59,7 @@ export function SettingsPage() {
     soundEnabled,
     soundVolume,
     arenaTheme,
+    performanceMode,
     debugOverlay,
     setCrosshairStyle,
     setCrosshairSize,
@@ -60,6 +71,7 @@ export function SettingsPage() {
     setSoundEnabled,
     setSoundVolume,
     setArenaTheme,
+    setPerformanceMode,
     setDebugOverlay,
     playTestBeep,
     resetToDefaults,
@@ -576,6 +588,39 @@ export function SettingsPage() {
               <Badge variant="info">Dark</Badge>
               <span className="text-sm text-[var(--color-muted)]">
                 Only dark theme is available in Stage 1.
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="settings-performance-card">
+          <CardHeader>
+            <CardTitle>Performance Mode (Low-End PCs)</CardTitle>
+            <CardDescription>
+              Uses a static background with no blur layers, particles, or heavy CSS animations to
+              cut GPU memory and idle CPU.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Select
+              id="performance-mode"
+              label="Performance Mode"
+              options={[
+                { value: 'auto', label: 'Auto (recommended)' },
+                { value: 'on', label: 'On — Static background, no blur' },
+                { value: 'off', label: 'Off — Full visual effects' },
+              ]}
+              value={performanceMode}
+              onChange={e => setPerformanceMode(e.target.value as PerformanceMode)}
+            />
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted)]">
+              <Badge variant={isPerformanceModeActive(performanceMode) ? 'info' : 'neutral'}>
+                {isPerformanceModeActive(performanceMode) ? 'Active' : 'Standard'}
+              </Badge>
+              <span>
+                {detectLowEndHardware()
+                  ? `Low-end hardware detected (${navigator.hardwareConcurrency ?? '?'} CPU threads) — Performance Mode is recommended.`
+                  : `Detected ${navigator.hardwareConcurrency ?? '?'} CPU threads. Switch to On if idle RAM or GPU usage feels high.`}
               </span>
             </div>
           </CardContent>

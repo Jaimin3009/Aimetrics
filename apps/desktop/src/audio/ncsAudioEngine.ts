@@ -46,6 +46,7 @@ export interface NcsAudioCallbacks {
 
 const FADE_DURATION_MS = 500;
 const FADE_STEP_MS = 25;
+const YT_IDLE_DESTROY_MS = 60_000;
 
 let ytScriptPromise: Promise<YtNamespace> | null = null;
 
@@ -105,6 +106,7 @@ export class NcsAudioEngine {
   private ytContainer: HTMLElement | null = null;
   private activeBackend: 'local' | 'youtube' | null = null;
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
+  private ytIdleTimer: ReturnType<typeof setTimeout> | null = null;
   private currentGain = 0.5;
   private targetVolume = 0.5;
   private callbacks: NcsAudioCallbacks;
@@ -123,6 +125,39 @@ export class NcsAudioEngine {
       clearInterval(this.fadeTimer);
       this.fadeTimer = null;
     }
+  }
+
+  private clearYtIdleTimer(): void {
+    if (this.ytIdleTimer !== null) {
+      clearTimeout(this.ytIdleTimer);
+      this.ytIdleTimer = null;
+    }
+  }
+
+  private destroyYtPlayer(): void {
+    this.clearYtIdleTimer();
+    if (this.ytPlayer) {
+      try {
+        this.ytPlayer.destroy();
+      } catch {
+        // ignore
+      }
+      this.ytPlayer = null;
+      this.ytReady = false;
+    }
+    if (this.ytContainer) {
+      this.ytContainer.innerHTML = '';
+    }
+  }
+
+  private scheduleYtIdleDestroy(): void {
+    this.clearYtIdleTimer();
+    this.ytIdleTimer = setTimeout(() => {
+      if (this.activeBackend === 'youtube') {
+        this.destroyYtPlayer();
+        this.activeBackend = null;
+      }
+    }, YT_IDLE_DESTROY_MS);
   }
 
   private applyRawVolume(gain: number): void {
@@ -172,7 +207,7 @@ export class NcsAudioEngine {
     if (typeof Audio === 'undefined') return null;
     if (!this.audioEl) {
       const el = new Audio();
-      el.preload = 'metadata';
+      el.preload = 'none';
       el.addEventListener('ended', () => {
         if (this.activeBackend === 'local') this.callbacks.onEnded();
       });
@@ -258,13 +293,7 @@ export class NcsAudioEngine {
   public async playTrack(track: MusicTrack, softFade: boolean): Promise<void> {
     this.clearFade();
     if (track.source === 'local' && track.localUrl) {
-      if (this.ytPlayer && this.ytReady) {
-        try {
-          this.ytPlayer.pauseVideo();
-        } catch {
-          // ignore
-        }
-      }
+      this.destroyYtPlayer();
       const el = this.ensureAudioEl();
       if (!el) {
         this.callbacks.onError('HTMLAudioElement unavailable');
@@ -283,6 +312,7 @@ export class NcsAudioEngine {
     }
 
     if (track.source === 'youtube' && track.youtubeId) {
+      this.clearYtIdleTimer();
       if (this.audioEl) {
         this.audioEl.pause();
       }
@@ -301,6 +331,7 @@ export class NcsAudioEngine {
   }
 
   public async playOfficialPlaylist(softFade: boolean): Promise<void> {
+    this.clearYtIdleTimer();
     if (this.audioEl) this.audioEl.pause();
     this.activeBackend = 'youtube';
     try {
@@ -323,6 +354,7 @@ export class NcsAudioEngine {
       return;
     }
     if (this.activeBackend === 'youtube' && this.ytPlayer && this.ytReady) {
+      this.clearYtIdleTimer();
       try {
         this.ytPlayer.playVideo();
         this.rampGain(this.targetVolume, softFade);
@@ -342,6 +374,7 @@ export class NcsAudioEngine {
         } catch {
           // ignore
         }
+        this.scheduleYtIdleDestroy();
       }
       this.callbacks.onPlayingChange(false);
     };
@@ -359,19 +392,11 @@ export class NcsAudioEngine {
   public dispose(): void {
     this.destroyed = true;
     this.clearFade();
+    this.destroyYtPlayer();
     if (this.audioEl) {
       this.audioEl.pause();
       this.audioEl.src = '';
       this.audioEl = null;
-    }
-    if (this.ytPlayer) {
-      try {
-        this.ytPlayer.destroy();
-      } catch {
-        // ignore
-      }
-      this.ytPlayer = null;
-      this.ytReady = false;
     }
   }
 }

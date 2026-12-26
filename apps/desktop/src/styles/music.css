@@ -229,7 +229,6 @@ body.arena-active .ncs-fab {
   background: var(--crimson);
   transform-origin: bottom center;
   transform: scaleY(0.28);
-  will-change: transform;
 }
 
 .ncs-eq.is-playing span:nth-child(1) {
@@ -263,7 +262,6 @@ body.arena-active .ncs-fab {
   opacity: 0;
   transform-origin: center;
   visibility: hidden;
-  will-change: transform, opacity;
 }
 
 .ncs-ring.is-rendered {
@@ -274,13 +272,12 @@ body.arena-active .ncs-fab {
   position: fixed;
   inset: 0;
   z-index: 130;
-  background-color: var(--bg);
+  background-color: rgba(9, 9, 11, 0.96);
   color: var(--text);
   overflow-y: auto;
   overflow-x: hidden;
   pointer-events: none;
   visibility: hidden;
-  will-change: clip-path, opacity;
 }
 
 .ncs-overlay.is-rendered {

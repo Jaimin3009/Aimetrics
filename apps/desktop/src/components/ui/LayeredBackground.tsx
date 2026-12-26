@@ -14,7 +14,10 @@ interface Ember {
   color: string;
 }
 
-const EMBER_COUNT = 26;
+const MAX_CANVAS_WIDTH = 960;
+const MAX_CANVAS_HEIGHT = 540;
+const EMBER_COUNT = 16;
+const TARGET_FRAME_MS = 1000 / 30;
 
 function createEmbers(width: number, height: number): Ember[] {
   const list: Ember[] = [];
@@ -22,107 +25,179 @@ function createEmbers(width: number, height: number): Ember[] {
     list.push({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.9 + Math.random() * 1.6,
-      vy: 10 + Math.random() * 18,
-      vx: (Math.random() - 0.5) * 6,
-      alpha: 0.14 + Math.random() * 0.24,
+      r: 0.8 + Math.random() * 1.2,
+      vy: 8 + Math.random() * 14,
+      vx: (Math.random() - 0.5) * 4,
+      alpha: 0.14 + Math.random() * 0.22,
       color: i % 3 === 0 ? '#D9693F' : '#C8363F',
     });
   }
   return list;
 }
 
+/**
+ * Single capped-resolution canvas background (max 960x540, dpr 1, <=30 FPS).
+ * Replaces multiple blurred/animated DOM layers, rotating SVGs, and SVG noise filters
+ * to keep WebView2 GPU process RAM and idle CPU low.
+ * Draws once statically when Performance Mode, reduced motion, arena mode, or hidden.
+ */
 export function LayeredBackground({ className = '' }: LayeredBackgroundProps) {
-  const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const slashRef = useRef<HTMLDivElement>(null);
-  const reticleLayerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const root = rootRef.current;
     const canvas = canvasRef.current;
-    if (!root || !canvas) return;
-    const ctx = canvas.getContext('2d');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let embers = createEmbers(width, height);
-
+    let cw = 960;
+    let ch = 540;
+    let embers = createEmbers(cw, ch);
+    let rafId = 0;
+    let lastDrawMs = 0;
+    let phase = 0;
     let pointerX = 0;
     let pointerY = 0;
-    let currentX = 0;
-    let currentY = 0;
-    let scrollY = window.scrollY;
-    let rafId = 0;
-    let lastTime = performance.now();
-    let hidden = document.hidden;
-    let arenaActive = document.body.classList.contains('arena-active');
+    let smoothX = 0;
+    let smoothY = 0;
+
+    const isStaticMode = () =>
+      document.hidden ||
+      document.body.classList.contains('arena-active') ||
+      document.body.classList.contains('perf-mode') ||
+      document.body.classList.contains('window-hidden') ||
+      reducedMotion;
+
+    const renderFrame = (dtSec: number, animate: boolean) => {
+      if (animate) {
+        phase += dtSec * 0.22;
+        smoothX += (pointerX - smoothX) * 0.08;
+        smoothY += (pointerY - smoothY) * 0.08;
+      }
+
+      // 1. Solid dark base
+      ctx.fillStyle = '#09090B';
+      ctx.fillRect(0, 0, cw, ch);
+
+      const perfMode = document.body.classList.contains('perf-mode');
+
+      // 2. Soft crimson & steel corner glows (gentle drift when animated)
+      const driftX = animate ? Math.sin(phase) * cw * 0.03 : 0;
+      const driftY = animate ? Math.cos(phase * 0.8) * ch * 0.03 : 0;
+
+      const crimsonGlow = ctx.createRadialGradient(
+        cw * 0.06 + driftX,
+        ch * 0.06 + driftY,
+        0,
+        cw * 0.06 + driftX,
+        ch * 0.06 + driftY,
+        cw * 0.56
+      );
+      crimsonGlow.addColorStop(0, 'rgba(58, 16, 21, 0.72)');
+      crimsonGlow.addColorStop(0.45, 'rgba(58, 16, 21, 0.22)');
+      crimsonGlow.addColorStop(1, 'rgba(9, 9, 11, 0)');
+      ctx.fillStyle = crimsonGlow;
+      ctx.fillRect(0, 0, cw, ch);
+
+      const steelGlow = ctx.createRadialGradient(
+        cw * 0.94 - driftX,
+        ch * 0.94 - driftY,
+        0,
+        cw * 0.94 - driftX,
+        ch * 0.94 - driftY,
+        cw * 0.58
+      );
+      steelGlow.addColorStop(0, 'rgba(20, 26, 42, 0.78)');
+      steelGlow.addColorStop(0.45, 'rgba(20, 26, 42, 0.24)');
+      steelGlow.addColorStop(1, 'rgba(9, 9, 11, 0)');
+      ctx.fillStyle = steelGlow;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // 3. Subtle perspective horizon grid (~7% opacity)
+      const horizonY = ch * 0.56;
+      ctx.strokeStyle = 'rgba(236, 234, 230, 0.065)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 1; i <= 7; i++) {
+        const t = i / 7;
+        const y = horizonY + t * t * (ch - horizonY);
+        ctx.moveTo(0, y);
+        ctx.lineTo(cw, y);
+      }
+      const centerX = cw * 0.5 + (animate ? smoothX * 10 : 0);
+      for (let i = -8; i <= 8; i++) {
+        ctx.moveTo(centerX + i * cw * 0.032, horizonY);
+        ctx.lineTo(centerX + i * cw * 0.145, ch);
+      }
+      ctx.stroke();
+
+      // 4. Faint off-center reticle rings
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125, 137, 166, 0.11)';
+      ctx.lineWidth = 1;
+      const trX = cw * 0.96 + (animate ? smoothX * 8 : 0);
+      const trY = ch * 0.05 + (animate ? smoothY * 8 : 0);
+      ctx.beginPath();
+      ctx.arc(trX, trY, Math.min(cw, ch) * 0.28, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(200, 54, 63, 0.09)';
+      const blX = cw * 0.04 + (animate ? smoothX * 6 : 0);
+      const blY = ch * 0.96 + (animate ? smoothY * 6 : 0);
+      ctx.beginPath();
+      ctx.arc(blX, blY, Math.min(cw, ch) * 0.24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. Diagonal crimson slashes
+      const slashShift = animate ? -smoothX * 6 : 0;
+      ctx.strokeStyle = 'rgba(200, 54, 63, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-cw * 0.05 + slashShift, ch * 0.36);
+      ctx.lineTo(cw * 0.48 + slashShift, ch * 0.14);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(200, 54, 63, 0.15)';
+      ctx.beginPath();
+      ctx.moveTo(cw * 0.56 + slashShift, ch * 0.8);
+      ctx.lineTo(cw * 1.05 + slashShift, ch * 0.6);
+      ctx.stroke();
+
+      // 6. Embers (skipped entirely in Performance Mode)
+      if (!perfMode) {
+        for (const e of embers) {
+          if (animate) {
+            e.y -= e.vy * dtSec;
+            e.x += e.vx * dtSec;
+            if (e.y < -6) {
+              e.y = ch + 6;
+              e.x = Math.random() * cw;
+            }
+            if (e.x < -6) e.x = cw + 6;
+            if (e.x > cw + 6) e.x = -6;
+          }
+          ctx.globalAlpha = e.alpha;
+          ctx.fillStyle = e.color;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    };
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      embers = createEmbers(width, height);
-    };
-
-    const drawEmbers = (dtSec: number, move: boolean) => {
-      ctx.clearRect(0, 0, width, height);
-      for (const e of embers) {
-        if (move) {
-          e.y -= e.vy * dtSec;
-          e.x += e.vx * dtSec;
-          if (e.y < -8) {
-            e.y = height + 8;
-            e.x = Math.random() * width;
-          }
-          if (e.x < -8) e.x = width + 8;
-          if (e.x > width + 8) e.x = -8;
-        }
-        ctx.globalAlpha = e.alpha;
-        ctx.fillStyle = e.color;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    };
-
-    const tick = (now: number) => {
-      rafId = 0;
-      if (hidden || arenaActive || reducedMotion) return;
-
-      const dtSec = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      // Gentle smoothed mouse + scroll parallax (transform-only)
-      currentX += (pointerX - currentX) * 0.06;
-      currentY += (pointerY - currentY) * 0.06;
-
-      if (reticleLayerRef.current) {
-        const sy = Math.min(scrollY * 0.05, 80);
-        reticleLayerRef.current.style.transform = `translate3d(${(currentX * 14).toFixed(2)}px, ${(currentY * 14 - sy).toFixed(2)}px, 0)`;
-      }
-      if (slashRef.current) {
-        const sy = Math.min(scrollY * 0.08, 120);
-        slashRef.current.style.transform = `translate3d(${(-currentX * 10).toFixed(2)}px, ${(currentY * 6 - sy).toFixed(2)}px, 0)`;
-      }
-
-      drawEmbers(dtSec, true);
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const startLoop = () => {
-      if (rafId || hidden || arenaActive || reducedMotion) return;
-      lastTime = performance.now();
-      rafId = requestAnimationFrame(tick);
+      const vw = Math.max(window.innerWidth, 1);
+      const vh = Math.max(window.innerHeight, 1);
+      const scale = Math.min(1, MAX_CANVAS_WIDTH / vw, MAX_CANVAS_HEIGHT / vh);
+      cw = Math.max(320, Math.round(vw * scale));
+      ch = Math.max(180, Math.round(vh * scale));
+      canvas.width = cw;
+      canvas.height = ch;
+      embers = createEmbers(cw, ch);
+      renderFrame(0, false);
     };
 
     const stopLoop = () => {
@@ -132,107 +207,57 @@ export function LayeredBackground({ className = '' }: LayeredBackgroundProps) {
       }
     };
 
-    const syncPauseState = () => {
-      hidden = document.hidden;
-      arenaActive = document.body.classList.contains('arena-active');
-      const paused = hidden || arenaActive || reducedMotion;
-      root.classList.toggle('is-paused', paused);
-      if (paused) {
+    const tick = (now: number) => {
+      rafId = 0;
+      if (isStaticMode()) return;
+      if (now - lastDrawMs >= TARGET_FRAME_MS) {
+        const dtSec = lastDrawMs === 0 ? 0.033 : Math.min((now - lastDrawMs) / 1000, 0.08);
+        lastDrawMs = now;
+        renderFrame(dtSec, true);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const syncLoop = () => {
+      if (isStaticMode()) {
         stopLoop();
-      } else {
-        startLoop();
+        renderFrame(0, false);
+      } else if (!rafId) {
+        lastDrawMs = 0;
+        rafId = requestAnimationFrame(tick);
       }
     };
 
     const onPointerMove = (e: MouseEvent) => {
-      if (width <= 0 || height <= 0) return;
-      pointerX = (e.clientX / width - 0.5) * 2;
-      pointerY = (e.clientY / height - 0.5) * 2;
+      if (isStaticMode()) return;
+      pointerX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+      pointerY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
     };
 
-    const onScroll = () => {
-      scrollY = window.scrollY;
-    };
-
-    const observer = new MutationObserver(syncPauseState);
+    const observer = new MutationObserver(syncLoop);
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     resize();
-    drawEmbers(0, false);
-
     window.addEventListener('resize', resize);
     window.addEventListener('mousemove', onPointerMove, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('visibilitychange', syncPauseState);
-
-    syncPauseState();
+    document.addEventListener('visibilitychange', syncLoop);
+    syncLoop();
 
     return () => {
       stopLoop();
       observer.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', onPointerMove);
-      window.removeEventListener('scroll', onScroll);
-      document.removeEventListener('visibilitychange', syncPauseState);
+      document.removeEventListener('visibilitychange', syncLoop);
     };
   }, []);
 
   return (
-    <div
-      ref={rootRef}
-      className={`layered-bg ${className}`.trim()}
+    <canvas
+      ref={canvasRef}
+      className={`layered-bg lb-canvas-single ${className}`.trim()}
       aria-hidden="true"
       data-testid="layered-background"
-    >
-      {/* 1. Soft drifting crimson & steel glows */}
-      <div className="lb-glow lb-glow--crimson" />
-      <div className="lb-glow lb-glow--steel" />
-
-      {/* 2. Perspective horizon floor grid (~8% opacity) */}
-      <div className="lb-grid-wrap">
-        <div className="lb-grid" />
-      </div>
-
-      {/* 3. Large faint rotating reticle rings (mostly off-center / off-screen) */}
-      <div ref={reticleLayerRef} className="lb-reticle-layer">
-        <svg className="lb-reticle lb-reticle--tr" viewBox="0 0 400 400" fill="none">
-          <circle cx="200" cy="200" r="150" stroke="#7D89A6" strokeWidth="1" />
-          <circle
-            cx="200"
-            cy="200"
-            r="108"
-            stroke="#7D89A6"
-            strokeWidth="0.75"
-            strokeDasharray="6 10"
-          />
-          <line x1="200" y1="18" x2="200" y2="54" stroke="#7D89A6" strokeWidth="1" />
-          <line x1="200" y1="346" x2="200" y2="382" stroke="#7D89A6" strokeWidth="1" />
-          <line x1="18" y1="200" x2="54" y2="200" stroke="#7D89A6" strokeWidth="1" />
-          <line x1="346" y1="200" x2="382" y2="200" stroke="#7D89A6" strokeWidth="1" />
-        </svg>
-
-        <svg className="lb-reticle lb-reticle--bl" viewBox="0 0 360 360" fill="none">
-          <circle cx="180" cy="180" r="136" stroke="#C8363F" strokeWidth="1" />
-          <circle cx="180" cy="180" r="88" stroke="#7D89A6" strokeWidth="0.75" />
-          <line x1="180" y1="12" x2="180" y2="42" stroke="#C8363F" strokeWidth="1" />
-          <line x1="180" y1="318" x2="180" y2="348" stroke="#C8363F" strokeWidth="1" />
-          <line x1="12" y1="180" x2="42" y2="180" stroke="#C8363F" strokeWidth="1" />
-          <line x1="318" y1="180" x2="348" y2="180" stroke="#C8363F" strokeWidth="1" />
-        </svg>
-      </div>
-
-      {/* 4. Thin diagonal crimson slashes shifting subtly on scroll */}
-      <div ref={slashRef} className="lb-slashes">
-        <span className="lb-slash lb-slash--one" />
-        <span className="lb-slash lb-slash--two" />
-        <span className="lb-slash lb-slash--three" />
-      </div>
-
-      {/* 5. Single-canvas floating ember particles */}
-      <canvas ref={canvasRef} className="lb-canvas" />
-
-      {/* 6. Subtle static grain texture preventing color banding */}
-      <div className="lb-grain" />
-    </div>
+    />
   );
 }

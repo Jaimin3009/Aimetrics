@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MenuTriggerButton } from './MenuTriggerButton';
-import { LayeredBackground } from '../ui/LayeredBackground';
 
 interface MenuNavItem {
   readonly path: string;
@@ -37,7 +36,10 @@ function getTriggerGeometry(button: HTMLElement | null) {
 }
 
 function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    document.body.classList.contains('perf-mode') ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 export function CircleRevealMenu() {
@@ -269,7 +271,6 @@ export function CircleRevealMenu() {
         aria-hidden={!isOpen}
         data-testid="menu-overlay"
       >
-        {isRendered && <LayeredBackground className="layered-bg--menu" />}
         <div className="menu-overlay-inner">
           <nav aria-label="Primary navigation">
             <p className="menu-eyebrow menu-stagger" style={{ '--menu-idx': 0 } as CSSProperties}>

@@ -8,6 +8,18 @@ export type TargetColor =
   'red' | 'green' | 'blue' | 'yellow' | 'purple' | 'orange' | 'cyan' | 'white';
 export type Theme = 'dark';
 export type ArenaTheme = 'daylight' | 'dark';
+export type PerformanceMode = 'auto' | 'on' | 'off';
+
+export function detectLowEndHardware(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const cores = navigator.hardwareConcurrency;
+  const mem = (navigator as { deviceMemory?: number }).deviceMemory;
+  return (typeof cores === 'number' && cores <= 4) || (typeof mem === 'number' && mem <= 4);
+}
+
+export function isPerformanceModeActive(mode: PerformanceMode): boolean {
+  return mode === 'on' || (mode === 'auto' && detectLowEndHardware());
+}
 
 export interface SettingsState {
   crosshair: {
@@ -24,6 +36,7 @@ export interface SettingsState {
   soundEnabled: boolean;
   soundVolume: number;
   arenaTheme: ArenaTheme;
+  performanceMode: PerformanceMode;
   debugOverlay: boolean;
   theme: Theme;
   setCrosshairStyle: (style: CrosshairStyle) => void;
@@ -36,6 +49,7 @@ export interface SettingsState {
   setSoundEnabled: (enabled: boolean) => void;
   setSoundVolume: (volume: number) => void;
   setArenaTheme: (theme: ArenaTheme) => void;
+  setPerformanceMode: (mode: PerformanceMode) => void;
   setDebugOverlay: (enabled: boolean) => void;
   resetToDefaults: () => void;
   playTestBeep: () => void;
@@ -57,6 +71,7 @@ const DEFAULT_SETTINGS = {
   soundEnabled: true,
   soundVolume: 0.4,
   arenaTheme: 'daylight' as ArenaTheme,
+  performanceMode: 'auto' as PerformanceMode,
   debugOverlay: false,
   theme: 'dark' as Theme,
 };
@@ -146,6 +161,10 @@ export function setSettingsStoreDataService(service: DataService): void {
     if (storedArenaTheme === 'daylight' || storedArenaTheme === 'dark') {
       useSettingsStore.setState({ arenaTheme: storedArenaTheme });
     }
+    const storedPerfMode = await _dataService!.getSetting<PerformanceMode>('ui.performanceMode');
+    if (storedPerfMode === 'auto' || storedPerfMode === 'on' || storedPerfMode === 'off') {
+      useSettingsStore.setState({ performanceMode: storedPerfMode });
+    }
     const storedDebug = await _dataService!.getSetting<boolean>('ui.debugOverlay');
     if (storedDebug !== null) {
       useSettingsStore.setState({ debugOverlay: storedDebug });
@@ -183,6 +202,7 @@ export const useSettingsStore = create<SettingsState>()(
           soundVolume: Math.max(0, Math.min(1, Number.isFinite(soundVolume) ? soundVolume : 0.4)),
         }),
       setArenaTheme: arenaTheme => set({ arenaTheme }),
+      setPerformanceMode: performanceMode => set({ performanceMode }),
       setDebugOverlay: debugOverlay => set({ debugOverlay }),
 
       resetToDefaults: () => set(DEFAULT_SETTINGS),
@@ -234,6 +254,9 @@ useSettingsStore.subscribe((state, prevState) => {
   }
   if (state.arenaTheme !== prevState.arenaTheme) {
     void _dataService.setSetting('ui.arenaTheme', state.arenaTheme);
+  }
+  if (state.performanceMode !== prevState.performanceMode) {
+    void _dataService.setSetting('ui.performanceMode', state.performanceMode);
   }
   if (state.debugOverlay !== prevState.debugOverlay) {
     void _dataService.setSetting('ui.debugOverlay', state.debugOverlay);
