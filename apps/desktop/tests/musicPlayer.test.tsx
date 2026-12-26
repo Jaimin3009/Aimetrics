@@ -112,6 +112,31 @@ describe('MusicDrawer & MiniDrillHud', () => {
     expect(useMusicStore.getState().drawerOpen).toBe(false);
   });
 
+  it('adjusts Drill SFX volume slider inside MusicDrawer independently of Music volume', () => {
+    useSettingsStore.setState(useSettingsStore.getInitialState());
+    useMusicStore.setState({
+      drawerOpen: true,
+      currentTrackId: NCS_STARTER_TRACKS[0]!.id,
+    });
+    render(
+      <MusicDrawer
+        currentTrack={NCS_STARTER_TRACKS[0]!}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onPrev={vi.fn()}
+        onSelectTrack={vi.fn()}
+        onLoadLocalFolder={vi.fn()}
+        onPlayOfficialPlaylist={vi.fn()}
+      />
+    );
+
+    const sfxSlider = screen.getByTestId('music-sfx-volume-slider');
+    expect(sfxSlider).toBeInTheDocument();
+    fireEvent.change(sfxSlider, { target: { value: '85' } });
+    expect(useSettingsStore.getState().soundVolume).toBe(0.85);
+    expect(useMusicStore.getState().volume).toBe(0.5);
+  });
+
   it('TrackCover shows offline fallback placeholder on local tracks or image error', () => {
     const { rerender } = render(<TrackCover track={NCS_STARTER_TRACKS[0]!} size="sm" />);
     const img = screen.getByRole('img');
@@ -135,24 +160,18 @@ describe('MusicDrawer & MiniDrillHud', () => {
     expect(screen.getByTestId('track-cover-fallback')).toBeInTheDocument();
   });
 
-  it('shows MiniDrillHud with track art and artist only during active drills when enabled', () => {
-    const { rerender } = render(
-      <MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} onTogglePlay={vi.fn()} onNext={vi.fn()} />
-    );
+  it('shows MiniDrillHud click-through with visualizer OFF only during active drills when enabled', () => {
+    const { rerender } = render(<MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} />);
     expect(screen.queryByTestId('music-drill-hud')).toBeNull();
 
     useMusicStore.setState({ inDrill: true, showDrillHud: true, isPlaying: true });
-    rerender(
-      <MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} onTogglePlay={vi.fn()} onNext={vi.fn()} />
-    );
+    rerender(<MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} />);
     expect(screen.getByTestId('music-drill-hud')).toBeInTheDocument();
-    expect(screen.getByText(NCS_STARTER_TRACKS[0]!.artist)).toBeInTheDocument();
-    expect(document.querySelector('.ncs-eq.is-playing')).not.toBeNull();
+    expect(screen.getByText(NCS_STARTER_TRACKS[0]!.artist, { exact: false })).toBeInTheDocument();
+    expect(document.querySelector('.ncs-eq')).toBeNull();
 
     useMusicStore.setState({ showDrillHud: false });
-    rerender(
-      <MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} onTogglePlay={vi.fn()} onNext={vi.fn()} />
-    );
+    rerender(<MiniDrillHud currentTrack={NCS_STARTER_TRACKS[0]!} />);
     expect(screen.queryByTestId('music-drill-hud')).toBeNull();
   });
 

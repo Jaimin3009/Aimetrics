@@ -9,6 +9,7 @@
   --bg: #09090b;
   --surface: #131317;
   --crimson: #c8363f;
+  --crimson-text: #e2535c;
   --ember: #d9693f;
   --steel: #7d89a6;
   --text: #eceae6;
@@ -71,6 +72,7 @@
 
 /* ---------- Base ---------- */
 html {
+  color-scheme: dark;
   font-family: var(--font-sans);
   background-color: var(--bg);
   color: var(--text);
@@ -379,7 +381,7 @@ body.arena-active .tilt-card-light {
 
 .badge-danger {
   background-color: rgba(200, 54, 63, 0.18);
-  color: #f08087;
+  color: var(--crimson-text);
   border: 1px solid rgba(200, 54, 63, 0.42);
 }
 

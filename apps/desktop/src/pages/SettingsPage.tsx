@@ -181,7 +181,9 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6" data-testid="settings-page">
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold text-[var(--color-text)]">Settings</h1>
+        <h1 className="font-display text-4xl font-bold tracking-wide text-[var(--color-text)] uppercase">
+          Settings
+        </h1>
         <p className="text-[var(--color-muted)]">
           Configure your aim trainer experience. All settings are stored locally.
         </p>
@@ -213,27 +215,28 @@ export function SettingsPage() {
             <CardTitle>Crosshair Size</CardTitle>
             <CardDescription>Size of the crosshair elements in pixels (1-10).</CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center gap-4">
-            <Input
-              id="crosshair-size"
-              label="Crosshair Size"
-              type="number"
-              min={1}
-              max={10}
-              value={crosshair.size}
-              onChange={e => setCrosshairSize(Number(e.target.value))}
-              className="w-24"
-            />
+          <CardContent className="flex flex-wrap items-end gap-4">
+            <div className="w-28 shrink-0">
+              <Input
+                id="crosshair-size"
+                label="Size (px)"
+                type="number"
+                min={1}
+                max={10}
+                value={crosshair.size}
+                onChange={e => setCrosshairSize(Number(e.target.value))}
+              />
+            </div>
             <input
               type="range"
               min={1}
               max={10}
               value={crosshair.size}
               onChange={e => setCrosshairSize(Number(e.target.value))}
-              className="flex-1"
+              className="mb-2.5 min-w-[160px] flex-1"
               aria-label="Crosshair size slider"
             />
-            <span className="w-12 text-right text-sm text-[var(--color-muted)]">
+            <span className="mb-2 w-12 text-right font-mono text-sm text-[var(--color-muted)] tabular-nums">
               {crosshair.size}px
             </span>
           </CardContent>
@@ -328,27 +331,30 @@ export function SettingsPage() {
               view, not official Riot data.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center gap-4">
-            <Input
-              id="hfov"
-              label="Horizontal FOV"
-              type="number"
-              min={60}
-              max={130}
-              value={hfov}
-              onChange={e => setHfov(Number(e.target.value))}
-              className="w-28"
-            />
+          <CardContent className="flex flex-wrap items-end gap-4">
+            <div className="w-28 shrink-0">
+              <Input
+                id="hfov"
+                label="HFOV (°)"
+                type="number"
+                min={60}
+                max={130}
+                value={hfov}
+                onChange={e => setHfov(Number(e.target.value))}
+              />
+            </div>
             <input
               type="range"
               min={60}
               max={130}
               value={hfov}
               onChange={e => setHfov(Number(e.target.value))}
-              className="flex-1"
+              className="mb-2.5 min-w-[160px] flex-1"
               aria-label="Horizontal FOV slider"
             />
-            <span className="w-16 text-right text-sm text-[var(--color-muted)]">{hfov}°</span>
+            <span className="mb-2 w-14 text-right font-mono text-sm text-[var(--color-muted)] tabular-nums">
+              {hfov}°
+            </span>
           </CardContent>
         </Card>
 

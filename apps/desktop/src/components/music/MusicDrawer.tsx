@@ -9,6 +9,7 @@ import {
   useMusicStore,
   type MusicTrack,
 } from '../../state/useMusicStore';
+import { useSettingsStore } from '../../state/useSettingsStore';
 import { TrackCover } from './TrackCover';
 
 const OPEN_MS = 700;
@@ -88,6 +89,7 @@ export function MusicDrawer({
     clearFailedTracks,
   } = useMusicStore();
 
+  const { soundEnabled, soundVolume, setSoundVolume } = useSettingsStore();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const ringRef = useRef<HTMLDivElement | null>(null);
@@ -361,30 +363,59 @@ export function MusicDrawer({
                   </button>
                 </div>
 
-                <div className="mt-4 flex items-center gap-3">
-                  <label
-                    htmlFor="ncs-volume-slider"
-                    className="text-[11px] font-semibold tracking-wider text-[var(--muted)] uppercase"
-                  >
-                    Music Vol
-                  </label>
-                  <input
-                    id="ncs-volume-slider"
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={Math.round(volume * 100)}
-                    onChange={e => setVolume(Number(e.target.value) / 100)}
-                    className="flex-1"
-                    aria-label="Music volume"
-                    data-testid="music-volume-slider"
-                  />
-                  <span
-                    className="w-10 text-right font-mono text-xs text-[var(--text)] tabular-nums"
-                    data-testid="music-volume-value"
-                  >
-                    {Math.round(volume * 100)}%
-                  </span>
+                <div className="mt-4 space-y-2.5">
+                  <div className="flex items-center gap-3">
+                    <label
+                      htmlFor="ncs-volume-slider"
+                      className="w-20 shrink-0 text-[11px] font-semibold tracking-wider text-[var(--muted)] uppercase"
+                    >
+                      Music Vol
+                    </label>
+                    <input
+                      id="ncs-volume-slider"
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(volume * 100)}
+                      onChange={e => setVolume(Number(e.target.value) / 100)}
+                      className="flex-1"
+                      aria-label="Music volume"
+                      data-testid="music-volume-slider"
+                    />
+                    <span
+                      className="w-10 text-right font-mono text-xs text-[var(--text)] tabular-nums"
+                      data-testid="music-volume-value"
+                    >
+                      {Math.round(volume * 100)}%
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <label
+                      htmlFor="ncs-sfx-volume-slider"
+                      className="w-20 shrink-0 text-[11px] font-semibold tracking-wider text-[var(--muted)] uppercase"
+                    >
+                      Drill SFX
+                    </label>
+                    <input
+                      id="ncs-sfx-volume-slider"
+                      type="range"
+                      min={0}
+                      max={100}
+                      disabled={!soundEnabled}
+                      value={Math.round(soundVolume * 100)}
+                      onChange={e => setSoundVolume(Number(e.target.value) / 100)}
+                      className="flex-1"
+                      aria-label="Drill sound effects volume"
+                      data-testid="music-sfx-volume-slider"
+                    />
+                    <span
+                      className="w-10 text-right font-mono text-xs text-[var(--text)] tabular-nums"
+                      data-testid="music-sfx-volume-value"
+                    >
+                      {soundEnabled ? `${Math.round(soundVolume * 100)}%` : 'Off'}
+                    </span>
+                  </div>
                 </div>
 
                 <p className="mt-3 text-[11px] text-[var(--muted)]">

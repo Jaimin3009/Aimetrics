@@ -3,47 +3,124 @@
    GPU-only transform/opacity animations, zero layout thrash during drills.
    ========================================================================== */
 
-/* Top-right toggle pill sitting cleanly left of the circular MenuTriggerButton */
+/* Compact inline mini player sitting cleanly left of the circular MenuTriggerButton */
 .ncs-fab {
   position: fixed;
   top: 24px;
   right: 84px;
-  z-index: 145;
+  z-index: 118;
   height: 48px;
-  max-width: 240px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 0 12px 0 8px;
+  padding: 0 10px 0 8px;
   border-radius: 999px;
   border: 1px solid rgba(236, 234, 230, 0.14);
-  background: rgba(9, 9, 11, 0.78);
+  background: rgba(9, 9, 11, 0.82);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 0.74rem;
   font-weight: 600;
-  cursor: pointer;
   transition:
     border-color 180ms ease,
     background-color 180ms ease,
     transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms ease;
+    opacity 180ms ease;
 }
 
 .ncs-fab:hover {
-  border-color: var(--crimson);
+  border-color: rgba(200, 54, 63, 0.55);
   background: rgba(19, 19, 23, 0.94);
-  transform: translate3d(0, -1px, 0);
-}
-
-.ncs-fab:active {
-  transform: scale(0.95);
 }
 
 .ncs-fab.is-playing {
-  border-color: rgba(200, 54, 63, 0.5);
+  border-color: rgba(200, 54, 63, 0.55);
+}
+
+.ncs-fab.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, -6px, 0) scale(0.95);
+}
+
+.ncs-mini-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 2px 4px 2px 0;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.ncs-mini-expand:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 2px;
+}
+
+.ncs-mini-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(236, 234, 230, 0.12);
+}
+
+.ncs-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 234, 230, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.ncs-mini-btn:hover {
+  border-color: var(--crimson);
+  background: rgba(200, 54, 63, 0.2);
+}
+
+.ncs-mini-btn:active {
+  transform: scale(0.88);
+}
+
+.ncs-mini-btn--primary {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  font-size: 9px;
+}
+
+.ncs-mini-btn--primary:hover {
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
+.ncs-mini-vol {
+  width: 56px;
+  margin-left: 2px;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .ncs-mini-vol {
+    display: none;
+  }
 }
 
 body.arena-active .ncs-fab {
@@ -406,21 +483,20 @@ body.arena-active .ncs-fab {
   transform: scaleY(1);
 }
 
-/* Ultra-minimal floating bottom-right corner pill during active drills */
+/* Ultra-minimal click-through bottom-right corner status pill during active drills */
 .ncs-drill-hud {
   position: fixed;
   right: 16px;
   bottom: 16px;
   z-index: 75;
+  pointer-events: none;
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(360px, calc(100vw - 32px));
+  max-width: min(300px, calc(100vw - 32px));
   padding: 6px 10px;
   border: 1px solid rgba(236, 234, 230, 0.14);
-  background: rgba(9, 9, 11, 0.76);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: rgba(9, 9, 11, 0.78);
   color: var(--text);
   font-size: 0.72rem;
   animation: ncsHudIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;

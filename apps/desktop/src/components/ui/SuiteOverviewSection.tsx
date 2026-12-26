@@ -59,14 +59,14 @@ export function SuiteOverviewSection({ features }: SuiteOverviewSectionProps) {
 
       tl.fromTo(
         letters,
-        { yPercent: 115, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.5, stagger: 0.022, ease: 'power3.out' }
+        { yPercent: 105, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.34, stagger: 0.015, ease: 'power3.out' }
       )
         .fromTo(
           underline,
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.44, ease: 'power3.inOut' },
-          '-=0.22'
+          { scaleX: 1, duration: 0.32, ease: 'power3.inOut' },
+          '-=0.18'
         )
         .fromTo(
           cards,
@@ -74,8 +74,8 @@ export function SuiteOverviewSection({ features }: SuiteOverviewSectionProps) {
             x: i => deckOffsets[i]?.x ?? 0,
             y: i => deckOffsets[i]?.y ?? 0,
             rotate: i => deckOffsets[i]?.rotate ?? 0,
-            scale: 0.9,
-            opacity: 0,
+            scale: 0.92,
+            opacity: 0.25,
           },
           {
             x: 0,
@@ -83,11 +83,11 @@ export function SuiteOverviewSection({ features }: SuiteOverviewSectionProps) {
             rotate: 0,
             scale: 1,
             opacity: 1,
-            duration: 0.68,
-            stagger: 0.055,
+            duration: 0.46,
+            stagger: 0.04,
             ease: 'power3.out',
           },
-          '-=0.26'
+          '-=0.22'
         );
 
       if (strokes.length > 0) {

@@ -34,6 +34,7 @@ export function MusicHost() {
     showVisualizer,
     drawerOpen,
     setDrawerOpen,
+    setVolume,
     setIsPlaying,
     setLocalTracks,
     markTrackFailed,
@@ -287,47 +288,100 @@ export function MusicHost() {
     <>
       <div ref={ytMountRef} className="ncs-yt-hidden" aria-hidden="true" />
 
-      <button
-        ref={fabRef}
-        type="button"
-        onClick={() => setDrawerOpen(!drawerOpen)}
-        aria-label="Open NCS music player"
-        aria-expanded={drawerOpen}
-        data-testid="music-fab"
-        className={isPlaying ? 'ncs-fab is-playing' : 'ncs-fab'}
+      <div
+        className={
+          drawerOpen
+            ? 'ncs-fab ncs-mini-player is-hidden'
+            : isPlaying
+              ? 'ncs-fab ncs-mini-player is-playing'
+              : 'ncs-fab ncs-mini-player'
+        }
+        role="region"
+        aria-label="Compact music player"
+        data-testid="music-mini-player"
       >
-        {currentTrack && (
-          <span key={`fab-cov-${currentTrack.id}`} className="ncs-cover-pop shrink-0">
-            <TrackCover track={currentTrack} size="xs" />
-          </span>
-        )}
-        <span
-          key={`fab-meta-${currentTrack?.id ?? 'none'}`}
-          className={
-            skipDir < 0
-              ? 'ncs-track-swap-prev min-w-0 text-left leading-tight'
-              : 'ncs-track-swap-next min-w-0 text-left leading-tight'
-          }
+        <button
+          ref={fabRef}
+          type="button"
+          onClick={() => setDrawerOpen(!drawerOpen)}
+          aria-label="Open NCS music library"
+          aria-expanded={drawerOpen}
+          data-testid="music-fab"
+          className="ncs-mini-expand"
         >
-          <span className="flex items-center gap-1.5">
-            {showVisualizer && (
-              <span className={isPlaying ? 'ncs-eq is-playing' : 'ncs-eq'} aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
-            )}
-            <span className="block max-w-[160px] truncate text-[11px] font-semibold tracking-normal text-[var(--text)] normal-case">
-              {currentTrack ? currentTrack.title : 'Music'}
-            </span>
-          </span>
           {currentTrack && (
-            <span className="block max-w-[160px] truncate text-[10px] font-normal tracking-normal text-[var(--muted)] normal-case">
-              {currentTrack.artist}
+            <span key={`fab-cov-${currentTrack.id}`} className="ncs-cover-pop shrink-0">
+              <TrackCover track={currentTrack} size="xs" />
             </span>
           )}
-        </span>
-      </button>
+          <span
+            key={`fab-meta-${currentTrack?.id ?? 'none'}`}
+            className={
+              skipDir < 0
+                ? 'ncs-track-swap-prev min-w-0 text-left leading-tight'
+                : 'ncs-track-swap-next min-w-0 text-left leading-tight'
+            }
+          >
+            <span className="flex items-center gap-1.5">
+              {showVisualizer && (
+                <span className={isPlaying ? 'ncs-eq is-playing' : 'ncs-eq'} aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              )}
+              <span className="block max-w-[116px] truncate text-[11px] font-semibold tracking-normal text-[var(--text)] normal-case">
+                {currentTrack ? currentTrack.title : 'Music'}
+              </span>
+            </span>
+            {currentTrack && (
+              <span className="block max-w-[116px] truncate text-[10px] font-normal tracking-normal text-[var(--muted)] normal-case">
+                {currentTrack.artist}
+              </span>
+            )}
+          </span>
+        </button>
+
+        <div className="ncs-mini-controls">
+          <button
+            type="button"
+            onClick={() => skipTrack(-1)}
+            aria-label="Previous track"
+            data-testid="mini-prev"
+            className="ncs-mini-btn ncs-ctrl-btn--prev"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={isPlaying ? 'Pause music' : 'Play music'}
+            data-testid="mini-toggle-play"
+            className="ncs-mini-btn ncs-mini-btn--primary"
+          >
+            {isPlaying ? '❚❚' : '▶'}
+          </button>
+          <button
+            type="button"
+            onClick={() => skipTrack(1)}
+            aria-label="Next track"
+            data-testid="mini-next"
+            className="ncs-mini-btn ncs-ctrl-btn--next"
+          >
+            ›
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(volume * 100)}
+            onChange={e => setVolume(Number(e.target.value) / 100)}
+            aria-label="Mini player volume"
+            data-testid="mini-volume-slider"
+            className="ncs-mini-vol"
+          />
+        </div>
+      </div>
 
       <MusicDrawer
         currentTrack={currentTrack}
@@ -341,12 +395,7 @@ export function MusicHost() {
         onPlayOfficialPlaylist={handlePlayOfficialPlaylist}
       />
 
-      <MiniDrillHud
-        currentTrack={currentTrack}
-        skipDir={skipDir}
-        onTogglePlay={togglePlay}
-        onNext={() => skipTrack(1)}
-      />
+      <MiniDrillHud currentTrack={currentTrack} skipDir={skipDir} />
     </>
   );
 }

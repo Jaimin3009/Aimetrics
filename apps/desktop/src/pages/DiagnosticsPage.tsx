@@ -18,7 +18,9 @@ export function DiagnosticsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6" data-testid="diagnostics-page">
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold text-[var(--color-text)]">Mouse Diagnostics</h1>
+        <h1 className="font-display text-4xl font-bold tracking-wide text-[var(--color-text)] uppercase">
+          Mouse Diagnostics
+        </h1>
         <p className="text-[var(--color-muted)]">
           Verify your mouse setup, run the guided calibration wizard, and check for acceleration and
           sensor noise. All measurements are made locally in the browser; nothing is sent anywhere.

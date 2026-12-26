@@ -39,7 +39,9 @@ export function SensitivityLabPage() {
   if (!profile) {
     return (
       <div className="lab-page" data-testid="sensitivity-lab-page">
-        <h1>Sensitivity Lab</h1>
+        <h1 className="font-display text-4xl font-bold tracking-wide text-[var(--color-text)] uppercase">
+          Sensitivity Lab
+        </h1>
         <p className="text-[var(--text-secondary)]">
           Sensitivity Lab unavailable for this profile.
         </p>
@@ -274,7 +276,9 @@ function Editor({
     return (
       <div className="lab-page" data-testid="sensitivity-lab-page">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h1>Sensitivity Lab Results</h1>
+          <h1 className="font-display text-4xl font-bold tracking-wide text-[var(--color-text)] uppercase">
+            Sensitivity Lab Results
+          </h1>
           <Button variant="secondary" size="sm" onClick={() => setViewingRun(null)}>
             Back to planner
           </Button>
@@ -297,7 +301,9 @@ function Editor({
 
   return (
     <div className="lab-page" data-testid="sensitivity-lab-page">
-      <h1>Sensitivity Lab</h1>
+      <h1 className="font-display text-4xl font-bold tracking-wide text-[var(--color-text)] uppercase">
+        Sensitivity Lab
+      </h1>
       {plan ? (
         <section className="lab-preview">
           <h2>Preview Schedule</h2>
