@@ -64,13 +64,13 @@ export function LabResultsView({
 
   const handleExportJson = () => {
     const content = buildLabExportJson(plan, result, dpi);
-    downloadTextFile(`valo-sens-lab-${plan.preset}-results.json`, content, 'application/json');
+    downloadTextFile(`aimetrics-${plan.preset}-results.json`, content, 'application/json');
     setExportNotice('Exported JSON.');
   };
 
   const handleExportCsv = () => {
     const content = buildLabExportCsv(plan, result, dpi);
-    downloadTextFile(`valo-sens-lab-${plan.preset}-results.csv`, content, 'text/csv');
+    downloadTextFile(`aimetrics-${plan.preset}-results.csv`, content, 'text/csv');
     setExportNotice('Exported CSV.');
   };
 

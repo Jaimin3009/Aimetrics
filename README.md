@@ -1,4 +1,6 @@
-# Valo Sens Lab
+# Aimetrics
+
+**Train. Measure. Master.**
 
 An open-source, offline-first Windows desktop application for aim training and sensitivity
 optimization. Built with Tauri 2, React, TypeScript, Canvas 2D, and SQLite.
@@ -146,7 +148,7 @@ valo-sens-lab/
 
 ## License & Governance
 
-- [MIT License](LICENSE) — Copyright 2026 Valo Sens Lab contributors.
+- [MIT License](LICENSE) — Copyright 2026 Aimetrics contributors.
 - [Contributing](CONTRIBUTING.md)
 - [Security Policy](SECURITY.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)

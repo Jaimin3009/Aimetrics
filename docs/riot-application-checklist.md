@@ -6,7 +6,7 @@ reviewed by the project owner and legal counsel. Do **not** claim Riot approval 
 
 ## 1. Product Description (Draft for Submission)
 
-- **Product name:** Valo Sens Lab
+- **Product name:** Aimetrics
 - **Category:** Open-source Windows desktop aim trainer, sensitivity optimization lab, and optional
   opt-in VALORANT personal match tracker.
 - **Core offline value (Stage 1):** First-person Canvas 2D aim trainer (13 modes), controlled
@@ -66,7 +66,7 @@ reviewed by the project owner and legal counsel. Do **not** claim Riot approval 
 
 ## 5. Prohibited Behaviors Confirmation
 
-Confirm explicitly in the application that Valo Sens Lab does **not** and will **not**:
+Confirm explicitly in the application that Aimetrics does **not** and will **not**:
 
 - [ ] Access VALORANT game memory, files, processes, or inject code/DLLs.
 - [ ] Render in-game overlays or install global mouse/keyboard hooks.

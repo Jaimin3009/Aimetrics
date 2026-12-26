@@ -31,7 +31,7 @@ export function registerPrivacyRoutes(app: FastifyInstance, ctx: RouteContext): 
       });
     }
 
-    reply.header('Content-Disposition', 'attachment; filename="valo-sens-lab-export.json"');
+    reply.header('Content-Disposition', 'attachment; filename="aimetrics-export.json"');
     reply.header('Cache-Control', 'no-store');
 
     return reply.code(200).send({

@@ -15,7 +15,7 @@ function Get-GzipBytes([string]$path) {
   return $len
 }
 
-Write-Host "=== Valo Sens Lab - Size Report ==="
+Write-Host "=== Aimetrics - Size Report ==="
 Write-Host "Date: $(Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK')"
 
 $assetsDir = Join-Path $root 'apps\desktop\dist\assets'

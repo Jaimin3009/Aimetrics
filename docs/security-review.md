@@ -49,7 +49,7 @@ From `apps/desktop/src-tauri/capabilities/default.json` (and resolved
 {
   "$schema": "https://schema.tauri.app/capability/2",
   "identifier": "default",
-  "description": "Default capabilities for Valo Sens Lab (deny-by-default)",
+  "description": "Default capabilities for Aimetrics (deny-by-default)",
   "windows": ["main"],
   "permissions": ["core:default", "core:window:default", "sql:default", "sql:allow-execute"]
 }

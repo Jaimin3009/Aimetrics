@@ -1,6 +1,6 @@
 # Privacy Policy (Stage 1)
 
-**Effective scope:** Valo Sens Lab Stage 1 desktop application (offline core).  
+**Effective scope:** Aimetrics Stage 1 desktop application (offline core).  
 **Status:** Technical privacy documentation; not formal legal counsel. Future Stage 2 public web
 services will require a separate legal review before launch.
 
@@ -9,7 +9,7 @@ services will require a separate legal review before launch.
 - **Zero network access**: Stage 1 makes no outbound network requests.
 - **No telemetry**: No usage analytics, crash reporters, remote fonts, update checks, or tracking.
 - **No account required**: All profiles and history stay on your computer.
-- **No Riot or Valorant access**: Valo Sens Lab does not read Valorant memory, files, or processes,
+- **No Riot or Valorant access**: Aimetrics does not read Valorant memory, files, or processes,
   and does not handle Riot credentials.
 
 ## Where Data Is Stored
@@ -65,7 +65,7 @@ Trajectories** to strip trajectory blobs from training sessions (while keeping s
 Available on the **Settings** page (`apps/desktop/src/pages/SettingsPage.tsx`):
 
 - **Export All Data (JSON)**: Exports all 12 tables validated against `ExportBundleV1` as
-  `valo-sens-lab-export.json` via a local browser download blob. No data leaves your machine.
+  `aimetrics-export.json` via a local browser download blob. No data leaves your machine.
 - **Clear Cached Trajectories**: Deletes cached training trajectory blobs while preserving scores
   and stability-hold trajectories.
 - **Delete All Data**: Deletes all rows across all 12 tables in a transaction, re-seeds the default

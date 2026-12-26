@@ -2,7 +2,7 @@
 
 ## Local-First Security and Privacy Stance
 
-Valo Sens Lab is designed as a **local-first, offline-capable** application. In Stage 1:
+Aimetrics is designed as a **local-first, offline-capable** application. In Stage 1:
 
 - **Zero network access**: The application makes no outbound network requests. No telemetry, no update checks, no font downloads, no analytics.
 - **All data stays on your machine**: Profiles, calibration data, session results, sensitivity lab runs, and analytics are stored locally in an SQLite database within your app data directory.
@@ -40,7 +40,7 @@ We will acknowledge receipt within 72 hours, assess the impact, and coordinate a
 
 ## Scope
 
-This policy covers the Valo Sens Lab desktop application (Stage 1). Stage 2 (backend, website) will have its own security documentation when that stage begins.
+This policy covers the Aimetrics desktop application (Stage 1). Stage 2 (backend, website) will have its own security documentation when that stage begins.
 
 ## Non-Goals
 

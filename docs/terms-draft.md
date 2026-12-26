@@ -1,7 +1,7 @@
 # Terms of Service — Draft
 
 > **STATUS: DRAFT — NEEDS HUMAN/LEGAL REVIEW.**  
-> This document is a technical placeholder prepared for Valo Sens Lab. It is **not** legal advice
+> This document is a technical placeholder prepared for Aimetrics. It is **not** legal advice
 > and must be reviewed and finalized by qualified legal counsel before any public launch or Stage 2
 > online service goes live.
 
@@ -9,14 +9,14 @@
 
 ## 1. Acceptance & Scope
 
-These Terms govern your use of the Valo Sens Lab desktop application ("App") and any future optional
-companion website or backend service ("Service") provided by Valo Sens Lab contributors.
+These Terms govern your use of the Aimetrics desktop application ("App") and any future optional
+companion website or backend service ("Service") provided by Aimetrics contributors.
 
 By using the App, you agree to these Terms. If you do not agree, do not use the App.
 
 ## 2. Not Affiliated with Riot Games
 
-Valo Sens Lab isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or
+Aimetrics isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or
 anyone officially involved in producing or managing Riot Games properties. Riot Games, VALORANT, and
 all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
@@ -40,7 +40,7 @@ all associated properties are trademarks or registered trademarks of Riot Games,
 
 ## 5. Acceptable Use & Prohibited Behaviors
 
-You agree **not** to misuse the App or Service. Valo Sens Lab explicitly prohibits and does not
+You agree **not** to misuse the App or Service. Aimetrics explicitly prohibits and does not
 support:
 
 - Attempting to read game memory, inject code, overlay on games, hook game processes, or automate
@@ -54,14 +54,14 @@ support:
 ## 6. No Competitive, Performance, or Medical Guarantees
 
 - Aim metrics, Sensitivity Lab recommendations, and coaching cards are derived solely from your
-  measured tests inside Valo Sens Lab's own arena. They do **not** guarantee improved performance in
+  measured tests inside Aimetrics's own arena. They do **not** guarantee improved performance in
   VALORANT or any other game.
 - Movement jitter, smoothness, and reaction measurements are **not** medical tools and do **not**
   diagnose, treat, or assess any medical condition.
 
 ## 7. Open-Source License
 
-The Valo Sens Lab source code is licensed under the [MIT License](../LICENSE), subject to these
+The Aimetrics source code is licensed under the [MIT License](../LICENSE), subject to these
 Terms for any future hosted services.
 
 ## 8. Disclaimers & Limitation of Liability (Placeholder)

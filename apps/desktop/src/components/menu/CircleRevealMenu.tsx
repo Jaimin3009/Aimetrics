@@ -273,7 +273,7 @@ export function CircleRevealMenu() {
         <div className="menu-overlay-inner">
           <nav aria-label="Primary navigation">
             <p className="menu-eyebrow menu-stagger" style={{ '--menu-idx': 0 } as CSSProperties}>
-              Valo Sens Lab
+              Aimetrics
             </p>
             <ul className="menu-list">
               {MENU_ITEMS.map((item, idx) => {

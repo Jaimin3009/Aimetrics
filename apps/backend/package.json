@@ -2,7 +2,7 @@
   "name": "@valo-sens-lab/backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Optional mock-RSO backend for Valo Sens Lab Stage 2 (Fastify + PostgreSQL)",
+  "description": "Optional mock-RSO backend for Aimetrics Stage 2 (Fastify + PostgreSQL)",
   "type": "module",
   "main": "dist/server.js",
   "scripts": {

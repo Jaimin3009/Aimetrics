@@ -1,11 +1,11 @@
 # Architecture
 
-This document describes the Stage 1 architecture of Valo Sens Lab. Binding decisions live in
+This document describes the Stage 1 architecture of Aimetrics. Binding decisions live in
 [ADR 001: Resolved Decisions](adr/001-resolved-decisions.md).
 
 ## Workspace Layout
 
-Valo Sens Lab is a `pnpm` monorepo with strict separation between pure logic and the desktop shell:
+Aimetrics is a `pnpm` monorepo with strict separation between pure logic and the desktop shell:
 
 ```text
 valo-sens-lab/

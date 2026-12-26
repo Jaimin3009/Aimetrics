@@ -120,7 +120,7 @@ export function DashboardPage() {
     <div ref={rootRef} className="esports-home" data-testid="dashboard-page">
       {/* 1. Opening Hero with Diagonal Crimson Slash */}
       <section className="hero-stage">
-        <p className="hero-brand">Valo Sens Lab</p>
+        <p className="hero-brand">Aimetrics</p>
         <div className="hero-headline-wrap">
           <div className="hero-slash" aria-hidden="true" />
           <h1 className="hero-headline">
@@ -130,7 +130,8 @@ export function DashboardPage() {
           </h1>
         </div>
         <p className="hero-sub">
-          Offline aim training, sensitivity discovery, mouse diagnostics, and match review.
+          Train. Measure. Master. Offline aim training, sensitivity discovery, mouse diagnostics,
+          and match review.
         </p>
         <span className="hero-scroll-cue">Scroll to explore</span>
       </section>

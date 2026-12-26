@@ -1,6 +1,6 @@
-# Valo Sens Lab — Static Website (`apps/website`)
+# Aimetrics — Static Website (`apps/website`)
 
-Zero-dependency static HTML5, CSS, and vanilla JS companion website for Valo Sens Lab.
+Zero-dependency static HTML5, CSS, and vanilla JS companion website for Aimetrics.
 
 ## Guarantees
 

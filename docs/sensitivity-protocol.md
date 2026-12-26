@@ -11,7 +11,7 @@ Answer: _"Among my candidate sensitivities, which performs best for me, how conf
 which two settings should I validate in real Valorant?"_
 
 A single short test never claims one "perfect" sensitivity. All results come from measured trials
-inside Valo Sens Lab's own arena.
+inside Aimetrics's own arena.
 
 ## Sensitivity Formulas
 
@@ -156,5 +156,5 @@ Recommendations must be validated outside the lab:
 1. Take the top two candidates (or the edges of the plateau range).
 2. Play Deathmatch for three sessions on each setting in alternating order.
 3. Note comfort, crosshair stability on head holds, and close-range flicks.
-4. Keep in mind that Sensitivity Lab measures mouse control in Valo Sens Lab's own arena, not live
-   Valorant performance. Valo Sens Lab never writes to Valorant configuration files.
+4. Keep in mind that Sensitivity Lab measures mouse control in Aimetrics's own arena, not live
+   Valorant performance. Aimetrics never writes to Valorant configuration files.

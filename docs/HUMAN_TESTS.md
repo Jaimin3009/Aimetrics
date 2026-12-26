@@ -16,7 +16,7 @@ Items in this file can only be verified by a human with a real mouse, monitor, a
   pnpm tauri dev
   ```
 
-  Confirm the "Valo Sens Lab" desktop window opens with **zero errors** in the console and displays the text **"Offline-first aim trainer & sensitivity lab"**.
+  Confirm the "Aimetrics" desktop window opens with **zero errors** in the console and displays the text **"Offline-first aim trainer & sensitivity lab"**.
 
 - [ ] **No outbound network**: While launching the app (via `pnpm tauri dev` or the built executable), confirm **no outbound network connections** are made. Use Resource Monitor, Wireshark, or `netstat -b` to verify. The app must remain fully offline in Stage 1.
 
@@ -160,7 +160,7 @@ Items in this file can only be verified by a human with a real mouse, monitor, a
 
 ## Phase 8 — Hardening and release (additional verification)
 
-- [ ] **Export and delete-all round-trip**: In Settings, export all data to `valo-sens-lab-export.json`, verify all expected records are present and valid JSON, trigger **Delete All Data**, confirm confirmation modal works, and verify onboarding resets cleanly with the default profile re-seeded.
+- [ ] **Export and delete-all round-trip**: In Settings, export all data to `aimetrics-export.json`, verify all expected records are present and valid JSON, trigger **Delete All Data**, confirm confirmation modal works, and verify onboarding resets cleanly with the default profile re-seeded.
 
 - [ ] **Rust dependency audit**: Install `cargo-audit` (or run in CI) against `apps/desktop/src-tauri/Cargo.lock` and record any advisories before public release.
 

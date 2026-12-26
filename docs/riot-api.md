@@ -92,7 +92,7 @@ permanent key suspension.
 Riot developer policies require displaying an explicit non-endorsement notice in the product
 interface:
 
-> Valo Sens Lab isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games
+> Aimetrics isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games
 > or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all
 > associated properties are trademarks or registered trademarks of Riot Games, Inc.
 

@@ -1,4 +1,4 @@
-# Contributing to Valo Sens Lab
+# Contributing to Aimetrics
 
 Thank you for considering a contribution. This project follows a few simple conventions to keep the codebase consistent and maintainable.
 

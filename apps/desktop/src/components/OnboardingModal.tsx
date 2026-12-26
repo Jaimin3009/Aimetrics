@@ -10,7 +10,7 @@ import type { UpdateProfileInput } from '../data/schemas';
 
 const HERO_TITLE = 'YOUR PERFECT SENSITIVITY IS WAITING.';
 const HERO_SUBTITLE =
-  'Stop guessing. Start measuring. Discover the sensitivity that matches your aim.';
+  'Aimetrics — Train. Measure. Master. Discover the sensitivity that matches your aim.';
 
 type OnboardingStep = 'welcome' | 'profile' | 'calibration' | 'complete';
 interface OnboardingModalProps {

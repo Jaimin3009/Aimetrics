@@ -2,8 +2,8 @@
 name = "valo-sens-lab"
 version = "0.0.0"
 edition = "2021"
-description = "VALO SENS LAB - Offline aim trainer and sensitivity lab"
-authors = ["Valo Sens Lab contributors"]
+description = "Aimetrics — Train. Measure. Master. Offline aim trainer and sensitivity lab."
+authors = ["Aimetrics contributors"]
 license = "MIT"
 categories = ["gui", "desktop"]
 keywords = ["tauri", "aim-trainer", "sensitivity", "valorant"]

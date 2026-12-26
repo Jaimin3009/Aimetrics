@@ -8,6 +8,6 @@ Recommended filename format for automatic title/artist attribution:
 Artist Name - Track Name.mp3
 ```
 
-Open the **Music** drawer inside Valo Sens Lab and click **Load /music/ncs/** to load your local tracks for 100% offline playback with automatic fallback.
+Open the **Music** drawer inside Aimetrics and click **Load /music/ncs/** to load your local tracks for 100% offline playback with automatic fallback.
 
 Audio files are intentionally not committed to this repository.

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Valo Sens Lab Stage 2 Backend (MOCK ONLY)
+# Aimetrics Stage 2 Backend (MOCK ONLY)
 # Build from repository root:
 #   docker build -f apps/backend/Dockerfile -t valo-sens-lab-backend .
 

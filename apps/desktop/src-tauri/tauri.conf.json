@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Valo Sens Lab",
+  "productName": "Aimetrics",
   "version": "0.0.0",
   "identifier": "com.valosenslab.desktop",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Valo Sens Lab",
+        "title": "Aimetrics",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,

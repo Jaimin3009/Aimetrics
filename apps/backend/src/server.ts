@@ -60,7 +60,7 @@ async function main(): Promise<void> {
       mode: 'mock',
       storage: closeDb ? 'postgres' : 'memory',
     },
-    'Valo Sens Lab Stage 2 mock backend started'
+    'Aimetrics Stage 2 mock backend started'
   );
 }
 

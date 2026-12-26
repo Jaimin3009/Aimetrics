@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "packageManager": "pnpm@12.30.1",
-  "description": "VALO SENS LAB - Offline-first aim trainer and sensitivity lab for Valorant players",
+  "description": "Aimetrics — Train. Measure. Master. Offline-first aim trainer and sensitivity lab for Valorant players",
   "type": "module",
   "scripts": {
     "lint": "eslint . --ext .ts,.tsx --max-warnings 0 && prettier --check .",

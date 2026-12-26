@@ -2,7 +2,7 @@
   "name": "@valo-sens-lab/metric-registry",
   "version": "0.1.0",
   "private": true,
-  "description": "Metric registry and pure derived tracker metric calculators for VALO SENS LAB Stage 2",
+  "description": "Metric registry and pure derived tracker metric calculators for Aimetrics Stage 2",
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
