@@ -308,9 +308,18 @@ export function CircleRevealMenu() {
             >
               <div className="menu-profile-info">
                 <div className="menu-avatar-badge" aria-hidden="true">
-                  {authStatus === 'authenticated' && authUser
-                    ? authUser.displayName.charAt(0).toUpperCase()
-                    : 'G'}
+                  {authStatus === 'authenticated' && authUser?.avatarUrl ? (
+                    <img
+                      src={authUser.avatarUrl}
+                      alt=""
+                      className="menu-avatar-img"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : authStatus === 'authenticated' && authUser ? (
+                    authUser.displayName.charAt(0).toUpperCase()
+                  ) : (
+                    'G'
+                  )}
                 </div>
                 <div className="min-w-0">
                   <p className="menu-profile-name">
@@ -335,7 +344,7 @@ export function CircleRevealMenu() {
                     void signOut();
                   }}
                 >
-                  Logout
+                  Sign out
                 </button>
               ) : (
                 <button

@@ -7,6 +7,8 @@ import {
   signInWithEmail,
   saveStoredSession,
   loadStoredSession,
+  extractOAuthCallbackParams,
+  handleOAuthCallbackUrl,
 } from '../src/services/authService';
 import {
   isNewerVersion,
@@ -60,15 +62,34 @@ describe('authService', () => {
       accessToken: 'tok-1',
       refreshToken: 'ref-1',
       expiresAtMs: Date.now() + 3600_000,
-      user: { id: 'u1', email: 'player@example.com', displayName: 'Ace' },
+      user: { id: 'u1', email: 'player@example.com', displayName: 'Ace', avatarUrl: null },
     };
     saveStoredSession(sample);
     expect(loadStoredSession()?.user.displayName).toBe('Ace');
   });
 
-  it('LoginScreen supports Guest offline mode and inline validation', () => {
+  it('extracts PKCE code and handles cancel/error OAuth callbacks', async () => {
+    const ok = extractOAuthCallbackParams('fpsapp://auth/callback?code=abc123');
+    expect(ok.isAuthCallback).toBe(true);
+    expect(ok.code).toBe('abc123');
+    expect(ok.error).toBeNull();
+
+    const cancelled = await handleOAuthCallbackUrl(
+      'fpsapp://auth/callback?error=access_denied&error_description=User+cancelled'
+    );
+    expect(cancelled.ok).toBe(false);
+    expect(cancelled.cancelled).toBe(true);
+
+    const ignored = extractOAuthCallbackParams('https://example.com/other?code=nope');
+    expect(ignored.isAuthCallback).toBe(false);
+  });
+
+  it('LoginScreen renders Google, GitHub, Discord, Guest buttons and handles cancel/validation', () => {
     render(<LoginScreen />);
     expect(screen.getByTestId('login-screen')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-oauth-google')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-oauth-github')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-oauth-discord')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('auth-submit-btn'));
     expect(screen.getByTestId('auth-error')).toHaveTextContent('email');

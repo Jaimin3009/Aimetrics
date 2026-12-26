@@ -16,7 +16,10 @@
   "dependencies": {
     "@fontsource/inter": "6.0.0",
     "@fontsource/rajdhani": "5.3.1",
+    "@supabase/supabase-js": "2.121.0",
     "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-deep-link": "2.6.3",
+    "@tauri-apps/plugin-opener": "2.7.3",
     "@tauri-apps/plugin-sql": "2.7.0",
     "@valo-sens-lab/core": "workspace:*",
     "@valo-sens-lab/engine": "workspace:*",

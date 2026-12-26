@@ -32,31 +32,34 @@ This file records every dependency added to the project with its version and jus
 
 ## apps/desktop Dependencies
 
-| Package                  | Version     | Reason                                                                  |
-| ------------------------ | ----------- | ----------------------------------------------------------------------- |
-| `react`                  | 19.3.1      | UI framework                                                            |
-| `react-dom`              | 19.3.1      | React DOM renderer                                                      |
-| `react-router-dom`       | 7.18.8      | Client-side routing (HashRouter)                                        |
-| `zustand`                | 5.1.0       | Lightweight state management                                            |
-| `vite`                   | 8.4.4       | Build tool and dev server                                               |
-| `@vitejs/plugin-react`   | 6.3.1       | Vite plugin for React                                                   |
-| `typescript`             | 5.9.3       | TypeScript compiler (TS 7.x not yet supported by typescript-eslint)     |
-| `@types/react`           | 19.3.4      | React type definitions                                                  |
-| `@types/react-dom`       | 19.3.0      | React DOM type definitions                                              |
-| `@types/node`            | 26.6.12     | Node.js type definitions                                                |
-| `tailwindcss`            | 4.3.5       | Utility-first CSS framework                                             |
-| `@tailwindcss/vite`      | 4.3.5       | Vite plugin for Tailwind CSS v4                                         |
-| `postcss`                | 8.5.35      | CSS post-processor (required by Tailwind)                               |
-| `autoprefixer`           | 10.7.1      | Vendor prefix automation (required by Tailwind)                         |
-| `@tauri-apps/api`        | 2.13.0      | Tauri JavaScript API for the desktop shell                              |
-| `@tauri-apps/cli`        | 2.13.1      | Tauri CLI for desktop dev and build                                     |
-| `@tauri-apps/plugin-sql` | 2.7.0       | Tauri SQL plugin JavaScript guest bindings (SQLite via Rust plugin)     |
-| `@valo-sens-lab/core`    | workspace:* | Pure core library (formulas: eDPI, cmPer360; reused by data layer)      |
-| `@valo-sens-lab/engine`  | workspace:* | Pure aim engine: session state machine + Gridshot mode (arena runner)   |
-| `@fontsource/rajdhani`   | 5.3.1       | Locally bundled heading & tabular-stat font (offline CSP safe)          |
-| `@fontsource/inter`      | 6.0.0       | Locally bundled sans-serif body font (offline CSP safe)                 |
-| `gsap`                   | 3.15.1      | Signature slash reveal, scroll-linked slides, and pinned showcase       |
-| `valibot`                | 1.6.0       | Schema validation for DB rows and import/export JSON (smaller than zod) |
+| Package                        | Version     | Reason                                                                  |
+| ------------------------------ | ----------- | ----------------------------------------------------------------------- |
+| `react`                        | 19.3.1      | UI framework                                                            |
+| `react-dom`                    | 19.3.1      | React DOM renderer                                                      |
+| `react-router-dom`             | 7.18.8      | Client-side routing (HashRouter)                                        |
+| `zustand`                      | 5.1.0       | Lightweight state management                                            |
+| `vite`                         | 8.4.4       | Build tool and dev server                                               |
+| `@vitejs/plugin-react`         | 6.3.1       | Vite plugin for React                                                   |
+| `typescript`                   | 5.9.3       | TypeScript compiler (TS 7.x not yet supported by typescript-eslint)     |
+| `@types/react`                 | 19.3.4      | React type definitions                                                  |
+| `@types/react-dom`             | 19.3.0      | React DOM type definitions                                              |
+| `@types/node`                  | 26.6.12     | Node.js type definitions                                                |
+| `tailwindcss`                  | 4.3.5       | Utility-first CSS framework                                             |
+| `@tailwindcss/vite`            | 4.3.5       | Vite plugin for Tailwind CSS v4                                         |
+| `postcss`                      | 8.5.35      | CSS post-processor (required by Tailwind)                               |
+| `autoprefixer`                 | 10.7.1      | Vendor prefix automation (required by Tailwind)                         |
+| `@tauri-apps/api`              | 2.13.0      | Tauri JavaScript API for the desktop shell                              |
+| `@tauri-apps/cli`              | 2.13.1      | Tauri CLI for desktop dev and build                                     |
+| `@tauri-apps/plugin-sql`       | 2.7.0       | Tauri SQL plugin JavaScript guest bindings (SQLite via Rust plugin)     |
+| `@valo-sens-lab/core`          | workspace:* | Pure core library (formulas: eDPI, cmPer360; reused by data layer)      |
+| `@valo-sens-lab/engine`        | workspace:* | Pure aim engine: session state machine + Gridshot mode (arena runner)   |
+| `@fontsource/rajdhani`         | 5.3.1       | Locally bundled heading & tabular-stat font (offline CSP safe)          |
+| `@fontsource/inter`            | 6.0.0       | Locally bundled sans-serif body font (offline CSP safe)                 |
+| `gsap`                         | 3.15.1      | Signature slash reveal, scroll-linked slides, and pinned showcase       |
+| `valibot`                      | 1.6.0       | Schema validation for DB rows and import/export JSON (smaller than zod) |
+| `@supabase/supabase-js`        | 2.121.0     | Supabase Auth client (PKCE OAuth + persistent sessions)                 |
+| `@tauri-apps/plugin-deep-link` | 2.6.3       | Handles `fpsapp://auth/callback` deep-link callbacks                    |
+| `@tauri-apps/plugin-opener`    | 2.7.3       | Opens OAuth URLs in the system browser                                  |
 
 ## Development Dependencies (Root)
 
@@ -81,13 +84,16 @@ This file records every dependency added to the project with its version and jus
 
 ## apps/desktop/src-tauri Rust Dependencies
 
-| Crate              | Version | Reason                                                                             |
-| ------------------ | ------- | ---------------------------------------------------------------------------------- |
-| `tauri`            | 2.13.1  | Tauri 2 framework for desktop app shell (matches @tauri-apps/cli 2.13.1)           |
-| `tauri-plugin-sql` | 2.7.0   | Tauri SQL Rust plugin with `sqlite` feature (matches @tauri-apps/plugin-sql 2.7.0) |
-| `tauri-build`      | 2.8.1   | Build-time code generation for Tauri 2                                             |
-| `serde`            | 1.0.230 | Serialization framework (with derive feature)                                      |
-| `serde_json`       | 1.0.157 | JSON serialization support                                                         |
+| Crate                          | Version | Reason                                                                                   |
+| ------------------------------ | ------- | ---------------------------------------------------------------------------------------- |
+| `tauri`                        | 2.13.1  | Tauri 2 framework for desktop app shell (matches @tauri-apps/cli 2.13.1)                 |
+| `@tauri-apps/plugin-sql`       | 2.7.0   | Tauri SQL Rust plugin with `sqlite` feature (matches @tauri-apps/plugin-sql 2.7.0)       |
+| `tauri-plugin-single-instance` | 2.x     | Routes Windows `fpsapp://` OAuth callbacks to the existing running app window            |
+| `tauri-plugin-deep-link`       | 2.6.3   | Handles `fpsapp://auth/callback` OAuth deep links (matches @tauri-apps/plugin-deep-link) |
+| `tauri-plugin-opener`          | 2.7.3   | Opens Supabase OAuth URLs in the system browser (matches @tauri-apps/plugin-opener)      |
+| `tauri-build`                  | 2.8.1   | Build-time code generation for Tauri 2                                                   |
+| `serde`                        | 1.0.230 | Serialization framework (with derive feature)                                            |
+| `serde_json`                   | 1.0.157 | JSON serialization support                                                               |
 
 ## Stage 2 Workspace Packages (Zero External Runtime Dependencies)
 

@@ -1,13 +1,14 @@
-/**
- * Lightweight Supabase Auth client using GoTrue REST endpoints directly via fetch.
- * Zero extra npm dependencies (~4 KB) — no Realtime/Storage/PostgREST baggage.
- * When VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY are blank, zero network calls occur.
- */
+import { createClient, type Session, type SupabaseClient, type User } from '@supabase/supabase-js';
+
+export type OAuthProvider = 'google' | 'github' | 'discord';
+
+export const OAUTH_REDIRECT_URL = 'fpsapp://auth/callback';
 
 export interface AuthUser {
   readonly id: string;
   readonly email: string;
   readonly displayName: string;
+  readonly avatarUrl: string | null;
 }
 
 export interface AuthSession {
@@ -21,6 +22,7 @@ export interface AuthResult<T = AuthSession> {
   readonly ok: boolean;
   readonly data?: T;
   readonly error?: string;
+  readonly cancelled?: boolean;
 }
 
 export interface AuthConfig {
@@ -30,7 +32,9 @@ export interface AuthConfig {
 
 const SESSION_STORAGE_KEY = 'aimetrics-auth-session';
 const GUEST_STORAGE_KEY = 'aimetrics-auth-guest';
-const REFRESH_MARGIN_MS = 60_000;
+
+let cachedClient: SupabaseClient | null = null;
+let cachedKey = '';
 
 export function getAuthConfig(): AuthConfig {
   const url = String(import.meta.env?.['VITE_SUPABASE_URL'] ?? '')
@@ -42,6 +46,23 @@ export function getAuthConfig(): AuthConfig {
 
 export function isAuthConfigured(config: AuthConfig = getAuthConfig()): boolean {
   return config.supabaseUrl.startsWith('https://') && config.supabaseAnonKey.length > 0;
+}
+
+export function getSupabaseClient(config: AuthConfig = getAuthConfig()): SupabaseClient | null {
+  if (!isAuthConfigured(config)) return null;
+  const cacheKey = `${config.supabaseUrl}|${config.supabaseAnonKey}`;
+  if (cachedClient && cachedKey === cacheKey) return cachedClient;
+  cachedClient = createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    auth: {
+      flowType: 'pkce',
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storage: typeof localStorage !== 'undefined' ? localStorage : undefined,
+    },
+  });
+  cachedKey = cacheKey;
+  return cachedClient;
 }
 
 export function validateEmail(email: string): string | null {
@@ -57,20 +78,40 @@ export function validatePassword(password: string, isSignUp: boolean): string | 
   return null;
 }
 
-function toDisplayName(email: string, metadata?: Record<string, unknown>): string {
-  const metaName =
-    typeof metadata?.['username'] === 'string'
-      ? metadata['username']
-      : typeof metadata?.['full_name'] === 'string'
-        ? metadata['full_name']
+function toAuthUser(user: User): AuthUser {
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const rawName =
+    typeof meta['full_name'] === 'string'
+      ? meta['full_name']
+      : typeof meta['name'] === 'string'
+        ? meta['name']
+        : typeof meta['username'] === 'string'
+          ? meta['username']
+          : typeof meta['preferred_username'] === 'string'
+            ? meta['preferred_username']
+            : '';
+  const email = user.email ?? '';
+  const displayName = rawName.trim() || email.split('@')[0] || 'Player';
+  const rawAvatar =
+    typeof meta['avatar_url'] === 'string'
+      ? meta['avatar_url']
+      : typeof meta['picture'] === 'string'
+        ? meta['picture']
         : '';
-  const cleaned = metaName.trim();
-  if (cleaned) return cleaned;
-  const localPart = email.split('@')[0] ?? 'Player';
-  return localPart || 'Player';
+  const avatarUrl = rawAvatar.startsWith('https://') ? rawAvatar : null;
+  return { id: user.id, email, displayName, avatarUrl };
 }
 
-function mapSupabaseError(rawMessage: string): string {
+function toAuthSession(session: Session): AuthSession {
+  return {
+    accessToken: session.access_token,
+    refreshToken: session.refresh_token,
+    expiresAtMs: session.expires_at ? session.expires_at * 1000 : Date.now() + 3600_000,
+    user: toAuthUser(session.user),
+  };
+}
+
+function mapAuthError(rawMessage: string): string {
   const msg = rawMessage.toLowerCase();
   if (msg.includes('invalid login credentials')) return 'Incorrect email or password.';
   if (msg.includes('email not confirmed')) {
@@ -80,29 +121,15 @@ function mapSupabaseError(rawMessage: string): string {
     return 'An account with this email already exists.';
   }
   if (msg.includes('weak') || msg.includes('password should be')) {
-    return 'Password is too weak. Use at least 8 characters with letters and numbers.';
+    return 'Password is too weak. Use at least 8 characters.';
   }
-  if (msg.includes('rate limit') || msg.includes('too many requests')) {
-    return 'Too many attempts. Please wait a moment and try again.';
+  if (msg.includes('access_denied') || msg.includes('cancel')) {
+    return 'Sign-in was cancelled.';
+  }
+  if (msg.includes('provider is not enabled')) {
+    return 'This provider is not enabled in Supabase Auth yet.';
   }
   return rawMessage || 'Authentication failed. Please try again.';
-}
-
-function parseSessionPayload(payload: Record<string, unknown>): AuthSession | null {
-  const accessToken = typeof payload['access_token'] === 'string' ? payload['access_token'] : '';
-  const refreshToken = typeof payload['refresh_token'] === 'string' ? payload['refresh_token'] : '';
-  const expiresIn = typeof payload['expires_in'] === 'number' ? payload['expires_in'] : 3600;
-  const userObj = payload['user'] as Record<string, unknown> | undefined;
-  const id = typeof userObj?.['id'] === 'string' ? userObj['id'] : '';
-  const email = typeof userObj?.['email'] === 'string' ? userObj['email'] : '';
-  if (!accessToken || !refreshToken || !id || !email) return null;
-  const metadata = userObj?.['user_metadata'] as Record<string, unknown> | undefined;
-  return {
-    accessToken,
-    refreshToken,
-    expiresAtMs: Date.now() + expiresIn * 1000,
-    user: { id, email, displayName: toDisplayName(email, metadata) },
-  };
 }
 
 function isOnline(): boolean {
@@ -114,8 +141,14 @@ export function loadStoredSession(): AuthSession | null {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthSession;
-    if (!parsed?.accessToken || !parsed?.refreshToken || !parsed?.user?.email) return null;
-    return parsed;
+    if (!parsed?.accessToken || !parsed?.refreshToken || !parsed?.user?.id) return null;
+    return {
+      ...parsed,
+      user: {
+        ...parsed.user,
+        avatarUrl: parsed.user.avatarUrl ?? null,
+      },
+    };
   } catch {
     return null;
   }
@@ -155,33 +188,6 @@ export function setGuestModeStored(enabled: boolean): void {
   }
 }
 
-async function authFetch(
-  path: string,
-  body: Record<string, unknown>,
-  accessToken?: string,
-  config: AuthConfig = getAuthConfig()
-): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    apikey: config.supabaseAnonKey,
-  };
-  if (accessToken) {
-    headers['Authorization'] = `Bearer ${accessToken}`;
-  }
-  const response = await fetch(`${config.supabaseUrl}${path}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-  });
-  let json: Record<string, unknown>;
-  try {
-    json = (await response.json()) as Record<string, unknown>;
-  } catch {
-    json = {};
-  }
-  return { ok: response.ok, status: response.status, json };
-}
-
 export async function signInWithEmail(
   email: string,
   password: string,
@@ -191,36 +197,26 @@ export async function signInWithEmail(
   if (emailErr) return { ok: false, error: emailErr };
   const passErr = validatePassword(password, false);
   if (passErr) return { ok: false, error: passErr };
-  if (!isAuthConfigured(config)) {
+  const client = getSupabaseClient(config);
+  if (!client) {
     return {
       ok: false,
-      error:
-        'Account login is not configured yet. Set VITE_SUPABASE_URL & ANON_KEY or continue as Guest.',
+      error: 'Account login is not configured yet. Add Supabase keys to .env or continue as guest.',
     };
   }
   if (!isOnline()) {
-    return { ok: false, error: 'No internet connection. Continue as Guest to play offline.' };
+    return { ok: false, error: 'No internet connection. Continue as guest to play offline.' };
   }
-  try {
-    const res = await authFetch(
-      '/auth/v1/token?grant_type=password',
-      { email: email.trim(), password },
-      undefined,
-      config
-    );
-    if (!res.ok) {
-      const msg = String(
-        res.json['error_description'] ?? res.json['msg'] ?? res.json['error'] ?? ''
-      );
-      return { ok: false, error: mapSupabaseError(msg) };
-    }
-    const session = parseSessionPayload(res.json);
-    if (!session) return { ok: false, error: 'Received an invalid session response.' };
-    saveStoredSession(session);
-    return { ok: true, data: session };
-  } catch {
-    return { ok: false, error: 'Could not reach auth server. Check your internet connection.' };
+  const { data, error } = await client.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error || !data.session) {
+    return { ok: false, error: mapAuthError(error?.message ?? 'Sign in failed.') };
   }
+  const session = toAuthSession(data.session);
+  saveStoredSession(session);
+  return { ok: true, data: session };
 }
 
 export async function signUpWithEmail(
@@ -233,43 +229,33 @@ export async function signUpWithEmail(
   if (emailErr) return { ok: false, error: emailErr };
   const passErr = validatePassword(password, true);
   if (passErr) return { ok: false, error: passErr };
-  if (!isAuthConfigured(config)) {
+  const client = getSupabaseClient(config);
+  if (!client) {
     return {
       ok: false,
       error:
-        'Account sign-up is not configured yet. Set VITE_SUPABASE_URL & ANON_KEY or continue as Guest.',
+        'Account sign-up is not configured yet. Add Supabase keys to .env or continue as guest.',
     };
   }
   if (!isOnline()) {
-    return { ok: false, error: 'No internet connection. Continue as Guest to play offline.' };
+    return { ok: false, error: 'No internet connection. Continue as guest to play offline.' };
   }
-  try {
-    const res = await authFetch(
-      '/auth/v1/signup',
-      {
-        email: email.trim(),
-        password,
-        data: username.trim() ? { username: username.trim() } : {},
-      },
-      undefined,
-      config
-    );
-    if (!res.ok) {
-      const msg = String(
-        res.json['error_description'] ?? res.json['msg'] ?? res.json['error'] ?? ''
-      );
-      return { ok: false, error: mapSupabaseError(msg) };
-    }
-    const session = parseSessionPayload(res.json);
-    if (session) {
-      saveStoredSession(session);
-      return { ok: true, data: session };
-    }
-    // Supabase returns user without session when email confirmation is enabled.
-    return { ok: true, data: null };
-  } catch {
-    return { ok: false, error: 'Could not reach auth server. Check your internet connection.' };
+  const { data, error } = await client.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: username.trim() ? { username: username.trim(), full_name: username.trim() } : {},
+    },
+  });
+  if (error) {
+    return { ok: false, error: mapAuthError(error.message) };
   }
+  if (data.session) {
+    const session = toAuthSession(data.session);
+    saveStoredSession(session);
+    return { ok: true, data: session };
+  }
+  return { ok: true, data: null };
 }
 
 export async function sendPasswordReset(
@@ -278,64 +264,177 @@ export async function sendPasswordReset(
 ): Promise<AuthResult<void>> {
   const emailErr = validateEmail(email);
   if (emailErr) return { ok: false, error: emailErr };
-  if (!isAuthConfigured(config)) {
-    return { ok: false, error: 'Password reset requires Supabase credentials in .env.' };
+  const client = getSupabaseClient(config);
+  if (!client) {
+    return { ok: false, error: 'Password reset requires Supabase keys in .env.' };
   }
   if (!isOnline()) {
     return { ok: false, error: 'No internet connection.' };
   }
+  const { error } = await client.auth.resetPasswordForEmail(email.trim());
+  if (error) return { ok: false, error: mapAuthError(error.message) };
+  return { ok: true };
+}
+
+export async function startOAuthSignIn(
+  provider: OAuthProvider,
+  config: AuthConfig = getAuthConfig()
+): Promise<AuthResult<string>> {
+  const client = getSupabaseClient(config);
+  if (!client) {
+    return {
+      ok: false,
+      error: 'OAuth is not configured yet. Add Supabase keys to .env or continue as guest.',
+    };
+  }
+  if (!isOnline()) {
+    return { ok: false, error: 'No internet connection. Continue as guest to play offline.' };
+  }
+
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: OAUTH_REDIRECT_URL,
+      skipBrowserRedirect: true,
+    },
+  });
+
+  if (error || !data?.url) {
+    return { ok: false, error: mapAuthError(error?.message ?? 'Could not start OAuth sign-in.') };
+  }
+
   try {
-    const res = await authFetch('/auth/v1/recover', { email: email.trim() }, undefined, config);
-    if (!res.ok) {
-      const msg = String(res.json['msg'] ?? res.json['error_description'] ?? '');
-      return { ok: false, error: mapSupabaseError(msg) };
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      const { openUrl } = await import('@tauri-apps/plugin-opener');
+      await openUrl(data.url);
+    } else if (typeof window !== 'undefined') {
+      window.open(data.url, '_blank', 'noopener,noreferrer');
     }
-    return { ok: true };
+    return { ok: true, data: data.url };
   } catch {
-    return { ok: false, error: 'Could not reach auth server.' };
+    return { ok: false, error: 'Could not open your system browser. Please try again.' };
   }
 }
 
-export async function refreshStoredSession(
-  existing: AuthSession,
+export function extractOAuthCallbackParams(rawUrl: string): {
+  code: string | null;
+  error: string | null;
+  isAuthCallback: boolean;
+} {
+  try {
+    const parsed = new URL(rawUrl);
+    const isAuthCallback =
+      parsed.protocol === 'fpsapp:' &&
+      (parsed.hostname === 'auth' || parsed.pathname.includes('auth/callback'));
+    if (!isAuthCallback) {
+      return { code: null, error: null, isAuthCallback: false };
+    }
+    const err =
+      parsed.searchParams.get('error_description') ?? parsed.searchParams.get('error') ?? null;
+    const code = parsed.searchParams.get('code');
+    return { code, error: err, isAuthCallback: true };
+  } catch {
+    return { code: null, error: null, isAuthCallback: false };
+  }
+}
+
+export async function handleOAuthCallbackUrl(
+  rawUrl: string,
+  config: AuthConfig = getAuthConfig()
+): Promise<AuthResult> {
+  const { code, error, isAuthCallback } = extractOAuthCallbackParams(rawUrl);
+  if (!isAuthCallback) {
+    return { ok: false, error: 'Ignored non-auth callback URL.' };
+  }
+  if (error) {
+    return {
+      ok: false,
+      cancelled: /cancel|access_denied/i.test(error),
+      error: mapAuthError(decodeURIComponent(error.replace(/\+/g, ' '))),
+    };
+  }
+  if (!code) {
+    return { ok: false, error: 'Missing authorization code in callback.' };
+  }
+  const client = getSupabaseClient(config);
+  if (!client) {
+    return { ok: false, error: 'Supabase client is not configured.' };
+  }
+  const { data, error: exchangeError } = await client.auth.exchangeCodeForSession(code);
+  if (exchangeError || !data.session) {
+    return {
+      ok: false,
+      error: mapAuthError(exchangeError?.message ?? 'Could not complete sign-in.'),
+    };
+  }
+  const session = toAuthSession(data.session);
+  saveStoredSession(session);
+  return { ok: true, data: session };
+}
+
+export async function restoreSupabaseSession(
   config: AuthConfig = getAuthConfig()
 ): Promise<AuthSession | null> {
-  if (existing.expiresAtMs - Date.now() > REFRESH_MARGIN_MS) {
-    return existing;
-  }
-  if (!isAuthConfigured(config) || !isOnline()) {
-    return existing;
-  }
-  try {
-    const res = await authFetch(
-      '/auth/v1/token?grant_type=refresh_token',
-      { refresh_token: existing.refreshToken },
-      undefined,
-      config
-    );
-    if (!res.ok) {
-      saveStoredSession(null);
-      return null;
+  const client = getSupabaseClient(config);
+  if (client) {
+    try {
+      const { data } = await client.auth.getSession();
+      if (data.session) {
+        const mapped = toAuthSession(data.session);
+        saveStoredSession(mapped);
+        return mapped;
+      }
+    } catch {
+      // fall through to stored session
     }
-    const next = parseSessionPayload(res.json);
-    if (next) saveStoredSession(next);
-    return next;
-  } catch {
-    return existing;
   }
+  return loadStoredSession();
 }
 
-export async function signOutSession(
-  session: AuthSession | null,
-  config: AuthConfig = getAuthConfig()
-): Promise<void> {
+export async function signOutSession(config: AuthConfig = getAuthConfig()): Promise<void> {
   saveStoredSession(null);
   setGuestModeStored(false);
-  if (session && isAuthConfigured(config) && isOnline()) {
+  const client = getSupabaseClient(config);
+  if (client && isOnline()) {
     try {
-      await authFetch('/auth/v1/logout', {}, session.accessToken, config);
+      await client.auth.signOut();
     } catch {
       // local session already cleared
     }
+  }
+}
+
+export async function subscribeOAuthDeepLinks(
+  onCallbackUrl: (url: string) => void
+): Promise<() => void> {
+  if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) {
+    return () => {
+      // noop outside Tauri
+    };
+  }
+  try {
+    const deepLink = await import('@tauri-apps/plugin-deep-link');
+    const initial = await deepLink.getCurrent().catch(() => null);
+    if (initial && initial.length > 0) {
+      for (const u of initial) {
+        if (extractOAuthCallbackParams(u).isAuthCallback) {
+          onCallbackUrl(u);
+          break;
+        }
+      }
+    }
+    const unlisten = await deepLink.onOpenUrl(urls => {
+      for (const u of urls) {
+        if (extractOAuthCallbackParams(u).isAuthCallback) {
+          onCallbackUrl(u);
+          break;
+        }
+      }
+    });
+    return unlisten;
+  } catch {
+    return () => {
+      // ignore deep-link subscription errors
+    };
   }
 }
